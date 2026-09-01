@@ -1,0 +1,151 @@
+/*
+ * Editorial design tokens.
+ *
+ * Warm paper + ink, one oxblood accent (salmon in dark mode).
+ * Structure comes from hairline rules and type, not cards and shadows.
+ * Variable names keep the al-folio --global-* contract so every component follows.
+ */
+
+/* ─── Light theme (default) ──────────────────────────────────────────────── */
+
+:root {
+  color-scheme: light;
+
+  --global-bg-color: #f6f3ec;
+  --global-code-bg-color: #ede8dd;
+  --global-text-color: #1c1a17;
+  --global-text-color-light: #625b50;
+  --global-theme-color: var(--user-accent-light, #8a2b1f);
+  --global-hover-color: var(--user-hover-light, #6a1f15);
+  --global-hover-text-color: #ffffff;
+  --global-theme-tint: color-mix(in srgb, var(--global-theme-color) 8%, transparent);
+  --global-dropdown-hover-bg: var(--global-theme-tint);
+  --global-dropdown-hover-text: var(--global-theme-color);
+  --global-footer-bg-color: transparent;
+  --global-footer-text-color: var(--global-text-color-light);
+  --global-footer-link-color: var(--global-text-color);
+  --global-distill-app-color: #828282;
+  --global-divider-color: rgba(60, 45, 25, 0.16);
+  --global-rule-strong: #1c1a17;
+  --global-card-bg-color: #fbf9f4;
+  --global-highlight-color: #b71c1c;
+  --global-award-bg: #8a5a0b;
+  --global-award-text: #ffffff;
+  --global-back-to-top-bg-color: #fbf9f4;
+  --global-back-to-top-text-color: var(--global-text-color);
+  --global-newsletter-bg-color: #ffffff;
+  --global-newsletter-text-color: #000000;
+
+  /* Callout / alert blocks */
+  --global-tip-block: #42b983;
+  --global-tip-block-bg: #e2f5ec;
+  --global-tip-block-text: #215d42;
+  --global-tip-block-title: #359469;
+  --global-warning-block: #e7c000;
+  --global-warning-block-bg: #fff8d8;
+  --global-warning-block-text: #6b5900;
+  --global-warning-block-title: #b29400;
+  --global-danger-block: #cc0000;
+  --global-danger-block-bg: #ffe0e0;
+  --global-danger-block-text: #660000;
+  --global-danger-block-title: #cc0000;
+}
+
+/* ─── Dark theme ─────────────────────────────────────────────────────────── */
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  --global-bg-color: #14120f;
+  --global-code-bg-color: #221f1a;
+  --global-text-color: #ece5d8;
+  --global-text-color-light: #a89e8e;
+  --global-theme-color: var(--user-accent-dark, #e59a82);
+  --global-hover-color: var(--user-hover-dark, #f2b9a6);
+  /* Dark accents are light, so text placed on them must be dark to stay legible. */
+  --global-hover-text-color: #14120f;
+  --global-theme-tint: color-mix(in srgb, var(--global-theme-color) 14%, transparent);
+  --global-dropdown-hover-bg: var(--global-theme-tint);
+  --global-dropdown-hover-text: var(--global-text-color);
+  --global-footer-bg-color: transparent;
+  --global-footer-text-color: var(--global-text-color-light);
+  --global-footer-link-color: var(--global-text-color);
+  --global-distill-app-color: #e0e0e0;
+  --global-divider-color: rgba(236, 229, 216, 0.13);
+  --global-rule-strong: #ece5d8;
+  --global-card-bg-color: #1b1915;
+  --global-award-bg: #d9a441;
+  --global-award-text: #14120f;
+  --global-back-to-top-bg-color: #1b1915;
+  --global-back-to-top-text-color: var(--global-text-color);
+  --global-newsletter-bg-color: #e0e0e0;
+  --global-newsletter-text-color: #1c1c1d;
+
+  /* Callout / alert blocks — inverted */
+  --global-tip-block: #42b983;
+  --global-tip-block-bg: #215d42;
+  --global-tip-block-text: #beffe2;
+  --global-tip-block-title: #e2f5ec;
+  --global-warning-block: #e7c000;
+  --global-warning-block-bg: #6b5900;
+  --global-warning-block-text: #fff2af;
+  --global-warning-block-title: #fff8d8;
+  --global-danger-block: #cc0000;
+  --global-danger-block-bg: #660000;
+  --global-danger-block-text: #ffb9b9;
+  --global-danger-block-title: #ffe0e0;
+}
+
+/* ─── Layout, type and spacing scale ─────────────────────────────────────── */
+
+:root {
+  --navbar-height: 57px;
+
+  /* Radii: editorial = nearly square. "Pill" controls (tags, chips) share --ui-radius-pill. */
+  --ui-radius-sm: 3px;
+  --ui-radius: 4px;
+  --ui-radius-pill: 4px;
+
+  /* Elevation: rules, not shadows. Hover lifts only images. */
+  --ui-shadow-sm: none;
+  --ui-shadow-hover: none;
+
+  /* Type scale (1.25 ratio, fluid at the top end) */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-md: 1.125rem;
+  --text-lg: 1.375rem;
+  --text-xl: 1.75rem;
+  --text-2xl: clamp(2rem, 4.2vw, 2.75rem);
+  --text-display: clamp(2.1rem, 5.2vw, 3.4rem);
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* Width of the left "margin label" column in editorial sections */
+  --margin-col: 9.5rem;
+}
+
+/* ─── Utility classes ────────────────────────────────────────────────────── */
+
+.only-light {
+  display: block;
+}
+.only-dark {
+  display: none;
+}
+
+html[data-theme='dark'] .only-light {
+  display: none;
+}
+html[data-theme='dark'] .only-dark {
+  display: block;
+}

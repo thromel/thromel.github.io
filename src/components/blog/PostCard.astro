@@ -1,0 +1,231 @@
+---
+import { site } from '@config/site';
+import { withBase } from '@utils/base';
+import { readingTime } from '@utils/reading-time';
+import type { CollectionEntry } from 'astro:content';
+
+
+/** A local post from the 'posts' collection. */
+type LocalPost = CollectionEntry<'posts'>;
+
+/** A synthetic external post object (constructed in blog listing pages). */
+interface ExternalPost {
+  external: true;
+  id: string;
+  url: string;
+  data: {
+    title: string;
+    date: Date;
+    description?: string;
+    tags: string[];
+    categories: string[];
+    image?: string;
+  };
+  body?: undefined;
+}
+
+type PostEntry = LocalPost | ExternalPost;
+
+interface Props {
+  post: PostEntry;
+}
+
+const { post } = Astro.props;
+
+const isExternal = 'external' in post && post.external === true;
+
+const title = post.data.title;
+const date = post.data.date;
+const description = post.data.description;
+const tags = post.data.tags ?? [];
+const categories = post.data.categories ?? [];
+// Use `image` field as thumbnail (matches schema field name)
+const thumbnail = (post.data as { image?: string }).image;
+const thumbnailSrc = thumbnail ? withBase(thumbnail) : undefined;
+
+const href = isExternal ? (post as ExternalPost).url : `${site.base}/blog/${post.id}/`;
+
+const minutes =
+  !isExternal && (post as LocalPost).body ? readingTime((post as LocalPost).body!) : undefined;
+
+const d = date instanceof Date ? date : new Date(date);
+const formattedDate = d.toLocaleDateString('en-US', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+});
+---
+
+<article class:list={['post-card', { 'post-card--with-thumb': Boolean(thumbnailSrc) }]}>
+  <div class="post-card-main">
+    <h3 class="post-card-title">
+      <a
+        class="post-title"
+        href={href}
+        {...isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {}}
+      >
+        {title}
+        {
+          isExternal && (
+            <span class="post-card-external" aria-hidden="true">
+              &#x2197;
+            </span>
+          )
+        }
+      </a>
+    </h3>
+    {description && <p class="post-card-desc">{description}</p>}
+    <p class="post-meta post-card-meta">
+      {
+        minutes && (
+          <>
+            <span>{minutes} min read</span>
+            <span aria-hidden="true">&middot;</span>
+          </>
+        )
+      }
+      <time datetime={d.toISOString()}>{formattedDate}</time>
+    </p>
+    {
+      (tags.length > 0 || categories.length > 0) && (
+        <div class="post-tags post-card-pills">
+          {categories.map((cat) => (
+            <a class="post-pill post-pill--category" href={`${site.base}/blog/category/${cat}/`}>
+              {cat}
+            </a>
+          ))}
+          {tags.map((tag) => (
+            <a class="post-pill post-pill--tag" href={`${site.base}/blog/tag/${tag}/`}>
+              #{tag}
+            </a>
+          ))}
+        </div>
+      )
+    }
+  </div>
+  {
+    thumbnailSrc && (
+      <div class="post-card-thumb">
+        <img src={thumbnailSrc} alt="" loading="lazy" width="160" height="120" />
+      </div>
+    )
+  }
+</article>
+
+<style>
+  .post-card {
+    display: block;
+  }
+
+  .post-card--with-thumb {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 9.5rem;
+    gap: 1.25rem;
+    align-items: start;
+  }
+
+  .post-card-main {
+    min-width: 0;
+  }
+
+  .post-card-title {
+    margin: 0 0 0.4rem;
+    font-size: 1.25rem;
+    line-height: 1.3;
+  }
+
+  .post-card-title .post-title {
+    color: var(--global-text-color);
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+
+  .post-card-title .post-title:hover {
+    color: var(--global-theme-color);
+  }
+
+  .post-card-external {
+    font-size: 0.72em;
+    opacity: 0.65;
+    margin-left: 0.25em;
+  }
+
+  .post-card-desc {
+    margin: 0 0 0.55rem;
+    color: var(--global-text-color-light);
+    font-size: 0.94rem;
+    line-height: 1.55;
+    max-width: 64ch;
+  }
+
+  .post-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 0 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--global-text-color-light);
+  }
+
+  /* Categories and tags are plain text links, not pills. */
+  .post-card-pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.75rem;
+  }
+
+  .post-card-pills .post-pill {
+    display: inline-block;
+    padding: 0.2rem 0;
+    color: var(--global-text-color-light);
+    font-size: 0.8rem;
+    line-height: 1.35;
+    text-decoration: underline;
+    text-decoration-color: var(--global-divider-color);
+    text-underline-offset: 3px;
+    transition:
+      color 0.15s ease,
+      text-decoration-color 0.15s ease;
+  }
+
+  .post-card-pills .post-pill--category {
+    color: var(--global-text-color);
+  }
+
+  .post-card-pills .post-pill:hover {
+    color: var(--global-theme-color);
+    text-decoration-color: currentColor;
+  }
+
+  .post-card-thumb {
+    overflow: hidden;
+    border-radius: var(--ui-radius-sm);
+    border: 1px solid var(--global-divider-color);
+    background-color: var(--global-code-bg-color);
+  }
+
+  .post-card-thumb img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+
+  @media (max-width: 560px) {
+    .post-card--with-thumb {
+      grid-template-columns: 1fr;
+    }
+
+    .post-card-thumb {
+      max-width: 14rem;
+    }
+  }
+</style>

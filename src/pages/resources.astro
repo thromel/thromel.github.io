@@ -1,0 +1,82 @@
+---
+import Page from '@layouts/Page.astro';
+
+/** Links worth sharing. Newest first. */
+const resources = [
+  {
+    title: 'Advice for young researchers',
+    author: 'Julian Togelius',
+    date: 'Nov 2026',
+    href: 'https://togelius.blogspot.com/2026/11/advice-for-young-researchers.html',
+  },
+];
+---
+
+<Page title="Resources" description="Writing and resources I find useful.">
+  <div class="post">
+    <header class="post-header">
+      <h1 class="post-title">Resources</h1>
+      <p class="post-description">Writing and resources I find useful.</p>
+    </header>
+    <ul class="resource-list">
+      {
+        resources.map((r) => (
+          <li>
+            <a href={r.href} target="_blank" rel="noopener noreferrer">
+              {r.title}
+            </a>
+            <span class="resource-meta">
+              {r.author} · {r.date}
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</Page>
+
+<style>
+  .resource-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .resource-list li {
+    padding: 0.95rem 0;
+    border-bottom: 1px solid var(--global-divider-color);
+  }
+
+  .resource-list li:last-child {
+    border-bottom: 0;
+  }
+
+  .resource-list a {
+    color: var(--global-text-color);
+    font-family: var(--font-serif);
+    font-size: 1.12rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+
+  .resource-list a:hover {
+    color: var(--global-theme-color);
+  }
+
+  .resource-list a::after {
+    content: ' \2197';
+    font-family: var(--font-sans);
+    font-size: 0.78em;
+    opacity: 0.7;
+  }
+
+  .resource-meta {
+    display: block;
+    margin-top: 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--global-text-color-light);
+  }
+</style>

@@ -1,0 +1,106 @@
+/*
+ * Typography — Newsreader (display) + Inter (text), self-hosted in global.css.
+ */
+
+@theme {
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Newsreader', 'Iowan Old Style', Charter, Georgia, serif;
+  --font-mono: 'Source Code Pro', 'Roboto Mono', 'Fira Code', ui-monospace, monospace;
+}
+
+/* ─── Base typography ────────────────────────────────────────────────────── */
+
+html {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.65;
+  font-feature-settings: 'cv11', 'ss01';
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  color: var(--global-text-color);
+  background-color: var(--global-bg-color);
+}
+
+::selection {
+  background-color: var(--global-theme-tint);
+}
+
+/* Headings */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  scroll-margin-top: 76px; /* offset for fixed navbar */
+  text-wrap: balance;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: -0.012em;
+}
+
+h1 {
+  letter-spacing: -0.022em;
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
+/* Links */
+a {
+  color: var(--global-theme-color);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+a:hover {
+  color: var(--global-hover-color);
+}
+
+/* Code */
+code,
+pre {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+code:not(pre code) {
+  background-color: var(--global-code-bg-color);
+  border: 1px solid var(--global-divider-color);
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+  font-size: 0.875em;
+}
+
+/* Blockquotes */
+blockquote {
+  font-family: var(--font-serif);
+  border-left: 3px solid var(--global-theme-color);
+  padding: 0.35rem 0 0.35rem 1.25rem;
+  color: var(--global-text-color-light);
+  font-style: italic;
+  font-size: 1.08rem;
+  line-height: 1.65;
+  background: transparent;
+  margin: 1.5rem 0;
+}
+
+/* Horizontal rule */
+hr {
+  border: none;
+  border-top: 1px solid var(--global-divider-color);
+  margin: 2rem 0;
+}

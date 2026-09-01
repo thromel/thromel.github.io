@@ -1,0 +1,290 @@
+\documentclass[a4paper,11pt]{article}
+
+% Package imports
+\usepackage{latexsym}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{ragged2e}
+\usepackage[empty]{fullpage}
+\usepackage{wrapfig}
+\usepackage{lipsum}
+\usepackage{tabularx}
+\usepackage{titlesec}
+\usepackage{geometry}
+\usepackage{marvosym}
+\usepackage{verbatim}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{multicol}
+\usepackage{graphicx}
+\usepackage[T1]{fontenc}
+
+% Color definitions
+\definecolor{darkblue}{RGB}{0,0,139}
+
+% Page layout
+\setlength{\multicolsep}{0pt} 
+\pagestyle{fancy}
+\fancyhf{} % clear all header and footer fields
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\geometry{left=1.4cm, top=1.2cm, right=1.4cm, bottom=1.2cm}
+\setlength{\footskip}{5pt} % Addressing fancyhdr warning
+
+% Hyperlink setup (moved after fancyhdr to address warning)
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=darkblue,
+    filecolor=darkblue,
+    urlcolor=darkblue,
+}
+
+% Custom box settings
+\usepackage[most]{tcolorbox}
+\tcbset{
+    frame code={},
+    center title,
+    left=0pt,
+    right=0pt,
+    top=0pt,
+    bottom=0pt,
+    colback=gray!20,
+    colframe=white,
+    width=\dimexpr\textwidth\relax,
+    enlarge left by=-2mm,
+    boxsep=4pt,
+    arc=0pt,outer arc=0pt,
+}
+
+% URL style
+\urlstyle{same}
+
+% Text alignment
+\raggedright
+\setlength{\tabcolsep}{0in}
+
+% Section formatting
+\titleformat{\section}{
+  \vspace{-4pt}\scshape\raggedright\large
+}{}{0em}{}[\color{black}\titlerule \vspace{-7pt}]
+
+% Custom commands
+\newcommand{\resumeItem}[2]{
+  \item{
+    \textbf{#1}{\hspace{0.5mm}#2 \vspace{-0.5mm}}
+  }
+}
+
+\newcommand{\resumePOR}[3]{
+\vspace{0.5mm}\item
+    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+        \textbf{#1}\hspace{0.3mm}#2 & \textit{\small{#3}} 
+    \end{tabular*}
+    \vspace{-2mm}
+}
+
+\newcommand{\resumeSubheading}[4]{
+\vspace{0.5mm}\item
+    \begin{tabular*}{0.98\textwidth}[t]{l@{\extracolsep{\fill}}r}
+        \textbf{#1} & \textit{\small{#4}} \\
+        \textit{\small{#3}} &  \small{#2}\\
+    \end{tabular*}
+    \vspace{-2.4mm}
+}
+
+\newcommand{\resumeProject}[4]{
+\vspace{0.5mm}\item
+    \begin{tabular*}{0.98\textwidth}[t]{l@{\extracolsep{\fill}}r}
+        \textbf{#1} & \textit{\small{#3}} \\
+        \small{\textit{#2}} & \small{#4}
+    \end{tabular*}
+    \vspace{-2.4mm}
+}
+
+\newcommand{\resumeSubItem}[2]{\resumeItem{#1}{#2}\vspace{-4pt}}
+
+\renewcommand{\labelitemi}{$\vcenter{\hbox{\tiny$\bullet$}}$}
+\renewcommand{\labelitemii}{$\vcenter{\hbox{\tiny$\circ$}}$}
+
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=*,labelsep=1mm]}
+\newcommand{\resumeHeadingSkillStart}{\begin{itemize}[leftmargin=*,itemsep=1.7mm, rightmargin=2ex]}
+\newcommand{\resumeItemListStart}{\begin{itemize}[leftmargin=*,labelsep=1mm,itemsep=0.5mm]}
+
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}\vspace{2mm}}
+\newcommand{\resumeHeadingSkillEnd}{\end{itemize}\vspace{-2mm}}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-2mm}}
+\newcommand{\cvsection}[1]{%
+\vspace{2mm}
+\begin{tcolorbox}
+    \textbf{\large #1}
+\end{tcolorbox}
+    \vspace{-4mm}
+}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}%
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}%
+\newcolumntype{C}{>{\centering\arraybackslash}X}%
+
+% Font options
+\newcommand{\headerfonti}{\fontfamily{phv}\selectfont} % Helvetica-like (similar to Arial/Calibri)
+\newcommand{\headerfontii}{\fontfamily{ptm}\selectfont} % Times-like (similar to Times New Roman)
+\newcommand{\headerfontiii}{\fontfamily{ppl}\selectfont} % Palatino (elegant serif)
+\newcommand{\headerfontiv}{\fontfamily{pbk}\selectfont} % Bookman (readable serif)
+\newcommand{\headerfontv}{\fontfamily{pag}\selectfont} % Avant Garde-like (similar to Trebuchet MS)
+\newcommand{\headerfontvi}{\fontfamily{cmss}\selectfont} % Computer Modern Sans Serif
+\newcommand{\headerfontvii}{\fontfamily{qhv}\selectfont} % Quasi-Helvetica (another Arial/Calibri alternative)
+\newcommand{\headerfontviii}{\fontfamily{qpl}\selectfont} % Quasi-Palatino (another elegant serif option)
+\newcommand{\headerfontix}{\fontfamily{qtm}\selectfont} % Quasi-Times (another Times New Roman alternative)
+\newcommand{\headerfontx}{\fontfamily{bch}\selectfont} % Charter (clean serif font)
+
+
+% Wrapping titles keep long research titles clear of their dates.
+\newcommand{\resumeCompactProject}[2]{
+\vspace{0.5mm}\item
+    \begin{tabularx}{0.98\linewidth}[t]{@{}>{\raggedright\arraybackslash}X@{\hspace{1em}}r@{}}
+        \textbf{#1} & \textit{\small #2}
+    \end{tabularx}
+    \vspace{-2.4mm}
+}
+\newcommand{\resumePublication}[3]{
+\vspace{0.5mm}\item
+    \begin{tabularx}{0.98\linewidth}[t]{@{}>{\raggedright\arraybackslash}X@{\hspace{1em}}r@{}}
+        \textbf{#1} & \textit{\small #2}\\
+        \multicolumn{2}{@{}l@{}}{\small\textit{#3}}
+    \end{tabularx}
+    \vspace{-2.4mm}
+}
+\begin{document}
+\headerfontiii
+
+\begin{center}
+    {\Huge\textbf{Tanzim Hossain Romel}}\\[3pt]
+    {\small\href{mailto:tanzimho@ualberta.ca}{tanzimho@ualberta.ca} | \href{mailto:tanhromel@gmail.com}{tanhromel@gmail.com} | \href{https://tanzimhromel.com}{tanzimhromel.com}}\\[2pt]
+    {\small LinkedIn: \href{https://www.linkedin.com/in/thromel/}{thromel} | GitHub: \href{https://github.com/thromel}{thromel} | \href{https://scholar.google.com/citations?user=zHV4EU8AAAAJ}{Google Scholar}}\\[2pt]
+    {\small Edmonton, Alberta, Canada}
+\end{center}
+\vspace{-3mm}
+\normalsize
+{\small\textbf{Research interests:} AI for software engineering and reliability, trustworthy AI, and long-horizon coding agents.}
+
+\section{\textbf{Education}}
+\resumeSubHeadingListStart
+\resumeSubheading
+{\href{https://www.ualberta.ca/en/computing-science/index.html}{University of Alberta}}{Edmonton, Canada}
+{M.Sc. in Computing Science}{Sep 2026 - Present}
+\resumeItemListStart
+\item Thesis-based M.Sc. supervised by \href{https://apps.ualberta.ca/directory/person/zy25}{Dr. Zhou Yang}.
+\resumeItemListEnd
+\resumeSubheading
+{\href{https://cse.buet.ac.bd/academics/bsc}{Bangladesh University of Engineering and Technology (BUET)}}{Dhaka, Bangladesh}
+{B.Sc. in Computer Science and Engineering}{Mar 2018 - May 2023}
+\resumeSubHeadingListEnd
+\vspace{-4mm}
+
+\section{\textbf{Research Experience}}
+\resumeSubHeadingListStart
+\resumeSubheading
+{\href{https://www.ualberta.ca/en/computing-science/index.html}{University of Alberta}}{Edmonton, Canada}
+{Graduate Research Assistantship Fellowship (GRAF)}{Sep 2026 - Dec 2026}
+\resumeItemListStart
+\item Research reliable LLM coding agents, with a focus on behavior steering and code maintainability over long tasks, under Dr. Zhou Yang's supervision.
+\resumeItemListEnd
+\resumeProject
+{University of Illinois Urbana-Champaign (UIUC)}
+{Remote Research Intern, \href{https://uiuc-srse.github.io/}{UIUC++ SRSE 2026}, Professor \href{https://tianyin.github.io/}{Tianyin Xu's lab}}
+{Jun 2026 - Aug 2026}{}
+\resumeItemListStart
+\item Curated real-world postmortems into reproducible \href{https://sregym.com/blog/postmortems-to-sre-benchmarks}{SREGym} benchmark problems.
+\item Built Kubernetes scenarios with fault injection, mitigation oracles, and checks that reject shortcuts.
+\resumeItemListEnd
+\resumeSubHeadingListEnd
+\vspace{-4mm}
+
+\section{\textbf{Selected Research Papers}}
+\resumeSubHeadingListStart
+\resumePublication
+{Choice as an Attack: Auditing Aligned Backdoor Attacks in LLM Agents}
+{Aug 2025 - Present}
+{Submitted to ACL Rolling Review (ARR), 2026}
+\resumeItemListStart
+\item Implemented \textbf{SHIFT}'s matched trigger/no-trigger audits with clean-model controls, permutation tests, and conditional-logit models that account for option quality.
+\item Added product-order shuffles, reversible brand aliases, and option-level logging of price, rating, display position, and target labels.
+\item Built evaluation configurations for Qwen, Ministral, and Llama across controlled shopping and two-tool routing tasks.
+\resumeItemListEnd
+\resumePublication
+{\href{https://arxiv.org/abs/2601.14163}{An Empirical Study on Remote Code Execution in Machine Learning Model Hosting Ecosystems}}
+{Jun 2025 - Oct 2025}
+{Preprint: \href{https://arxiv.org/abs/2601.14163}{arXiv:2601.14163}}
+\resumeItemListStart
+\item Analyzed about 45,000 ML repositories across five hosting platforms for unsafe deserialization, code injection, and malware risks.
+\item Analyzed 600+ developer discussions to classify misconceptions about remote code execution and compared platform defenses.
+\resumeItemListEnd
+\resumeSubHeadingListEnd
+
+\section{\textbf{Teaching Experience}}
+\resumeSubHeadingListStart
+\resumeSubheading
+{\href{https://www.ualberta.ca/en/computing-science/index.html}{University of Alberta}}{Edmonton, Canada}
+{Graduate Teaching Assistant (GTA)}{Sep 2026 - Present}
+\resumeItemListStart
+\item Teach introductory computing labs for CMPUT 174, sections D15 and Online Lab 804 (Fall 2026).
+\item Conduct lab check-ins, assess student code demonstrations, answer questions, and grade lab work.
+\resumeItemListEnd
+\resumeSubHeadingListEnd
+
+\newpage
+\section{\textbf{Professional Experience}}
+\resumeSubHeadingListStart
+\resumeSubheading
+{\href{https://www.iqvia.com/}{IQVIA}}{Dhaka, Bangladesh}
+{Software Development Engineer}{Jun 2023 - Jun 2026}
+\resumeItemListStart
+\item Built and maintained \href{https://www.iqvia.com/library/fact-sheets/kpi-library}{KPI Library}, IQVIA's healthcare analytics reporting layer, using C\#/.NET, EF Core, and AWS.
+\item Optimized selected analytics paths, reducing complex query time by 60\% and API latency by 40\%.
+\item Built LangGraph/LangChain workflows for dashboard setup and analysis, reducing setup effort by 85\% in the targeted workflow.
+\resumeItemListEnd
+\resumeSubHeadingListEnd
+\vspace{-4mm}
+
+\section{\textbf{Selected Research Software}}
+\resumeSubHeadingListStart
+\resumeCompactProject
+{\href{https://github.com/thromel/ctxhelm}{ctxhelm} + \href{https://github.com/thromel/helmbench}{HelmBench}}
+{May 2026 - Present}
+\resumeItemListStart
+\item Built a read-only context compiler for coding agents using lexical and symbol search, dependency expansion, and related-test mapping.
+\item Built evaluation infrastructure with trace schemas, evidence bundles, and quality checks that separate context selection from patch quality without exposing source or prompts.
+\resumeItemListEnd
+\resumeCompactProject
+{SchemaAgent: Relational Schema and ER Diagram Generation}
+{Jul 2025 - Present}
+\resumeItemListStart
+\item Extended SchemaAgent with Dr. Sukarna Barua (BUET), using LangGraph and Z3 to generate and validate relational schemas from natural-language requirements.
+\resumeItemListEnd
+\resumeSubHeadingListEnd
+\vspace{-4mm}
+
+\section{\textbf{Selected Open Source Contributions}}
+{\small 2025 - 2026}
+\resumeItemListStart
+\item \textbf{\href{https://github.com/tsantalis/RefactoringMiner/pulls?q=author\%3Athromel}{RefactoringMiner}}: merged MCP tooling, WebDiff support, merge-parent-aware commit diffs, and assertion migration matching.
+\item \textbf{\href{https://github.com/dotnet/efcore}{EF Core}}: merged changes to runtime migration creation/application, \texttt{ON DELETE SET DEFAULT} support, and nullable complex-property reload handling.
+\item \textbf{\href{https://github.com/microsoft/typescript-go/pull/3314}{TypeScript's Go port}}: merged a declaration-emit fix that preserves imported type aliases for inferred exports across module boundaries.
+\resumeItemListEnd
+
+\section{\textbf{Technical Skills}}
+{\small
+\textbf{Languages and systems:} Python, C\#/.NET, Rust, TypeScript, Go, C++, PostgreSQL, AWS, Docker, Kubernetes.\\[2pt]
+\textbf{Research and agent tooling:} PyTorch, vLLM, LangGraph, MCP, CodeQL, Semgrep, Bandit, YARA, Z3.
+}
+
+\section{\textbf{Selected Honors}}
+\resumeItemListStart
+\item \textbf{IQVIA Impact Program Silver Award} for essential feature delivery.
+\item \textbf{2nd among 120 students}, BUET Bangla handwritten-digit recognition contest, with 95.9\% accuracy.
+\item \textbf{Dean's List Award}, BUET Level 2.
+\resumeItemListEnd
+
+\end{document}
