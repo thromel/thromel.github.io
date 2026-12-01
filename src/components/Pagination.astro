@@ -91,6 +91,7 @@ function pageUrl(n: number): string {
     gap: 0.35rem;
   }
 
+  /* Page numbers as type: the current page carries the accent and a rule. */
   .pagination-btn {
     min-width: 2.5rem;
     min-height: 2.5rem;
@@ -98,36 +99,30 @@ function pageUrl(n: number): string {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: var(--ui-radius-sm);
-    border: 1px solid var(--global-divider-color);
-    background-color: var(--global-card-bg-color);
+    border-bottom: 2px solid transparent;
     color: var(--global-text-color);
     font-family: var(--font-mono);
     font-size: 0.85rem;
     font-variant-numeric: tabular-nums;
     text-decoration: none;
     transition:
-      background-color 0.15s ease,
       border-color 0.15s ease,
       color 0.15s ease;
   }
 
   a.pagination-btn:hover {
-    background-color: var(--global-hover-color);
-    border-color: var(--global-hover-color);
-    color: var(--global-hover-text-color);
+    color: var(--global-theme-color);
+    border-bottom-color: var(--global-divider-color);
   }
 
   .pagination-btn--active {
-    border-color: var(--global-theme-color);
-    background-color: var(--global-theme-color);
-    color: var(--global-hover-text-color);
+    color: var(--global-theme-color);
+    border-bottom-color: var(--global-theme-color);
     font-weight: 600;
   }
 
   .pagination-btn--disabled {
     color: var(--global-text-color-light);
-    background-color: transparent;
     opacity: 0.45;
     cursor: not-allowed;
   }

@@ -37,8 +37,9 @@ const isExternal = 'external' in post && post.external === true;
 const title = post.data.title;
 const date = post.data.date;
 const description = post.data.description;
-const tags = post.data.tags ?? [];
 const categories = post.data.categories ?? [];
+// A tag that repeats a category adds nothing to the card.
+const tags = (post.data.tags ?? []).filter((tag) => !categories.includes(tag));
 // Use `image` field as thumbnail (matches schema field name)
 const thumbnail = (post.data as { image?: string }).image;
 const thumbnailSrc = thumbnail ? withBase(thumbnail) : undefined;
