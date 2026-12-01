@@ -442,22 +442,21 @@ if (format === 'rendercv' && rc) {
     gap: 0.45rem;
     min-height: 2.4rem;
     padding: 0.42rem 0.95rem;
-    border: 1px solid var(--global-theme-color);
-    border-radius: var(--ui-radius-pill);
-    background-color: var(--global-theme-color);
-    color: var(--global-hover-text-color);
+    border: 1px solid var(--global-text-color);
+    border-radius: var(--ui-radius);
+    background-color: var(--global-text-color);
+    color: var(--global-bg-color);
     font-size: 0.85rem;
     font-weight: 500;
     text-decoration: none;
-    box-shadow: var(--ui-shadow-sm);
     transition:
       background-color 0.15s ease,
       border-color 0.15s ease;
   }
 
   .cv-download-btn:hover {
-    background-color: var(--global-hover-color);
-    border-color: var(--global-hover-color);
+    background-color: var(--global-theme-color);
+    border-color: var(--global-theme-color);
     color: var(--global-hover-text-color);
   }
 
@@ -528,6 +527,16 @@ if (format === 'rendercv' && rc) {
     color: var(--global-text-color);
   }
 
+  /* Awards are one-line facts: a compact list, no rule between entries. */
+  :global(section[aria-labelledby='awards-heading'] .cv-entry) {
+    padding-block: 0.6rem;
+    border-bottom: 0;
+  }
+
+  :global(section[aria-labelledby='awards-heading'] .cv-entry-highlights) {
+    margin-top: 0.25rem;
+  }
+
   /* Contact & Skills definition grids */
   .cv-contact-grid,
   .cv-skill-grid {
@@ -552,10 +561,21 @@ if (format === 'rendercv' && rc) {
     min-width: 0;
   }
 
+  /* One unbroken rule per row: no column gap, the label carries the spacing. */
+  .cv-skill-grid {
+    grid-template-columns: calc(9.5rem + 1.35rem) minmax(0, 1fr);
+    column-gap: 0;
+    row-gap: 0;
+  }
+
   .cv-skill-grid dt,
   .cv-skill-grid dd {
-    padding-block: 0.35rem;
+    padding-block: 0.55rem;
     border-bottom: 1px solid var(--global-divider-color);
+  }
+
+  .cv-skill-grid dt {
+    padding-right: 1.35rem;
   }
 
   .cv-skill-grid dt:last-of-type,

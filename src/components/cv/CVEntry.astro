@@ -17,6 +17,10 @@ interface Props {
 }
 
 const { title, subtitle, location, dates, highlights = [], url } = Astro.props;
+
+const TECH_PREFIX = 'Technologies:';
+const bullets = highlights.filter((h) => !h.startsWith(TECH_PREFIX));
+const tech = highlights.find((h) => h.startsWith(TECH_PREFIX))?.slice(TECH_PREFIX.length).trim();
 ---
 
 <li class="cv-entry">
@@ -38,14 +42,15 @@ const { title, subtitle, location, dates, highlights = [], url } = Astro.props;
     </h3>
     {subtitle && <p class="cv-entry-subtitle">{subtitle}</p>}
     {
-      highlights.length > 0 && (
+      bullets.length > 0 && (
         <ul class="cv-entry-highlights">
-          {highlights.map((h) => (
+          {bullets.map((h) => (
             <li set:html={renderCVHighlight(h)} />
           ))}
         </ul>
       )
     }
+    {tech && <p class="cv-entry-tech" set:html={renderCVHighlight(tech)} />}
   </div>
 </li>
 
@@ -116,6 +121,14 @@ const { title, subtitle, location, dates, highlights = [], url } = Astro.props;
   .cv-entry-subtitle {
     margin: 0.2rem 0 0;
     font-size: 0.92rem;
+    color: var(--global-text-color-light);
+  }
+
+  .cv-entry-tech {
+    margin: 0.6rem 0 0;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1.6;
     color: var(--global-text-color-light);
   }
 

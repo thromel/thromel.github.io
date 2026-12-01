@@ -5,8 +5,7 @@ cv:
   website: https://tanzimhromel.com
   summary: I'm Tanzim Hossain Romel, an M.Sc. student at the University of
     Alberta, a former Software Development Engineer at IQVIA, and a BUET
-    CSE graduate My research interests are AI4SE, AI for SRE, LLM4Coding,
-    trustworthy AI, and long-horizon coding agents
+    CSE graduate. My research is on coding agents.
   social_networks:
     - network: GitHub
       username: thromel
@@ -20,22 +19,17 @@ cv:
         end_date: present
         highlights:
           - Started the M.Sc in Computing Science program on September 1,
-            2026. My research interests are AI4SE, AI for SRE, LLM4Coding,
-            trustworthy AI, and long-horizon coding agents. I am part of the
+            2026. I am part of the
             [U-A-Goose](https://u-a-goose.github.io/) software engineering group
             at the University of Alberta, supervised by [Dr. Zhou
             Yang](https://homepage.zhouyang.me/), with
             affiliation to [Amii (Alberta Machine Intelligence
             Institute)](https://www.amii.ca/).
-          - "Current coursework: Human-AI Interaction and Formal Verification.
-            I share my paper readings and course projects in [blog
-            posts](/blog/)."
       - institution: Bangladesh University of Engineering and Technology
         area: B.Sc in Computer Science and Engineering
         start_date: 2018-04
         end_date: 2023-05
         highlights:
-          - April 2018 - May 2023
           - "Dean's List Award -
             Level 2 (outstanding academic performance). Notable Courses:
             Machine Learning, High Performance Database Systems, Fault Tolerant
@@ -61,7 +55,7 @@ cv:
         start_date: 2026-09
         end_date: present
         highlights:
-          - Since September 1, 2026. Department of Computing Science.
+          - Department of Computing Science.
           - Teaching assistant for CMPUT 174
           - Support University of Alberta teaching through a GTA appointment
       - company: University of Alberta
@@ -69,7 +63,7 @@ cv:
         start_date: 2026-09
         end_date: present
         highlights:
-          - Since September 1, 2026. M.Sc. student in Computing Science supporting
+          - M.Sc. student in Computing Science supporting
             graduate research in software engineering and dependable AI.
           - Graduate research with the [U-A-Goose](https://u-a-goose.github.io/) software engineering group under
             [Dr. Zhou Yang](https://homepage.zhouyang.me/)
@@ -81,7 +75,7 @@ cv:
         start_date: 2026-06
         end_date: 2026-08
         highlights:
-          - June–August 2026. Remote summer research internship at the University
+          - Remote summer research internship at the University
             of Illinois Urbana-Champaign through UIUC++ Summer Research in
             Software Engineering (SRSE) 2026 with [Professor Tianyin Xu](https://tianyin.github.io/)'s group,
             focused on software and systems reliability research.
@@ -100,7 +94,7 @@ cv:
         start_date: 2023-06
         end_date: 2026-06
         highlights:
-          - June 2023–June 2026. Backend engineer on IQVIA's KPI Library, the
+          - Backend engineer on IQVIA's KPI Library, the
             dynamic reporting layer within Orchestrated Analytics, working across
             configuration, dashboard, analysis, and export workflows for
             healthcare analytics. Built and maintained C#/.NET services,
@@ -189,7 +183,7 @@ cv:
         start_date: 2021-04
         end_date: 2021-11
         highlights:
-          - April–November 2021. Built an e-commerce aggregator platform that let
+          - Built an e-commerce aggregator platform that let
             brands promote products by pulling listings from multiple e-commerce
             sites across Bangladesh.
           - Built a web scraping system with Scrapy that collected product data
@@ -205,17 +199,23 @@ cv:
           - "Technologies: Python, Scrapy, ScrapyRT, Express.js, Node.js, MongoDB,
             DigitalOcean, REST APIs, Web Scraping, Data Aggregation"
     awards:
+      - name: IQVIA Impact Program - Silver
+        date: 2025-05
+        issuer: IQVIA
+        highlights:
+          - Silver recognition for delivery on critical KPI Library work
+            and product improvements.
       - name: 2nd place, Bangla Handwritten Digits Recognition contest
         date: 2022-11
         issuer: BUET (Department of CSE)
         highlights:
-          - November 2022. Placed 2nd of 120 students with a from-scratch NumPy
+          - Placed 2nd of 120 students with a from-scratch NumPy
             CNN at 95.9% NumtaDB test accuracy.
       - name: Finalist, Blockchain Olympiad Bangladesh 2021
         date: 2021-04
         issuer: Bangladesh Blockchain Olympiad
         highlights:
-          - April 2021. Selected among 40 national finalists for a blockchain
+          - Selected among 40 national finalists for a blockchain
             ticketing platform with smart-contract validation.
       - name: Dean's List Award
         date: ""
@@ -227,26 +227,20 @@ cv:
         date: "2017"
         issuer: Bangladesh Physics Olympiad
         highlights:
-          - 2017. National prize in the BdPhO selection path for the International
+          - National prize in the BdPhO selection path for the International
             Physics Olympiad.
       - name: Bangladesh Chemistry Olympiad National prize winner
         date: "2017"
         issuer: Bangladesh Chemistry Olympiad
         highlights:
-          - 2017. National prize in the Bangladesh Chemistry Olympiad selection
+          - National prize in the Bangladesh Chemistry Olympiad selection
             path for IChO.
       - name: Talentpool HSC Scholarship
         date: "2017"
         issuer: Rajshahi Education Board
         highlights:
-          - 2017. Merit scholarship for placing 15th in the Rajshahi Board HSC
+          - Merit scholarship for placing 15th in the Rajshahi Board HSC
             results.
-      - name: IQVIA Impact Program - Silver
-        date: 2025-05
-        issuer: IQVIA
-        highlights:
-          - May 2025. Silver recognition for delivery on critical KPI Library work
-            and product improvements.
     skills:
       - label: Languages & Systems
         details: Rust, C#/.NET Core, C++, Go, Java, Shell
