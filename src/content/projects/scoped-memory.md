@@ -72,7 +72,7 @@ request
 Two engineering problems shaped the design more than any interface choice:
 
 - **Showing what a memory changed is a noisy measurement.** The model gives different answers to the same request even at temperature 0, so a single "with versus without" comparison found a change in 106 of 131 checks where nothing had been removed. A change is now shown only if it holds up three ways. On logged checks this kept 78 of 95 real changes, while checks with nothing removed produced a line in 18 of 131, each pointing at a part of the answer that does follow from the memory.
-- **Fairness between conditions has to be engineered, not assumed.** A load test with realistic model latency showed Scoped Memory's answers starting about 3 s later, because of its rule check. Memory List now waits a matched time before each study answer, drawn from Scoped Memory's rule checks at the same task position, so both conditions wait for the same distribution of times.
+- **Fairness between conditions has to be engineered, not assumed.** A load test with realistic model latency showed Scoped Memory's answers starting about 3 s later, because of its rule check. Memory List now waits a matched time before each study answer, drawn from Scoped Memory's rule checks at the same task position, so both conditions wait for the same distribution of times. In a rerun of the load test, typical answers then started within a second of each other (4.4 s and 3.8 s).
 
 <img src="/assets/img/projects/scoped-memory/not-for-this-answer.png" alt="An answer rewritten without the Lives in Edmonton memory, with Undo, and a note that a rule left the budget memory out" width="1600" height="1000" loading="lazy" decoding="async">
 
