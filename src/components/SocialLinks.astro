@@ -248,15 +248,34 @@ const isButtons = variant === 'buttons';
     background-color: var(--global-hover-color);
   }
 
-  @container (34rem <= width < 39rem) {
-    .social-links--buttons {
-      column-gap: 0.85rem;
+  @container (width >= 22rem) {
+    .hero-links .social-link:first-child {
+      margin-right: var(--separator-gap, 1.25rem);
+      position: relative;
+    }
+
+    .hero-links .social-link:first-child:not(:only-child)::after {
+      content: '';
+      position: absolute;
+      left: calc(100% + var(--separator-gap, 1.25rem));
+      height: 57%;
+      border-right: 1px solid var(--global-text-color-light);
+    }
+  }
+
+  @container (34rem <= width < 40rem) {
+    .hero-links {
+      --separator-gap: 0.85rem;
+      justify-content: space-between;
+      column-gap: 0.5rem;
     }
   }
 
   @container (width < 34rem) {
     .social-links--buttons {
-      gap: 0.25rem;
+      justify-content: space-between;
+      max-width: 29rem;
+      gap: 0;
     }
 
     .social-links--buttons .social-link:not(:first-child) {
@@ -270,14 +289,6 @@ const isButtons = variant === 'buttons';
     .social-links--buttons .social-link:not(:first-child) svg {
       width: 1.25rem;
       height: 1.25rem;
-    }
-  }
-
-  @container (width < 27rem) {
-    .social-links--buttons {
-      justify-content: space-between;
-      max-width: 26rem;
-      gap: 0;
     }
   }
 </style>

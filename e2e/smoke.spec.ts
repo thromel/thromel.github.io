@@ -26,6 +26,69 @@ test('homepage loads with author name in title', async ({ page }) => {
   await expect(page.locator('main')).toBeVisible();
 });
 
+test('home sections follow reading order and keep research and news clear of other sections', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  const headings = page.locator('main #hero-name, main h2[id^="home-"]');
+  expect(await headings.evaluateAll((nodes) => nodes.map((node) => node.id))).toEqual([
+    'hero-name',
+    'home-papers',
+    'home-news',
+    'home-work',
+    'home-about',
+    'home-posts',
+  ]);
+
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 850 });
+    const [hero, papers, news, work, about, posts] = await headings.evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { top, bottom, left, right } = node.closest('section')!.getBoundingClientRect();
+        return { top, bottom, left, right };
+      }),
+    );
+    expect(hero.bottom).toBeLessThanOrEqual(Math.min(papers.top, news.top));
+    if (width === 1280) {
+      expect(papers.right).toBeLessThanOrEqual(news.left);
+      expect(Math.max(papers.top, news.top)).toBeLessThan(Math.min(papers.bottom, news.bottom));
+    } else {
+      expect(papers.bottom).toBeLessThanOrEqual(news.top);
+    }
+    expect(Math.max(papers.bottom, news.bottom)).toBeLessThanOrEqual(work.top);
+    expect(work.bottom).toBeLessThanOrEqual(Math.min(about.top, posts.top));
+    expect(about.bottom <= posts.top || about.right <= posts.left).toBe(true);
+  }
+});
+
+test('homepage news has readable dates and research titles open the matching papers', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const updates = await page.locator('[aria-labelledby="home-news"]').getByRole('listitem').all();
+  expect(updates.length).toBeGreaterThan(0);
+  for (const update of updates) {
+    const date = update.getByRole('time');
+    await expect(date).toBeVisible();
+    await expect(date).toHaveText(/\d/);
+    await expect(date).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}/);
+  }
+
+  const research = page.locator('[aria-labelledby="home-papers"]');
+  const titles = await research.getByRole('heading', { level: 3 }).allInnerTexts();
+  expect(titles.length).toBeGreaterThan(0);
+  for (const title of titles) {
+    await expect(research.getByRole('link', { name: title })).toHaveAttribute(
+      'href',
+      /^\/publications\/[^/]+\/$/,
+    );
+  }
+  await research.getByRole('link', { name: titles[0] }).press('Enter');
+  await expect(page.locator('main h1')).toHaveText(titles[0]);
+});
+
 test('portrait works by pointer and keyboard with and without motion', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
   await page.goto('/');
@@ -78,10 +141,31 @@ test('homepage project links work by keyboard with and without motion', async ({
   await expect(page).toHaveURL(href!);
 });
 
+test('project preview stays linked to the project selected by hover or keyboard', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const projects = page.locator('.work-link');
+  const second = projects.nth(1);
+  const preview = second.locator('project-sketch');
+  await projects.first().focus();
+  await page.keyboard.press('Tab');
+  await expect(preview).toBeVisible();
+  await projects.last().hover();
+  await expect(preview).toBeHidden();
+  await second.hover();
+  await preview.hover();
+  await expect(preview).toBeVisible();
+  const href = await second.getAttribute('href');
+  await preview.click();
+  await expect(page).toHaveURL(href!);
+});
+
 test('profile links fit one row at phone, tablet and laptop widths', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
-  for (const width of [320, 390, 768, 1170, 1280, 1440]) {
+  for (const width of [320, 390, 510, 768, 1024, 1170, 1280, 1437, 1440]) {
     await page.setViewportSize({ width, height: 850 });
     const rows = await page
       .locator('.hero-links a')

@@ -127,6 +127,10 @@ export const site = {
     motion: true,
     /** Add the reversible portrait, day/night skyline, theme reveal and writing desk. */
     scenes: true,
+    /** Texture behind the homepage and its navigation. Set to '' for plain paper. */
+    paper: sketch('paper'),
+    /** Fly the paper plane from the News drawing across the homepage masthead. */
+    paperPlane: true,
     /** Carry the notebook illustrations into section pages, articles, lists and site search. */
     interiors: true,
     /** Section illustrations. Leave a path empty for a heading without a drawing. */
@@ -438,12 +442,12 @@ export const site = {
      * Research statement below the name and affiliation. HTML is supported;
      * wrap a phrase in <em> to set it in the accent color. Leave empty to hide.
      */
-    lead: 'I study how AI agents behave in real software systems, and how to make their decisions inspectable, reliable, and trustworthy.' as string,
+    lead: 'I study how <em>AI agents</em> behave in real software systems and how to make their decisions easier to inspect and trust.' as string,
     /**
      * "What I'm working on now" list shown at the start of About. Each item is HTML.
      * Set to [] to hide it.
      */
-    currently: ['Research on coding agents.'] as string[],
+    currently: [] as string[],
     primaryLinks: [
       'cv_pdf',
       'scholar_userid',
@@ -484,6 +488,8 @@ export const site = {
   selectedWork: {
     /** Show the selected work (projects) section on the about page. */
     enabled: true,
+    /** Share one large illustration between project links on wide screens with a pointer. */
+    interactivePreview: true,
     /** Section heading on the about page. */
     title: 'Selected work',
     viewAllLabel: 'View all projects',

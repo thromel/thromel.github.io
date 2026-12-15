@@ -56,6 +56,7 @@ const colorOverrideStyle = decls ? `:root{${decls}}` : '';
 
 const notebook = !isHome && site.artwork.enabled && site.artwork.interiors;
 const tape = notebook && site.artwork.tape && withBase(site.artwork.tape);
+const paper = isHome && site.artwork.enabled && site.artwork.paper && withBase(site.artwork.paper);
 
 // Person JSON-LD for homepage — helps search engines associate content with the author
 const personJsonLd = isHome ? JSON.stringify({
@@ -219,7 +220,10 @@ const personJsonLd = isHome ? JSON.stringify({
 
   <body
     class="min-h-screen flex flex-col"
-    style="padding-top: var(--navbar-height);"
+    style={{
+      'padding-top': 'var(--navbar-height)',
+      '--home-paper': paper ? `url("${paper}")` : undefined,
+    }}
     data-footer-position={site.footer.position}
     data-tooltips={site.features.tooltips ? 'true' : undefined}
   >

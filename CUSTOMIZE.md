@@ -159,10 +159,15 @@ socials: {
 
 Edit `src/data/about.mdx` to change the biography. The homepage draws from these sources.
 
+- **Selected research** uses entries with `selected = {true}` in `src/data/papers.bib`. Keep submission status in `note` for papers without a venue. Drawings are optional and keyed by BibTeX identifier in `site.artwork.papers`.
+- **News** appears alongside research on wide screens and follows it on narrow screens. The timeline uses up to `site.announcements.limit` items from `src/content/announcements/`. A section spans the full width when the other one is hidden.
 - **Selected work** uses the ordered project IDs in `site.selectedWork.projects`. Each ID matches a filename in `src/content/projects/`. Set `site.selectedWork.summaries[id]` to override its description on the homepage.
-- **Announcements**: up to `site.announcements.limit` items from `src/content/announcements/`
-- **Latest posts**: up to `site.latestPosts.limit` published, visible posts from `src/content/posts/`
-- **Selected papers**: entries with `selected = {true}` in `src/data/papers.bib`
+- **Latest posts** appears next to About and shows up to `site.latestPosts.limit` published, visible posts from `src/content/posts/`.
+
+With `site.selectedWork.interactivePreview` enabled, hovering or focusing a project on a wide
+screen updates the large drawing. The drawing and title open the same project. Set the flag to
+`false` for a thumbnail beside each entry. This layout also applies on touchscreens, on narrow
+screens, when JavaScript is unavailable or when any selected project lacks a drawing.
 
 Each section has an `enabled` flag, a `title` and a `viewAllLabel` for its archive link.
 The shorter `site.viewAllLabel` fits these links on small screens.
@@ -170,7 +175,7 @@ Set `scrollable: true` on `announcements` / `latestPosts` to cap the list in a s
 
 ### Hero, lead, and links
 
-The homepage displays `site.title` with the last word in italic, followed by
+The homepage displays `site.title` with the last word on a separate line in italic, followed by
 `site.author.subtitle`, the research statement in `site.hero.lead` and the profile links.
 Wrap a phrase in `<em>` to set it in the accent color. The list in `site.hero.currently`
 appears at the start of About. An empty array hides it.
@@ -196,6 +201,11 @@ Set `site.artwork.enabled` to `false` for a text masthead, plain portrait and te
 project links. To keep the illustrations still, set `site.artwork.motion` to `false`.
 The site also respects the visitor's reduced-motion preference.
 
+- `site.artwork.paper` sets the repeating paper texture on the homepage and its navigation.
+  Set it to an empty string for a plain background.
+- `site.artwork.paperPlane` adds a flight path beside the name when scenes are enabled.
+  The plane is a crop of the News drawing. If you replace `site.artwork.sections.news`,
+  adjust the crop in `src/components/about/PaperPlane.astro` or turn off the plane.
 - Set `site.artwork.scenes` to `false` to keep the original drawings without the
   interactive portrait, day and night effects, writing desk or animated ink accents.
   With scenes enabled, the theme switch uses a circular reveal in browsers supporting
@@ -223,7 +233,7 @@ The site also respects the visitor's reduced-motion preference.
 - `sun`, `aurora` and `streetcar` sit over `landscape`. The streetcar moves behind the
   portrait when the sketch is showing. Set any path to an empty string to omit that layer.
   The overlay positions in `CityScene.astro` assume the supplied 1774 × 887 bridge drawing.
-- `writingDesk` appears beside Latest posts or below them on narrow screens.
+- `writingDesk` appears beside the About heading.
   Its steam follows the mug in the supplied 828 × 414 image. Adjust the `steam` paths
   in `ProjectSketch.astro` for a new drawing, or leave the image path empty to omit it.
 - The supplied WebP images are in `public/assets/img/notebook/`. Assign root-relative paths to

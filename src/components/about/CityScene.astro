@@ -8,20 +8,20 @@ const { sun, aurora, streetcar, motion } = site.artwork;
 const stars = [
   [924, 76, 0.72],
   [1014, 18, 0.42],
-  [1148, 138, 0.62],
-  [1250, 36, 1],
-  [1402, 120, 0.52],
-  [1488, 42, 0.72],
-  [1580, 184, 0.82],
-  [1670, 70, 0.5],
+  [1104, 138, 0.62],
+  [451, 50, 1],
+  [392, 164, 0.52],
+  [602, 24, 0.72],
+  [673, 172, 0.82],
+  [803, 57, 0.5],
 ];
 const ripples = [
-  'M1216 743l84 5m-43 6 24 1',
-  'M864 735l103 6m-46 8 15 1',
-  'M1462 708l58 4m-27 7 17 1',
-  'M1051 688l41 3',
-  'M1357 778l39 2',
-  'M746 688l66 3',
+  'M990 743h84m-43 6h24',
+  'M564 735h103m-46 8h15',
+  'M1082 708h58m-27 7h17',
+  'M1051 688h41',
+  'M600 789h39',
+  'M546 688h66',
 ];
 ---
 
@@ -50,7 +50,7 @@ const ripples = [
             />
           </g>
         ))}
-        <path class="meteor" d="M1514 8l-289 108" pathLength="1" />
+        <path class="meteor" d="M1107 8l-252 108" pathLength="1" />
       </svg>
     </>
   )
@@ -84,18 +84,18 @@ const ripples = [
 
   .streetcar {
     position: absolute;
-    width: 12%;
-    left: 64%;
-    bottom: 50.2%;
+    width: 13%;
+    left: 35%;
+    bottom: 49%;
     height: auto;
   }
 
   .sun {
     position: absolute;
-    left: 64.5%;
-    top: 0;
-    width: 7.5%;
-    mix-blend-mode: multiply;
+    left: 46%;
+    top: -4%;
+    width: 10.5%;
+    clip-path: circle(33.5% at 49% 49%);
   }
 
   .night,
@@ -107,13 +107,24 @@ const ripples = [
     display: block;
   }
 
+  @media (width < 48rem) {
+    .sun {
+      left: 46%;
+      top: -2%;
+    }
+    .streetcar {
+      width: 16%;
+      left: 28%;
+    }
+  }
+
   .aurora {
     position: absolute;
     width: 61%;
-    left: 40%;
+    left: 16%;
     top: -11%;
     mix-blend-mode: screen;
-    opacity: 0.9;
+    opacity: 0.8;
     mask-image: linear-gradient(transparent, black 24%, black 84%, transparent);
   }
 
@@ -148,7 +159,7 @@ const ripples = [
 
     /* Move independently of the entrance so a mid-ride flip stays smooth. */
     :global(.scene:has([data-flip-portrait][aria-pressed='true'])) .motion .streetcar {
-      translate: -335% 0;
+      translate: 352% 0;
       transition-timing-function: ease-in;
     }
 
@@ -178,7 +189,7 @@ const ripples = [
 
   @keyframes arrive {
     from {
-      transform: translate(320%, 29%);
+      transform: translate(340%, 0);
     }
   }
 

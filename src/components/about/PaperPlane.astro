@@ -1,0 +1,108 @@
+---
+import { site } from '@config/site';
+import { withBase } from '@utils/base';
+---
+
+<svg
+  class:list={['flight', { fly: site.artwork.motion }]}
+  viewBox="0 0 450 186"
+  fill="none"
+  aria-hidden="true"
+>
+  <defs>
+    <path
+      id="flight-path"
+      pathLength="1"
+      d="M5 176C15 136 84 113 146 124S275 119 313 69C348 21 279 28 275 61C271 90 328 75 389 30"
+    ></path>
+    <mask id="flight-ink">
+      <use href="#flight-path" stroke="white" stroke-width="6"></use>
+    </mask>
+  </defs>
+  <use
+    href="#flight-path"
+    stroke="currentColor"
+    stroke-width="1.6"
+    stroke-dasharray="0.007 0.011"
+    stroke-linecap="round"
+    mask="url(#flight-ink)"></use>
+  <g class="plane">
+    <!-- Crop the aircraft from the News illustration without the mountains or its old trail. -->
+    <svg x="-14" y="-27" width="76" height="38" viewBox="394 36 365 183">
+      <image href={withBase(site.artwork.sections.news)} width="860" height="418" />
+    </svg>
+  </g>
+</svg>
+
+<style>
+  .flight {
+    position: absolute;
+    bottom: 4%;
+    width: 66%;
+    left: 53%;
+    color: var(--global-theme-color);
+    pointer-events: none;
+    overflow: visible;
+    mix-blend-mode: multiply;
+    z-index: 1;
+  }
+
+  .plane {
+    transform: translate(389px, 30px);
+  }
+  .plane image {
+    clip-path: polygon(394px 36px, 759px 36px, 759px 219px, 441px 219px, 464px 134px, 394px 108px);
+  }
+
+  :global(html[data-theme='dark']) .flight {
+    mix-blend-mode: screen;
+  }
+
+  :global(html[data-theme='dark']) .plane {
+    filter: invert(1) hue-rotate(180deg);
+  }
+
+  @media (width < 48rem) {
+    .flight {
+      width: 51%;
+      left: 48%;
+      bottom: -10%;
+    }
+  }
+
+  @supports (offset-path: url('#flight-path')) {
+    @media (prefers-reduced-motion: no-preference) {
+      .fly {
+        --flight: 1550ms 720ms cubic-bezier(0.23, 0.48, 0.32, 1) backwards;
+      }
+      .fly mask use {
+        stroke-dasharray: 1;
+        animation: trail var(--flight);
+      }
+      .fly .plane {
+        transform: none;
+        offset-path: url('#flight-path');
+        offset-anchor: 0px 0px;
+        offset-distance: 100%;
+        offset-rotate: auto 36deg;
+        animation: glide var(--flight);
+      }
+    }
+  }
+
+  @keyframes trail {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+
+  @keyframes glide {
+    from {
+      offset-distance: 0%;
+      opacity: 0;
+    }
+    12% {
+      opacity: 1;
+    }
+  }
+</style>

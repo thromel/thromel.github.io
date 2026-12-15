@@ -3,6 +3,7 @@ import Arrow from '@components/about/Arrow.astro';
 import HomeHero from '@components/about/HomeHero.astro';
 import ProjectSketch from '@components/about/ProjectSketch.astro';
 import SectionHeading from '@components/about/SectionHeading.astro';
+import WorkIndex from '@components/about/WorkIndex.astro';
 import { site } from '@config/site';
 import Base from '@layouts/Base.astro';
 import { linkAuthors } from '@utils/authors';
@@ -46,13 +47,9 @@ const renderedAnnouncements = await Promise.all(
   allAnnouncements.map(async (item) => ({ item, rendered: await render(item) })),
 );
 
-// Selected work
-const allProjects = site.selectedWork.enabled ? await getCollection('projects') : [];
-const selectedWork = site.selectedWork.projects
-  .map((id) => allProjects.find((proj) => proj.id === id))
-  .filter((proj) => proj !== undefined);
 const pdfDir = withBase(site.publications.pdfDir);
 const { labels } = site.publications;
+const showPapers = selectedPapers.length > 0;
 const showNews = renderedAnnouncements.length > 0;
 const { artwork } = site;
 const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
@@ -63,93 +60,123 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
     <HomeHero />
 
     {
-      selectedWork.length > 0 && (
-        <section class="band" aria-labelledby="home-work">
-          <SectionHeading id="home-work" section={site.selectedWork} href="/projects/" />
-          <ul class="work-list">
-            {selectedWork.map(({ id, data }) => {
-              const sketch = site.artwork.enabled && site.artwork.projects[id];
-              const description = site.selectedWork.summaries[id] ?? data.description;
-              return (
-                <li>
-                  <a class="work-link" href={data.redirect ?? withBase(`/projects/${id}/`)}>
-                    {sketch && sketch.image && <ProjectSketch {...sketch} />}
-                    <h3>
-                      {data.title} <Arrow diagonal />
-                    </h3>
-                    {description && <p>{description}</p>}
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+      (showPapers || showNews) && (
+        <div class:list={['band', 'updates', { columns: showPapers && showNews }]}>
+          {showPapers && (
+            <section class="papers" aria-labelledby="home-papers">
+              <SectionHeading
+                id="home-papers"
+                section={site.selectedPapers}
+                href="/publications/"
+              />
+              <ol class="paper-list">
+                {selectedPapers.map((entry) => {
+                  const illustration = artwork.enabled && artwork.papers[entry.key];
+                  const authors = linkAuthors(getAuthors(entry).split(', '), {}, authorLastName);
+                  const year = getYear(entry);
+                  const { abbr, note, award, arxiv, pdf } = entry.fields;
+                  const venue = getVenue(entry) || note;
+                  const pdfHref = pdf && (pdf.startsWith('http') ? pdf : `${pdfDir}${pdf}`);
+                  const href = withBase(`/publications/${entry.key}/`);
+                  return (
+                    <li>
+                      {illustration && (
+                        <img
+                          class="ink-sketch"
+                          src={withBase(illustration)}
+                          width="456"
+                          height="304"
+                          alt=""
+                          loading="lazy"
+                        />
+                      )}
+                      <div class="paper-body">
+                        <div class="paper-meta">
+                          {abbr && <em>{abbr}</em>}
+                          {year > 0 && <span>{year}</span>}
+                          {award && (
+                            <span class="award">{entry.fields.award_name ?? labels.award}</span>
+                          )}
+                        </div>
+                        <h3 id={entry.key}>
+                          <a href={href}>{getTitle(entry)}</a>
+                        </h3>
+                        <p>
+                          {authors.map((a, i) => (
+                            <>
+                              {a.isSelf ? <strong>{a.name}</strong> : a.name}
+                              {i < authors.length - 1 && ', '}
+                            </>
+                          ))}
+                        </p>
+                        {venue && <p>{venue}</p>}
+                        <div class="paper-links">
+                          {arxiv && (
+                            <a
+                              aria-describedby={entry.key}
+                              href={`https://arxiv.org/abs/${arxiv}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M10 5H4v15h15v-7M12 12 21 3m-7 0h7v7" />
+                              </svg>
+                              {labels.arxiv}
+                            </a>
+                          )}
+                          {pdfHref && (
+                            <a
+                              aria-describedby={entry.key}
+                              href={pdfHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M14 2H5v20h14V7l-5-5Zm0 0v6h5M9 12h6m-6 4h5" />
+                              </svg>
+                              {labels.pdf}
+                            </a>
+                          )}
+                          <a aria-describedby={entry.key} href={href}>
+                            {labels.details} <Arrow />
+                          </a>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
+
+          {showNews && (
+            <section class="news" aria-labelledby="home-news">
+              <SectionHeading id="home-news" section={site.announcements} href="/news/" />
+              <ul class:list={['dated-list', { 'scrollable-list': site.announcements.scrollable }]}>
+                {renderedAnnouncements.map(({ item, rendered: { Content } }) => (
+                  <li>
+                    <time datetime={isoDate(item.data.date).slice(0, 10)}>
+                      {formatDate(item.data.date, dateOptions)}
+                    </time>
+                    <div class="news-body">
+                      <Content />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
       )
     }
+    {site.selectedWork.enabled && <WorkIndex />}
 
-    {
-      selectedPapers.length > 0 && (
-        <section class="band" aria-labelledby="home-papers">
-          <SectionHeading id="home-papers" section={site.selectedPapers} href="/publications/" />
-          <ol class="paper-list">
-            {selectedPapers.map((entry) => {
-              const authors = linkAuthors(getAuthors(entry).split(', '), {}, authorLastName);
-              const year = getYear(entry);
-              const { abbr, note, award, arxiv, pdf } = entry.fields;
-              const venue = getVenue(entry) || note;
-              const pdfHref = pdf && (pdf.startsWith('http') ? pdf : `${pdfDir}${pdf}`);
-              const href = withBase(`/publications/${entry.key}/`);
-              return (
-                <li>
-                  <div class="paper-meta">
-                    {abbr && <em>{abbr}</em>}
-                    {year > 0 && <span>{year}</span>}
-                    {award && <span class="award">{entry.fields.award_name ?? labels.award}</span>}
-                  </div>
-                  <div class="paper-body">
-                    <h3>
-                      <a href={href}>{getTitle(entry)}</a>
-                    </h3>
-                    <p>
-                      {authors.map((a, i) => (
-                        <>
-                          {a.isSelf ? <strong>{a.name}</strong> : a.name}
-                          {i < authors.length - 1 && ', '}
-                        </>
-                      ))}
-                    </p>
-                    {venue && <p>{venue}</p>}
-                  </div>
-                  <div class="paper-links">
-                    {arxiv && (
-                      <a
-                        href={`https://arxiv.org/abs/${arxiv}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {labels.arxiv}
-                      </a>
-                    )}
-                    {pdfHref && (
-                      <a href={pdfHref} target="_blank" rel="noopener noreferrer">
-                        {labels.pdf}
-                      </a>
-                    )}
-                    <a href={href}>
-                      {labels.details} <Arrow />
-                    </a>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-      )
-    }
-
-    <div class:list={['band', { columns: showNews }]}>
+    <div class:list={['band', 'journal', { columns: allPosts.length > 0 }]}>
       <section class="about" aria-labelledby="home-about">
-        <h2 id="home-about">{site.hero.aboutLabel}</h2>
+        <div class="about-heading">
+          <h2 id="home-about">{site.hero.aboutLabel}</h2>
+          {desk && <ProjectSketch image={desk} animation="steam" />}
+        </div>
         {
           site.hero.currently.length > 0 && (
             <div class="currently">
@@ -165,31 +192,10 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
         <div class="bio"><AboutContent /></div>
       </section>
       {
-        showNews && (
-          <section class="news" aria-labelledby="home-news">
-            <SectionHeading id="home-news" section={site.announcements} href="/news/" />
-            <ul class:list={['dated-list', { 'scrollable-list': site.announcements.scrollable }]}>
-              {renderedAnnouncements.map(({ item, rendered: { Content } }) => (
-                <li>
-                  <time datetime={isoDate(item.data.date).slice(0, 10)}>
-                    {formatDate(item.data.date, dateOptions)}
-                  </time>
-                  <div class="news-body">
-                    <Content />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )
-      }
-    </div>
+        allPosts.length > 0 && (
+          <section class="writing" aria-labelledby="home-posts">
+            <SectionHeading id="home-posts" section={site.latestPosts} href="/blog/" />
 
-    {
-      allPosts.length > 0 && (
-        <section class="band" aria-labelledby="home-posts">
-          <SectionHeading id="home-posts" section={site.latestPosts} href="/blog/" />
-          <div class:list={{ journal: desk }}>
             <ul
               class:list={[
                 'dated-list',
@@ -206,15 +212,27 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
                 </li>
               ))}
             </ul>
-            {desk && <ProjectSketch image={desk} animation="steam" />}
-          </div>
-        </section>
-      )
-    }
+          </section>
+        )
+      }
+    </div>
   </div>
 </Base>
 
 <style>
+  :global(body:has(.home)),
+  :global(body:has(.home) #site-navbar) {
+    background-image: var(--home-paper, none);
+    background-size: 32rem;
+    --folio-width: min(92.4%, 89rem);
+  }
+
+  :global(html[data-theme='dark'] body:has(.home)),
+  :global(html[data-theme='dark'] body:has(.home) #site-navbar) {
+    background-blend-mode: soft-light;
+    background-color: color-mix(in srgb, var(--global-bg-color) 54%, black);
+  }
+
   :global(main:has(.home)) {
     overflow-x: clip;
   }
@@ -222,10 +240,11 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
   .home {
     width: var(--folio-width);
     margin-inline: auto;
-    --section-font: 430 clamp(2rem, 3.55vw, 3.3rem)/1.1 var(--font-serif);
-    --entry-size: clamp(1.4rem, 1.82vw, 1.69rem);
-    --band-space: clamp(2rem, 3.3vw, 3.1rem);
-    --reading-size: clamp(1rem, 1.14vw, 1.06rem);
+    --section-font: 500 clamp(2.2rem, 3.58vw, 3.48rem)/1.05 var(--font-serif);
+    --entry-size: clamp(1.36rem, 1.82vw, 1.76rem);
+    --band-space: clamp(1.8rem, 2.45vw, 2.45rem);
+    --reading-size: clamp(1.15rem, 1.41vw, 1.38rem);
+    --column-space: clamp(1.5rem, 2.42vw, 2.4rem);
   }
 
   .band {
@@ -237,68 +256,251 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
     padding-bottom: 0;
   }
 
-  .home h3,
-  .posts a {
-    font: 460 var(--entry-size)/1.18 var(--font-serif);
-    letter-spacing: -0.024em;
-    text-wrap: pretty;
-  }
-
   .home :is(ul, ol, h3, p) {
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  /* The figures and titles share a single link and keyboard stop. */
-  .work-list {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(1.5rem, 3vw, 2.9rem);
+  .home h3,
+  .posts a {
+    font: 490 var(--entry-size)/1.12 var(--font-serif);
+    letter-spacing: -0.021em;
+    text-wrap: pretty;
   }
 
-  .work-link,
-  .paper-body a,
-  .posts a {
-    display: block;
+  .columns {
+    display: grid;
+    gap: var(--column-space);
+    grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
+  }
+
+  .journal.columns {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  }
+
+  .columns > section + section {
+    border-left: 1px solid var(--global-divider-color);
+    padding-left: var(--column-space);
+  }
+
+  .paper-list > li {
+    display: flex;
+    align-items: center;
+    gap: 2.4%;
+    padding-block: 1.2rem;
+  }
+
+  .paper-list li + li,
+  .posts li + li {
+    border-top: 1px solid var(--global-divider-color);
+  }
+
+  .paper-list > li:first-child,
+  .posts li:first-child {
+    padding-top: 0;
+  }
+
+  .paper-list > li:last-child,
+  .posts li:last-child {
+    padding-bottom: 0;
+  }
+
+  .paper-list img {
+    width: 23%;
+    height: auto;
+    flex: none;
+    max-width: 14rem;
+  }
+
+  .paper-meta,
+  .dated-list time {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5em;
+    font-size: clamp(0.75rem, 0.92vw, 0.9rem);
+    font-variant-numeric: tabular-nums;
+    font-weight: 580;
+    line-height: 1.5;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    margin-bottom: 0.42rem;
+  }
+
+  .paper-meta {
+    color: var(--global-theme-color);
+  }
+
+  .paper-meta em {
+    font-style: normal;
+  }
+
+  .paper-meta em + span::before {
+    content: '';
+    display: inline-block;
+    width: 0.19em;
+    height: 0.19em;
+    margin: 0 0.5em 0.22em 0;
+    border-radius: 50%;
+    background-color: currentColor;
+  }
+
+  .award {
+    color: var(--global-award-bg);
+  }
+
+  .paper-body h3 {
+    margin-bottom: var(--space-1);
+  }
+
+  .paper-body p {
+    color: var(--global-text-color-light);
+    font-size: clamp(0.9rem, 1vw, 0.97rem);
+    line-height: 1.45;
+  }
+
+  .paper-body strong {
+    font-weight: 570;
     color: var(--global-text-color);
   }
 
-  .work-link h3 {
+  .paper-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.45rem;
+    margin-top: 0.3rem;
+    font-size: 0.95rem;
+    font-weight: 490;
+  }
+
+  .paper-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 1.75rem;
+  }
+
+  .paper-links svg {
+    width: 1.15em;
+    height: 1.15em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.65;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .paper-links a:hover,
+  .news-body :global(a:hover),
+  .bio :global(a:hover) {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .news .dated-list {
+    padding: 0.6rem 0 0 0.5rem;
+  }
+
+  .news li {
+    position: relative;
+    padding-inline-start: clamp(1.5rem, 2.18vw, 2.1rem);
+    padding-bottom: clamp(1.75rem, 3vw, 3.25rem);
+  }
+
+  .news li:last-child {
+    padding-bottom: 0;
+  }
+
+  .news li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    inset: 0.7rem auto -0.7rem 0;
+    border-left: 1px solid var(--global-divider-color);
+  }
+
+  .news li::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.65rem;
+    transform: translate(-45%, -50%);
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background: var(--global-text-color-light);
+  }
+
+  .news li:first-child::after {
+    background: var(--global-theme-color);
+  }
+
+  .news-body,
+  .bio {
+    font: 430 var(--reading-size)/1.32 var(--font-serif);
+    letter-spacing: -0.012em;
+  }
+
+  .news-body :global(p) {
+    display: inline;
+    margin: 0;
+  }
+  .news-body :global(p + p) {
+    margin-left: 0.4em;
+  }
+
+  .about {
+    max-width: 65ch;
+  }
+
+  .about-heading {
     display: flex;
     align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.45em;
-    margin-top: var(--space-2);
+    gap: var(--space-4);
   }
 
-  @media (min-width: 58rem) {
-    .work-link :global(project-sketch) {
-      width: 94%;
-      margin-inline: auto;
-    }
-
-    .work-link h3 {
-      min-height: 2lh;
-    }
+  .about h2 {
+    margin: 0;
+    font: var(--section-font);
+    letter-spacing: -0.035em;
   }
 
-  .work-link h3 :global(svg) {
-    flex-shrink: 0;
+  .about-heading :global(.desk) {
+    width: 58%;
+    max-width: 21rem;
+    margin-block: calc(-0.8 * var(--band-space)) -0.3rem;
+  }
+
+  .currently {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.75rem;
+    margin-top: var(--space-4);
+  }
+
+  .currently h3 {
+    font-style: italic;
     color: var(--global-theme-color);
-    width: 0.88em;
-    height: 0.88em;
   }
 
-  .work-link p {
-    margin-top: 0.65rem;
-    font-size: var(--reading-size);
-    line-height: 1.55;
-    color: var(--global-text-color-light);
+  .bio :global(p) {
+    margin: var(--space-4) 0 0;
   }
 
-  .work-link:is(:hover, :focus-visible) h3,
-  .paper-body a:hover,
+  .posts li {
+    padding-block: 1.4rem;
+  }
+
+  .writing .posts {
+    margin-top: 1.75rem;
+  }
+
+  .paper-body h3 a,
+  .posts a {
+    color: var(--global-text-color);
+  }
+
+  .paper-body h3 a:hover,
   .posts a:hover {
     color: var(--global-theme-color);
   }
@@ -324,254 +526,71 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
     .home :global(:is(header, .paper-links) a:hover svg) {
       translate: 0.2em 0;
     }
-    .work-link:is(:hover, :focus-visible) h3 :global(svg) {
-      translate: 0.1em -0.1em;
-    }
   }
 
-  /* Publication status stays adjacent to the author list. */
-  .paper-list li {
-    display: grid;
-    grid-template-columns: 13% minmax(0, 1fr) auto;
-    gap: var(--space-4);
-    align-items: start;
-    padding-block: var(--space-6);
-  }
-
-  .paper-list li + li,
-  .dated-list li + li {
-    border-top: 1px solid var(--global-divider-color);
-  }
-
-  .paper-list li:first-child {
-    padding-top: var(--space-2);
-  }
-  .paper-list li:last-child,
-  .dated-list li:last-child {
-    padding-bottom: 0;
-  }
-
-  .paper-meta {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.5;
-  }
-
-  .paper-meta em {
-    font: italic 450 clamp(1.12rem, 1.55vw, 1.45rem)/1.2 var(--font-serif);
-  }
-
-  .award {
-    color: var(--global-award-bg);
-  }
-
-  .paper-body h3 {
-    margin-bottom: var(--space-1);
-  }
-  .paper-body p {
-    color: var(--global-text-color-light);
-    font-size: clamp(0.94rem, 1.12vw, 1.04rem);
-    line-height: 1.5;
-  }
-
-  .paper-body strong {
-    font-weight: 550;
-    color: var(--global-text-color);
-  }
-
-  .paper-links {
-    display: flex;
-    gap: var(--space-6);
-    font-size: var(--reading-size);
-  }
-
-  .paper-links a {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-  }
-
-  .paper-links a:hover,
-  .news-body :global(a:hover),
-  .bio :global(a:hover) {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
-
-  .columns {
-    display: grid;
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.05fr);
-    gap: clamp(2rem, 5.6vw, 5.25rem);
-  }
-
-  .about {
-    max-width: 65ch;
-  }
-  .about h2 {
-    margin: 0 0 var(--space-4);
-    font: var(--section-font);
-    letter-spacing: -0.035em;
-  }
-
-  .currently {
-    display: flex;
-    align-items: baseline;
-    gap: 0.75rem;
-    font-size: var(--reading-size);
-  }
-
-  .currently h3 {
-    font-style: italic;
-    color: var(--global-theme-color);
-  }
-
-  .bio {
-    font-size: var(--reading-size);
-    line-height: 1.65;
-  }
-
-  .bio :global(p) {
-    margin: var(--space-4) 0 0;
-  }
-
-  .dated-list li {
-    display: grid;
-    align-items: baseline;
-    grid-template-columns: 6.5rem minmax(0, 1fr);
-    column-gap: var(--space-4);
-    padding-block: var(--space-4);
-    line-height: 1.6;
-  }
-
-  .dated-list li:first-child {
-    padding-top: 0;
-  }
-  .dated-list time {
-    font-size: var(--text-sm);
-    font-variant-numeric: tabular-nums;
-    color: var(--global-text-color-light);
-    white-space: nowrap;
-  }
-
-  .news-body :global(p) {
-    display: inline;
-    margin: 0;
-  }
-  .news-body :global(p + p) {
-    margin-left: 0.4em;
-  }
-  .posts li {
-    grid-template-columns: 13% minmax(0, 1fr);
-  }
-
-  .journal {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 28%;
-    gap: var(--band-space);
-    align-items: center;
-  }
-
-  @media (min-width: 58rem) {
-    .journal .posts li {
-      grid-template-columns: 6.5rem minmax(0, 1fr);
-    }
-  }
-
-  @media (width < 58rem) {
-    .journal {
+  @media (width < 62rem) {
+    .columns,
+    .journal.columns {
       grid-template-columns: minmax(0, 1fr);
+      gap: var(--band-space);
     }
-
-    .journal :global(.desk) {
-      width: min(90%, 23rem);
-      margin-inline: auto;
-    }
-
-    .work-list {
-      grid-template-columns: 1fr;
-    }
-    .work-link {
-      display: grid;
-      grid-template-columns: 34% minmax(0, 1fr);
-      align-items: center;
-      gap: 0.5rem 1.5rem;
-    }
-    .work-link :global(project-sketch) {
-      grid-row: 1 / 3;
-    }
-    .work-link h3 {
-      align-self: end;
-      margin-top: 0;
-    }
-    .work-link p {
-      align-self: start;
-      margin-top: 0;
-    }
-    .work-link:not(:has(project-sketch)) {
-      display: block;
-    }
-
-    .paper-list li {
-      grid-template-columns: 15% minmax(0, 1fr);
-      gap: 0.5rem 1rem;
-    }
-    .paper-links {
-      grid-column: 2;
-    }
-    .columns {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .about {
-      max-width: none;
-    }
-    .news {
+    .columns > section + section {
+      border-left: none;
+      padding-left: 0;
       border-top: 1px solid var(--global-divider-color);
       padding-top: var(--band-space);
     }
-    .dated-list li {
-      grid-template-columns: 6.5rem minmax(0, 1fr);
+    .news li {
+      padding-bottom: 1.4rem;
+    }
+    .about-heading {
+      justify-content: space-between;
+    }
+    .about-heading :global(.desk) {
+      max-width: 14rem;
+    }
+    .about {
+      max-width: none;
     }
   }
 
   @media (width < 38rem) {
     .home {
-      --section-font: 450 clamp(1.6rem, 7.2vw, 2.05rem)/1.12 var(--font-serif);
+      --section-font: 490 clamp(1.5rem, 7.72vw, 2.4rem)/1.1 var(--font-serif);
+      --band-space: 1.5rem;
+      --entry-size: 1.32rem;
     }
-    .work-list {
-      gap: var(--space-8);
+
+    .paper-list > li:has(img) {
+      display: grid;
+      grid-template-columns: 28% minmax(0, 1fr);
+      gap: 0 0.7rem;
     }
-    .work-link {
-      display: block;
+    .paper-list li:has(img) .paper-body {
+      display: contents;
     }
-    .work-link :global(project-sketch) {
-      max-width: 24rem;
-      margin: 0 auto var(--space-3);
+    .paper-list img {
+      grid-row: 1 / 3;
+      width: 100%;
     }
-    .work-link p {
-      margin-top: 0.4rem;
+    .paper-body :is(p, .paper-links) {
+      grid-column: 1 / -1;
     }
-    .paper-list li,
-    .dated-list li {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .paper-meta {
-      flex-direction: row;
-      align-items: baseline;
-      gap: var(--space-2);
-      font-size: var(--text-sm);
+    .paper-body h3 {
+      margin-bottom: 0.6rem;
     }
     .paper-links {
-      grid-column: 1;
+      gap: 0.2rem 1rem;
     }
     .paper-links a {
-      min-height: 2.45rem;
+      min-height: 2.3rem;
     }
-    .dated-list time {
-      margin-bottom: var(--space-1);
+
+    .posts li {
+      padding-block: 1rem;
     }
-    .currently {
-      flex-wrap: wrap;
-      gap: 0.15rem 0.5rem;
+    .writing .posts {
+      margin-top: 1.1rem;
     }
   }
 </style>

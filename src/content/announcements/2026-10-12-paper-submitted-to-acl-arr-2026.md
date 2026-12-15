@@ -3,6 +3,4 @@ type: paper
 date: 2026-10-12
 ---
 
-Submitted 'Choice as an Attack: Auditing Aligned Backdoor Attacks in LLM Agents' to ACL Rolling Review (ARR) October 2026 (in review) with Kawshik Kumar Paul and Chowdhury Mohammad Rakin Haider.
-
-[Link](/publications/romel2026shift/)
+Kawshik Kumar Paul, Chowdhury Mohammad Rakin Haider and I submitted “[Choice as an Attack: Auditing Aligned Backdoor Attacks in LLM Agents](/publications/romel2026shift/)” to the October 2026 cycle of ACL Rolling Review. The paper is under review.
