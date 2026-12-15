@@ -1,11 +1,12 @@
 ---
 import '@styles/global.css';
-import newsreaderUrl from '@fontsource-variable/newsreader/files/newsreader-latin-standard-normal.woff2?url';
 
 import Footer from '@components/Footer.astro';
 import Navbar from '@components/Navbar.astro';
 import SearchTrigger from '@components/search/SearchTrigger.astro';
 import { site } from '@config/site';
+import newsreaderUrl from '@fontsource-variable/newsreader/files/newsreader-latin-standard-normal.woff2?url';
+import { withBase } from '@utils/base';
 import { ClientRouter } from 'astro:transitions';
 
 interface Props {
@@ -52,6 +53,9 @@ const decls = [
   .filter(Boolean)
   .join('');
 const colorOverrideStyle = decls ? `:root{${decls}}` : '';
+
+const notebook = !isHome && site.artwork.enabled && site.artwork.interiors;
+const tape = notebook && site.artwork.tape && withBase(site.artwork.tape);
 
 // Person JSON-LD for homepage — helps search engines associate content with the author
 const personJsonLd = isHome ? JSON.stringify({
@@ -233,7 +237,12 @@ const personJsonLd = isHome ? JSON.stringify({
     <!-- ⌘K Search (ninja-keys + Pagefind) — persisted across View Transitions -->
     {site.features.search && <SearchTrigger transition:persist />}
 
-    <main id="main-content" class="flex-1" data-pagefind-body>
+    <main
+      id="main-content"
+      class:list={['flex-1', { notebook, 'notebook-motion': notebook && site.artwork.motion }]}
+      style={tape ? { '--notebook-tape': `url("${tape}")` } : undefined}
+      data-pagefind-body
+    >
       <slot />
     </main>
 
@@ -319,7 +328,10 @@ const personJsonLd = isHome ? JSON.stringify({
       }
 
       function attachClick() {
-        btn?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+        btn?.addEventListener('click', () => {
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' });
+        });
       }
 
       window.addEventListener('scroll', updateVisibility, { passive: true });

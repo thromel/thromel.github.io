@@ -1,0 +1,257 @@
+---
+import { site } from '@config/site';
+import { withBase } from '@utils/base';
+
+import InkUnderline from './InkUnderline.astro';
+
+interface Props {
+  section: keyof typeof site.artwork.sections;
+}
+
+const { section } = Astro.props;
+const { artwork } = site;
+const illustrated = artwork.enabled && artwork.interiors;
+const picture = illustrated && artwork.sections[section];
+const title = section === 'blog' ? site.blog.name : site.sectionTitles[section];
+
+// Trace an existing detail in each 860 × 418 illustration.
+const strokes = {
+  blog: ['M367 64q57 -6 104 -1t89 2', 'M353 83q45 -4 94 -1t79 3', 'M343 104q60 -4 119 1'],
+  projects: ['M634 182l32 -17 39 15v38l-30 18 -41 -11Z', 'M634 182l42 10 29 -12M676 192v44'],
+  news: ['M88 272C155 223 198 267 242 217C287 160 171 150 173 212S348 253 457 170'],
+  resources: ['M381 257Q444 221 535 241', 'M589 245Q662 203 732 240'],
+  cv: ['M450 145A17 17 0 1 1 449 146'],
+  publications: ['M181 144L231 95 299 89 334 81 371 98 404 73 454 75'],
+};
+---
+
+<header class:list={['post-header', { 'section-intro': illustrated, 'with-drawing': picture }]}>
+  <h1 class="post-title">
+    <span>{title}{illustrated && <InkUnderline />}</span>
+  </h1>
+  {
+    Astro.slots.has('default') && (
+      <div class="intro-copy">
+        <slot />
+      </div>
+    )
+  }
+  {
+    picture && (
+      <div class="vignette" aria-hidden="true">
+        <img class="ink-sketch" src={withBase(picture)} alt="" width="860" height="418" />
+        {artwork.motion && (
+          <svg viewBox="0 0 860 418" class={section}>
+            {strokes[section].map((d, index) => (
+              <path pathLength="1" d={d} style={`--order:${index}`} />
+            ))}
+          </svg>
+        )}
+      </div>
+    )
+  }
+</header>
+
+<style>
+  .section-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    align-items: end;
+    column-gap: 4%;
+    margin-bottom: var(--space-4);
+    padding-block: var(--space-2);
+  }
+
+  .with-drawing {
+    grid-template-columns: minmax(0, 1fr) min(37%, 25rem);
+  }
+
+  .section-intro h1 {
+    font: 460 clamp(3rem, 5.55vw, 5.2rem)/1.05 var(--font-serif);
+    letter-spacing: -0.048em;
+    margin: 0;
+    overflow-wrap: anywhere;
+    align-self: center;
+  }
+
+  .section-intro:has(.intro-copy) h1 {
+    align-self: end;
+  }
+
+  .section-intro h1 span {
+    --stroke-bottom: -0.175em;
+    --stroke-delay: 160ms;
+    position: relative;
+  }
+
+  .section-intro .intro-copy {
+    grid-column: 1;
+    align-self: start;
+    margin-block: clamp(1.25rem, 1.7vw, 1.6rem) 0.15rem;
+  }
+
+  .section-intro .intro-copy :global(.post-description) {
+    margin: 0;
+    font-size: clamp(1rem, 1.25vw, 1.155rem);
+    letter-spacing: -0.01em;
+    text-wrap: pretty;
+  }
+  .section-intro .intro-copy :global(.post-description a) {
+    display: inline-block;
+  }
+
+  .vignette {
+    grid-area: 1 / 2 / 3 / 3;
+    position: relative;
+    align-self: center;
+  }
+
+  @media (width >= 64rem) {
+    .with-drawing {
+      grid-template-columns: minmax(0, 1fr) min(40%, 28rem);
+    }
+
+    .vignette {
+      margin-block: -0.65rem;
+    }
+  }
+
+  .section-intro:not(:has(.intro-copy)) .vignette {
+    grid-row: 1;
+  }
+
+  .vignette img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .vignette svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    fill: none;
+    stroke: var(--glint);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 6;
+  }
+
+  .vignette path {
+    opacity: 0;
+    stroke-dasharray: 1;
+  }
+
+  .vignette .blog {
+    stroke: var(--photo-ink);
+    stroke-width: 4;
+  }
+
+  .vignette .publications {
+    stroke-width: 3;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.notebook-motion) .vignette img {
+      mask-image: linear-gradient(105deg, transparent 18%, black 48%);
+      mask-size: 280% 100%;
+      mask-position: 100% 0;
+      animation: wash 860ms ease-out backwards;
+    }
+    .vignette path {
+      animation: trace 2.15s calc(600ms + var(--order) * 160ms) ease-out;
+    }
+    .vignette .blog path {
+      animation-timing-function: steps(13);
+      animation-name: type;
+    }
+    .vignette:hover path {
+      animation-name: retrace;
+      animation-delay: calc(var(--order) * 160ms);
+    }
+  }
+
+  @keyframes wash {
+    from {
+      mask-position: 0 0;
+      opacity: 0;
+    }
+  }
+  @keyframes type {
+    0% {
+      stroke-dashoffset: 1;
+      opacity: 1;
+    }
+    45%,
+    85% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+  }
+  @keyframes trace {
+    0% {
+      stroke-dashoffset: 1;
+      opacity: 0;
+    }
+    16%,
+    70% {
+      opacity: 1;
+    }
+    52%,
+    100% {
+      stroke-dashoffset: 0;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes retrace {
+    0% {
+      stroke-dashoffset: 1;
+      opacity: 0;
+    }
+    20%,
+    58% {
+      opacity: 1;
+    }
+    100% {
+      stroke-dashoffset: -1;
+      opacity: 0;
+    }
+  }
+
+  @media (width < 44rem) {
+    .section-intro {
+      row-gap: var(--space-4);
+      column-gap: 2%;
+      margin-bottom: var(--space-4);
+      padding-bottom: var(--space-4);
+    }
+    .section-intro h1 {
+      font-size: clamp(2.1rem, 9.4vw, 3.5rem);
+    }
+    .section-intro:has(.intro-copy) h1 {
+      align-self: center;
+    }
+    .vignette {
+      grid-row: 1;
+    }
+    .section-intro .intro-copy {
+      grid-column: 1 / -1;
+      margin: 0;
+    }
+  }
+
+  @media print {
+    .section-intro {
+      display: block;
+      padding: 0;
+    }
+    .vignette {
+      display: none;
+    }
+  }
+</style>

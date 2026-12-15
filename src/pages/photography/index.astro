@@ -1,4 +1,5 @@
 ---
+import MarginDrawing from '@components/notebook/MarginDrawing.astro';
 import { site } from '@config/site';
 import Page from '@layouts/Page.astro';
 
@@ -9,6 +10,7 @@ const visiblePhotos = enabled ? photos : [];
 <Page title={title} description={description} noindex={!visiblePhotos.length}>
   <div class="post" data-pagefind-ignore={visiblePhotos.length ? undefined : 'all'}>
     <header class="post-header">
+      <MarginDrawing src={site.artwork.photography} />
       <h1 class="post-title">{title}</h1>
       <p class="post-description">{description}</p>
     </header>

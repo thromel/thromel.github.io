@@ -1,0 +1,203 @@
+---
+import { site } from '@config/site';
+import { withBase } from '@utils/base';
+
+type Props = (typeof site.artwork.projects)[string] | { image: string; animation: 'steam' };
+const { image, animation } = Astro.props;
+const desk = animation === 'steam';
+const [width, height] = desk ? [828, 414] : [860, 493];
+
+// Delay (ms) and pen path, in the original illustrations' coordinate system.
+const strokes = {
+  steam: [
+    [0, 'M693 124C742 79 653 64 707 10'],
+    [270, 'M662 118C688 89 632 78 666 43'],
+    [550, 'M721 121C765 80 699 72 738 28'],
+  ],
+  sleep: [
+    [0, 'M484 104l18 -3 -15 22 22 -3'],
+    [190, 'M526 78l25 -3 -22 31 29 -4'],
+    [380, 'M579 45q18 -3 36 -3l-34 40q21 -5 42 -4'],
+  ],
+  flow: [
+    [0, 'M393 253L392 165H421'],
+    [380, 'M469 143V101H540'],
+    [430, 'M501 224L502 307H543'],
+    [750, 'M618 135L619 218H645'],
+    [800, 'M577 257V190H541'],
+  ],
+  waves: [
+    [0, 'M134 310Q92 219 49 266'],
+    [85, 'M147 304Q138 224 172 230'],
+    [155, 'M124 323Q75 276 52 306'],
+    [250, 'M701 305Q716 210 790 238'],
+    [345, 'M686 302Q659 208 625 275'],
+    [420, 'M721 312Q778 245 820 290'],
+    [555, 'M453 379Q493 297 527 334'],
+    [635, 'M436 381Q402 305 376 343'],
+  ],
+} as const;
+const paths = site.artwork.enabled && site.artwork.motion && animation && strokes[animation];
+---
+
+<project-sketch class:list={{ desk }}>
+  <img
+    class="ink-sketch"
+    src={withBase(image)}
+    width={width}
+    height={height}
+    loading={desk ? 'lazy' : undefined}
+    alt=""
+  />
+  {
+    paths && (
+      <svg class={animation} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+        {paths.map(([delay, d]) => (
+          <path d={d} pathLength="1" style={`--delay: ${delay}ms`} />
+        ))}
+      </svg>
+    )
+  }
+</project-sketch>
+
+<style>
+  project-sketch {
+    display: block;
+    position: relative;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    fill: none;
+    stroke: var(--global-theme-color);
+    stroke-width: 7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  path {
+    opacity: 0;
+    stroke-dasharray: var(--dash, 1) 1;
+  }
+
+  .flow {
+    --dash: 0.12;
+    stroke-width: 16;
+    filter: drop-shadow(0 0 3px var(--global-bg-color));
+  }
+
+  .waves {
+    --dash: 0.22;
+  }
+
+  .steam path {
+    stroke-width: 4;
+    stroke-dasharray: 0.65 1;
+    opacity: 0.46;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .desk:is(.playing, :hover) .steam path {
+      animation: steam 2.1s var(--delay) ease-in-out 2;
+    }
+
+    :global(.work-link:is(:hover, :focus-visible)) .sleep path,
+    project-sketch.playing .sleep path {
+      animation: drift 1.2s ease-out var(--delay);
+    }
+
+    :global(.work-link:is(:hover, :focus-visible)) :is(.waves, .flow) path,
+    project-sketch.playing :is(.waves, .flow) path {
+      animation: trace 620ms ease-in-out var(--delay);
+    }
+  }
+
+  @keyframes steam {
+    0% {
+      opacity: 0;
+      stroke-dashoffset: 0.65;
+    }
+    40%,
+    55% {
+      opacity: 0.7;
+    }
+    100% {
+      opacity: 0;
+      stroke-dashoffset: -1;
+      transform: translate(10px, -12px);
+    }
+  }
+
+  @keyframes drift {
+    0% {
+      stroke-dashoffset: 1;
+    }
+    24%,
+    75% {
+      opacity: 1;
+      stroke-dashoffset: 0;
+    }
+    100% {
+      transform: translate(14px, -34px);
+    }
+  }
+
+  @keyframes trace {
+    0% {
+      stroke-dashoffset: var(--dash);
+    }
+    12%,
+    80% {
+      opacity: 1;
+    }
+    100% {
+      stroke-dashoffset: -1;
+    }
+  }
+</style>
+
+<script>
+  customElements.define(
+    'project-sketch',
+    class extends HTMLElement {
+      observer?: IntersectionObserver;
+
+      connectedCallback() {
+        // The desk and touch-only project sketches play as they scroll into view.
+        const lastStroke = this.querySelector('path:last-child');
+        if (
+          !lastStroke ||
+          matchMedia('(prefers-reduced-motion: reduce)').matches ||
+          (!this.classList.contains('desk') && matchMedia('(hover: hover)').matches)
+        )
+          return;
+        this.observer = new IntersectionObserver(
+          ([entry]) => {
+            if (entry.intersectionRatio < 0.6) return;
+            this.observer?.disconnect();
+            this.classList.add('playing');
+            lastStroke.addEventListener('animationend', () => this.classList.remove('playing'), {
+              once: true,
+            });
+          },
+          { threshold: 0.6 },
+        );
+        this.observer.observe(this);
+      }
+
+      disconnectedCallback() {
+        this.observer?.disconnect();
+      }
+    },
+  );
+</script>

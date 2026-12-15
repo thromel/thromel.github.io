@@ -1,5 +1,6 @@
 ---
 import { site } from '@config/site';
+import { formatDate, isoDate } from '@utils/date';
 
 interface Props {
   date: Date | string;
@@ -9,19 +10,11 @@ interface Props {
 }
 
 const { date, tags = [], categories = [], readingTime } = Astro.props;
-
-const d = date instanceof Date ? date : new Date(date);
-const formattedDate = d.toLocaleDateString('en-US', {
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-});
-const isoDate = d.toISOString();
 ---
 
 <div class="post-meta">
   <span class="post-meta-time">
-    <time datetime={isoDate}>{formattedDate}</time>
+    <time datetime={isoDate(date)}>{formatDate(date)}</time>
     {
       readingTime && (
         <>

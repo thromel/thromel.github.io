@@ -4,9 +4,11 @@ import RelatedPosts from '@components/blog/RelatedPosts.astro';
 import SocialShare from '@components/blog/SocialShare.astro';
 import Giscus from '@components/Giscus.astro';
 import Newsletter from '@components/Newsletter.astro';
+import MarginDrawing from '@components/notebook/MarginDrawing.astro';
 import ReadingProgress from '@components/ReadingProgress.astro';
 import TOC from '@components/TOC.astro';
 import { site } from '@config/site';
+import { formatDate } from '@utils/date';
 import { relatedPosts } from '@utils/posts';
 import { readingTime as calcReadingTime } from '@utils/reading-time';
 import type { MarkdownHeading } from 'astro';
@@ -31,15 +33,14 @@ const {
 
 const effectiveRobots = draft ? 'noindex, nofollow' : robots;
 
-const lastmodFormatted = lastmod
-  ? lastmod.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
-  : null;
+const lastmodFormatted = lastmod ? formatDate(lastmod) : null;
 
 const rt = post.body ? calcReadingTime(post.body, site.blog.wordsPerMinute) : 1;
 
-// Related posts (if post has tags)
-const allPosts = await getCollection('posts');
-const related = post.data.relatedPosts ? relatedPosts(post, allPosts) : [];
+const showRelated = post.data.relatedPosts ?? site.blog.relatedPosts;
+const related = showRelated && tags.length
+  ? relatedPosts(post, await getCollection('posts', ({ data }) => !data.draft))
+  : [];
 
 // JSON-LD BlogPosting schema
 const canonicalURL = new URL(`${site.base}/blog/${post.id}/`, site.url).toString();
@@ -157,6 +158,7 @@ const jsonLd = {
 
         <!-- Header -->
         <header class="post-header">
+          <MarginDrawing src={site.artwork.posts[post.id]} />
           <h1 class="post-title" style="margin-bottom: 0.75rem;" data-pagefind-weight="10">
             {title}
           </h1>
@@ -185,7 +187,7 @@ const jsonLd = {
         }
 
         <!-- Related posts -->
-        {related.length > 0 && <RelatedPosts posts={related} />}
+        {related.length > 0 && <RelatedPosts posts={related} currentTags={tags} />}
 
         <!-- Comments -->
         {site.giscus.enabled && <Giscus />}

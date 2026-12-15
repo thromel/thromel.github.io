@@ -1,0 +1,228 @@
+/* Shared typography and pen marks for the archives and their entries. */
+.notebook .page-container:has(.section-intro, .post-list, .tag-cloud) {
+  max-width: 71.5rem;
+  width: var(--folio-width);
+  padding: var(--space-4) 0 var(--space-8);
+}
+
+.notebook h2:is(.year, .category) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font: italic 440 clamp(1.6rem, 2.2vw, 2.125rem)/1.15 var(--font-serif);
+  letter-spacing: -0.02em;
+  color: var(--global-theme-color);
+  border: 0;
+  margin-bottom: var(--space-1);
+  padding: 0;
+}
+
+.notebook h2:is(.year, .category)::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background-color: var(--global-divider-color);
+}
+
+.notebook h2.year a {
+  color: inherit;
+  font: inherit;
+}
+
+.notebook .tag-category-list {
+  margin-block: 0 var(--space-4);
+}
+
+.notebook .tag-category-list ul li a {
+  font-size: 1rem;
+}
+
+.notebook .post-list li {
+  padding-block: var(--space-4);
+}
+
+.notebook .post-list {
+  margin-bottom: var(--space-6);
+}
+
+.notebook :is(.post-card-title, .card-title, .bibliography .title, .resource-list) a {
+  text-decoration: none;
+  background: linear-gradient(var(--glint), var(--glint)) no-repeat 0 100% / 0 0.075em;
+}
+
+.notebook
+  :is(.post-card-title, .card-title, .bibliography .title, .resource-list)
+  a:is(:hover, :focus-visible) {
+  background-size: 100% 0.075em;
+  color: var(--global-theme-color);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .notebook-motion :is(.post-card-title, .card-title, .bibliography .title, .resource-list) a {
+    transition:
+      background-size 360ms cubic-bezier(0.18, 0.74, 0.19, 1),
+      color 180ms;
+  }
+}
+
+@media (width < 44rem) {
+  .notebook .page-container:has(.section-intro, .post-list, .tag-cloud) {
+    padding-top: var(--space-6);
+  }
+  .notebook h2:is(.year, .category) {
+    margin-top: var(--space-6);
+  }
+}
+
+/* Keep the column of running text separate from the chapter drawings. */
+.notebook .page-container:has(#post-content) {
+  max-width: 67rem;
+}
+.notebook .page-container:has(#post-content) article {
+  max-width: min(100%, 50rem);
+  margin-inline: auto;
+}
+
+.notebook .post-header:not(.section-intro) {
+  display: flow-root;
+  position: relative;
+}
+
+.notebook .post-header:not(.section-intro) h1 {
+  font: 460 clamp(2.15rem, 3.6vw, 3.2rem)/1.09 var(--font-serif);
+  letter-spacing: -0.035em;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+/* Four-point star on the chapter divider. */
+.notebook .post-header:not(.section-intro)::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 1.25rem;
+  height: 1.25rem;
+  translate: -50% 50%;
+  background: var(--glint);
+  clip-path: polygon(50% 0, 60% 40%, 93% 50%, 60% 60%, 50% 100%, 40% 60%, 7% 50%, 40% 40%);
+}
+
+.notebook .prose h2 {
+  margin-top: 1.5em;
+  font: 465 clamp(1.55rem, 2vw, 1.9rem)/1.18 var(--font-serif);
+  letter-spacing: -0.02em;
+}
+
+.notebook .prose blockquote {
+  border-inline-start: 3px solid var(--glint);
+  padding-inline-start: var(--space-4);
+  font: italic 440 1.22rem/1.55 var(--font-serif);
+}
+
+.notebook .not-found:has(.margin-drawing) {
+  display: block;
+}
+.notebook .not-found .margin-drawing {
+  width: min(40%, 20rem);
+}
+
+/* Publication drawings stay readable as printed figures, even in dark mode. */
+.notebook .publications .bibliography .title {
+  font-size: clamp(1.35rem, 1.8vw, 1.7rem);
+  line-height: 1.18;
+  letter-spacing: -0.022em;
+  margin-bottom: var(--space-2);
+}
+
+.notebook .publications .bibliography :is(.author, .periodical) {
+  font-size: 0.97rem;
+  line-height: 1.55;
+}
+
+.notebook .publications .bibliography .links .btn {
+  color: var(--global-theme-color);
+  text-decoration-color: transparent;
+}
+
+.notebook
+  .publications
+  .bibliography
+  .links
+  .btn:is(:hover, :focus-visible, [aria-expanded='true']) {
+  text-decoration-color: var(--glint);
+  text-decoration-thickness: 2px;
+}
+
+.notebook .publications .pub-search {
+  font-size: 1rem;
+  background-color: transparent;
+  border-color: var(--global-divider-color);
+}
+
+.notebook .publications .pub-search-icon {
+  color: var(--global-theme-color);
+}
+
+@media (min-width: 641px) {
+  .notebook .publications .bibliography .abbr {
+    position: relative;
+    margin-right: var(--space-3);
+  }
+  .notebook .publications .bibliography .abbr abbr {
+    margin-bottom: var(--space-4);
+  }
+  .notebook .publications .bibliography .preview {
+    padding: var(--space-1);
+    background: var(--photo-paper);
+    object-fit: contain;
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--global-text-color) 10%, transparent);
+    rotate: -2deg;
+  }
+  .notebook .bibliography .abbr:has(.preview)::after,
+  .notebook .projects .card:has(.card-img-top:not(.ink-sketch))::before {
+    content: '';
+    position: absolute;
+    top: 1.67rem;
+    left: 50%;
+    translate: -50% 0;
+    width: 48%;
+    max-width: 5rem;
+    aspect-ratio: 320/71;
+    background: var(--notebook-tape, none) center / contain no-repeat;
+    rotate: -6deg;
+    z-index: 1;
+    opacity: 0.92;
+    pointer-events: none;
+  }
+  .notebook .projects .card {
+    position: relative;
+  }
+  .notebook .projects .card:has(.card-img-top:not(.ink-sketch))::before {
+    top: 0;
+  }
+  .notebook .projects .card-img-top:not(.ink-sketch) {
+    background: var(--photo-paper);
+    border: none;
+    box-shadow: var(--photo-shadow);
+    rotate: -1deg;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .notebook-motion .publications .bibliography .preview,
+    .notebook-motion .projects .card-img-top:not(.ink-sketch) {
+      transition: rotate 350ms ease-out;
+    }
+    .notebook-motion .publications .bibliography li:is(:hover, :focus-within) .preview,
+    .notebook-motion .projects .card:is(:hover, :focus-within) .card-img-top {
+      rotate: 0deg;
+    }
+  }
+}
+
+@media print {
+  .notebook .publications .abbr::after,
+  .notebook .projects .card::before,
+  .notebook .post-header::after {
+    display: none;
+  }
+}

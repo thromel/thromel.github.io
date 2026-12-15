@@ -11,7 +11,7 @@
     "categories": { "type": "array", "items": { "type": "string" }, "description": "Post categories" },
     "math": { "type": "boolean", "default": false, "description": "Enable KaTeX math rendering" },
     "toc": { "type": "boolean", "default": true, "description": "Show table of contents sidebar" },
-    "relatedPosts": { "type": "boolean", "default": false, "description": "Show related posts section" },
+    "relatedPosts": { "type": "boolean", "description": "Override the site's related posts setting" },
     "pinned": { "type": "boolean", "default": false, "description": "Pin to top of blog listing" },
     "hidden": { "type": "boolean", "default": false, "description": "Hide from listing (accessible via URL)" },
     "draft": { "type": "boolean", "default": false, "description": "Exclude from listings and search index until published" },

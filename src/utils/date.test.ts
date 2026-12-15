@@ -8,18 +8,21 @@ describe('formatDate', () => {
     expect(formatDate(d)).toMatch(/January 15, 2024/);
   });
 
-  it('accepts an ISO date string', () => {
-    expect(formatDate('2024-06-01')).toMatch(/2024/);
+  it('keeps a date-only frontmatter value on its UTC calendar day', () => {
+    expect(formatDate('2024-06-01')).toBe('June 1, 2024');
   });
 
   it('accepts a timestamp number', () => {
     const ts = new Date('2024-01-01T00:00:00.000Z').getTime();
-    expect(formatDate(ts)).toMatch(/2024/);
+    expect(formatDate(ts)).toBe('January 1, 2024');
   });
 
-  it('accepts custom Intl.DateTimeFormat options', () => {
-    const result = formatDate('2024-03-15', { year: 'numeric', month: 'short' });
-    expect(result).toMatch(/Mar 2024/);
+  it('uses UTC with custom display options unless a time zone is specified', () => {
+    const opts = { year: 'numeric', month: 'short', day: 'numeric' } as const;
+    expect(formatDate('2024-03-01', opts)).toBe('Mar 1, 2024');
+    expect(formatDate('2024-03-01', { ...opts, timeZone: 'America/Edmonton' })).toBe(
+      'Feb 29, 2024',
+    );
   });
 
   it('uses en-US locale', () => {

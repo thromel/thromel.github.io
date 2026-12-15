@@ -1,0 +1,66 @@
+---
+import { site } from '@config/site';
+import { withBase } from '@utils/base';
+
+import Arrow from './Arrow.astro';
+
+interface Props {
+  id: string;
+  section: { title: string; viewAllLabel: string };
+  href: string;
+}
+
+const { id, section, href } = Astro.props;
+---
+
+<header>
+  <h2 id={id}>{section.title}</h2>
+  <a href={withBase(href)} aria-label={section.viewAllLabel}>
+    <span class="full">{section.viewAllLabel}</span>
+    <span class="short">{site.viewAllLabel}</span>
+    <Arrow />
+  </a>
+</header>
+
+<style>
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-2);
+    margin-bottom: var(--space-4);
+  }
+
+  h2 {
+    font: var(--section-font);
+    letter-spacing: -0.035em;
+    margin: 0;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding-block: var(--space-2);
+    font-size: clamp(0.9rem, 1.22vw, 1.125rem);
+    font-weight: 450;
+    letter-spacing: -0.02em;
+  }
+
+  .short {
+    display: none;
+  }
+
+  @media (width < 38rem) {
+    .full {
+      display: none;
+    }
+    .short {
+      display: inline;
+    }
+    header {
+      margin-bottom: var(--space-3);
+    }
+  }
+</style>

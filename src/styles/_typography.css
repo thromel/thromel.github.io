@@ -38,7 +38,7 @@ h5,
 h6 {
   font-family: var(--font-sans);
   font-weight: 600;
-  scroll-margin-top: 76px; /* offset for fixed navbar */
+  scroll-margin-top: calc(var(--navbar-height) + 1.25rem); /* offset for fixed navbar */
   text-wrap: balance;
 }
 

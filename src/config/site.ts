@@ -61,7 +61,19 @@ const photography = {
   photos: [] as LandscapePhoto[],
 };
 
+const sectionTitles = {
+  publications: 'Publications',
+  projects: 'Projects',
+  blog: 'Blog',
+  cv: 'CV',
+  news: 'News',
+  resources: 'Resources',
+};
+
+const sketch = (name: string) => `/assets/img/notebook/${name}.webp`;
+
 export const site = {
+  sectionTitles,
   // ─── Derived deployment values ────────────────────────────────────────────
 
   /** Site origin from Astro's resolved `site` option. */
@@ -98,16 +110,99 @@ export const site = {
      * Subtitle below your name on the about page.
      * HTML is supported.
      */
-    subtitle: `M.Sc. student, Computing Science
-      &nbsp;·&nbsp;
+    subtitle: `M.Sc. student in Computing Science at the
       <a href="https://www.ualberta.ca/en/computing-science/index.html">University of Alberta</a>`,
 
     /**
      * Address block below profile photo.
      * HTML is supported.
      */
-    moreInfo: `<p><a href="https://u-a-goose.github.io/">U-A-Goose Lab</a>, Advisor: <a href="https://homepage.zhouyang.me/">Dr. Zhou Yang</a></p>
-      <p>Edmonton, Alberta</p>`,
+    moreInfo: '' as string,
+  },
+
+  artwork: {
+    /** Use the illustrated masthead, portrait treatment and selected project sketches. */
+    enabled: true,
+    /** Animate the drawings on entry and interaction unless reduced motion is requested. */
+    motion: true,
+    /** Add the reversible portrait, day/night skyline, theme reveal and writing desk. */
+    scenes: true,
+    /** Carry the notebook illustrations into section pages, articles, lists and site search. */
+    interiors: true,
+    /** Section illustrations. Leave a path empty for a heading without a drawing. */
+    sections: {
+      publications: sketch('publications'),
+      projects: sketch('projects'),
+      blog: sketch('blog'),
+      cv: sketch('cv'),
+      news: sketch('news'),
+      resources: sketch('resources'),
+    },
+    /** Optional editorial illustrations shared between listings and individual entries. */
+    posts: {
+      'focused-work-and-deliberate-rest': sketch('chair'),
+      'building-fast-1brc-csharp-apple-silicon': sketch('stopwatch'),
+      'memory-management-production-silent-killers': sketch('ram'),
+      'intro-to-nar': sketch('network'),
+      'how-to-handle-hallucinations': sketch('imagination'),
+      'design-patterns-professional-software-engineering': sketch('puzzle'),
+      'advice-complexity-online-algorithms': sketch('globe'),
+      'getting-started-with-ns3': sketch('satellite'),
+      opentelemetry: sketch('waveform'),
+      'dotnet-tests': sketch('tests'),
+      'intro-to-ci-cd': sketch('conveyor'),
+      'clique-partition-problem-graph-theory': sketch('constellation'),
+      'zero-downtime': sketch('loop'),
+      'optimizing-dotnet-microservices-performance': sketch('speed'),
+      'getting-started-with-kubernetes-microservices': sketch('helm'),
+      'vibe-coding': sketch('headphones'),
+      'leveraging-ai-tools-software-engineering': sketch('robot'),
+      'intro-to-agentic-ai': sketch('dashboard'),
+      'understanding-xv6-operating-systems': sketch('terminal'),
+    } as Record<string, string>,
+    /** Project previews. Original figures stay available in the full case studies. */
+    projectPreviews: {
+      patchsmith: sketch('tools'),
+      contextledger: sketch('ledger'),
+      '1brc-csharp': sketch('stopwatch'),
+      'deep-learning-framework-capstone': sketch('network'),
+      'docker-from-scratch-go': sketch('containers'),
+      'go-database': sketch('disks'),
+      'tcp-vegas-plus': sketch('satellite'),
+      compiler: sketch('compiler'),
+      'research-ureporter': sketch('megaphone'),
+      'eventfly-an-end-to-end-event-management-system': sketch('tickets'),
+      'image-caption-generator': sketch('camera'),
+      'scoped-memory': sketch('catalogue'),
+    } as Record<string, string>,
+    /** Paper detail illustrations, keyed by BibTeX identifier. */
+    papers: {
+      siddiq2027rce: sketch('terminal'),
+      romel2026shift: sketch('robot'),
+      romel2025ureporter: sketch('megaphone'),
+    } as Record<string, string>,
+    archives: sketch('catalogue'),
+    photography: sketch('camera'),
+    notFound: sketch('globe'),
+    /** Accessible label for the button that turns the photograph over. */
+    flipLabel: 'Flip portrait between photograph and ink sketch',
+    /** Root-relative image paths. Set an individual path to '' to omit that element. */
+    signature: '/assets/img/notebook/signature.webp',
+    landscape: '/assets/img/notebook/river-valley.webp',
+    sun: '/assets/img/notebook/sun.webp',
+    aurora: '/assets/img/notebook/aurora.webp',
+    streetcar: '/assets/img/notebook/streetcar.webp',
+    portraitBack: '/assets/img/notebook/portrait.webp',
+    writingDesk: '/assets/img/notebook/desk.webp',
+    tape: '/assets/img/notebook/tape.webp',
+    caption: '/assets/img/notebook/location.webp',
+    captionText: 'Edmonton, AB',
+    /** Optional decorative artwork keyed by project ID. */
+    projects: {
+      'scoped-memory-night-off': { image: '/assets/img/notebook/memory.webp', animation: 'sleep' },
+      text2schema: { image: '/assets/img/notebook/schema.webp', animation: 'flow' },
+      ctxhelm: { image: '/assets/img/notebook/helm.webp', animation: 'waves' },
+    } as Record<string, { image: string; animation?: 'sleep' | 'flow' | 'waves' }>,
   },
 
   // ─── Social links ──────────────────────────────────────────────────────────
@@ -142,9 +237,50 @@ export const site = {
     rss_icon: true,
   },
 
+  /** Accessible names and visible labels for the profile links. */
+  socialLabels: {
+    email: 'Email',
+    x_username: 'X (Twitter)',
+    linkedin_username: 'LinkedIn',
+    github_username: 'GitHub',
+    gitlab_username: 'GitLab',
+    scholar_userid: 'Google Scholar',
+    orcid_id: 'ORCID',
+    inspire_id: 'InspireHEP',
+    researchgate_username: 'ResearchGate',
+    arxiv_id: 'arXiv',
+    youtube_id: 'YouTube',
+    instagram_username: 'Instagram',
+    mastodon_url: 'Mastodon',
+    bluesky_handle: 'Bluesky',
+    medium_username: 'Medium',
+    cv_pdf: 'CV',
+    rss_icon: 'RSS',
+  } satisfies Record<SocialKey, string>,
+
   // ─── Navigation ────────────────────────────────────────────────────────────
 
   navbar: {
+    /** Accessible names for the navigation and its icon controls. */
+    labels: {
+      main: 'Main',
+      search: 'Search',
+      searchPanel: {
+        placeholder: 'Search or jump to…',
+        navigate: 'Navigate',
+        select: 'Open',
+        close: 'Close search',
+        escape: 'Esc',
+        empty: 'No results found.',
+        navigation: 'Navigation',
+        results: 'Search results',
+        posts: 'Blog posts',
+        projects: 'Projects',
+        teaching: 'Teaching',
+      },
+      menu: 'Toggle navigation',
+      theme: { light: 'Switch to light mode', dark: 'Switch to dark mode' },
+    },
     /** Fix navbar to top of viewport. */
     fixed: true,
     /** Show social icons in navbar (about page only). */
@@ -158,12 +294,12 @@ export const site = {
      */
     items: [
       { label: 'About', href: '/' },
-      { label: 'Publications', href: '/publications/' },
-      { label: 'Projects', href: '/projects/' },
-      { label: 'Blog', href: '/blog/' },
-      { label: 'CV', href: '/cv/' },
-      { label: 'News', href: '/news/' },
-      { label: 'Resources', href: '/resources/' },
+      { label: sectionTitles.publications, href: '/publications/' },
+      { label: sectionTitles.projects, href: '/projects/' },
+      { label: sectionTitles.blog, href: '/blog/' },
+      { label: sectionTitles.cv, href: '/cv/' },
+      { label: sectionTitles.news, href: '/news/' },
+      { label: sectionTitles.resources, href: '/resources/' },
       ...(photography.enabled && photography.photos.length
         ? [{ label: photography.title, href: photography.href }]
         : []),
@@ -206,14 +342,18 @@ export const site = {
     pdfPath: '/assets/pdf/cv.pdf',
     /** Label for the CV PDF download button. */
     downloadLabel: 'Download PDF',
+    awardsHeading: 'Honors & Awards',
   },
 
   // ─── Blog ──────────────────────────────────────────────────────────────────
 
   blog: {
     /** Name shown in the blog page heading. */
-    name: 'Blog',
+    name: sectionTitles.blog,
     description: 'Notes on software engineering, AI agents, and developer tools.',
+    /** Suggest published articles with shared tags unless a post overrides the setting. */
+    relatedPosts: true,
+    relatedHeading: 'Related posts',
     /** Number of posts per page. */
     postsPerPage: 5,
     /**
@@ -248,18 +388,18 @@ export const site = {
    * platforms that are unset in `socials` are skipped.
    */
   hero: {
+    aboutLabel: 'About',
+    currentlyLabel: 'Currently',
     /**
-     * Research statement shown as the homepage headline. HTML is supported;
+     * Research statement below the name and affiliation. HTML is supported;
      * wrap a phrase in <em> to set it in the accent color. Leave empty to hide.
      */
-    lead: 'I study how AI agents behave in real software systems, and how to make their decisions <em>inspectable, reliable, and trustworthy.</em>' as string,
+    lead: 'I study how AI agents behave in real software systems, and how to make their decisions inspectable, reliable, and trustworthy.' as string,
     /**
-     * "What I'm working on now" list shown under the hero. Each item is HTML.
+     * "What I'm working on now" list shown at the start of About. Each item is HTML.
      * Set to [] to hide it.
      */
-    currently: [
-      'Research on coding agents.',
-    ] as string[],
+    currently: ['Research on coding agents.'] as string[],
     primaryLinks: [
       'cv_pdf',
       'scholar_userid',
@@ -270,18 +410,21 @@ export const site = {
     ] as SocialKey[],
   },
 
-  /** Label for the "see everything" link shown next to homepage section headings. */
+  /** Compact link text on small screens. Each section supplies its full label. */
   viewAllLabel: 'View all',
 
   announcements: {
     /** Show news/announcements section on the about page. */
     enabled: true,
     /** Section heading on the about page. */
-    title: 'News',
+    title: sectionTitles.news,
+    description: 'News and announcements',
+    empty: 'No announcements yet.',
+    viewAllLabel: 'View all news',
     /** Constrain the list to a scroll box. Nested scroll areas are awkward on touch devices. */
     scrollable: false,
     /** Max news items to show (undefined = show all). */
-    limit: 5 as number | undefined,
+    limit: 3 as number | undefined,
   },
 
   latestPosts: {
@@ -289,6 +432,7 @@ export const site = {
     enabled: true,
     /** Section heading on the about page. */
     title: 'Latest posts',
+    viewAllLabel: 'View all posts',
     scrollable: false,
     limit: 3 as number | undefined,
   },
@@ -298,8 +442,18 @@ export const site = {
     enabled: true,
     /** Section heading on the about page. */
     title: 'Selected work',
+    viewAllLabel: 'View all projects',
     /** Project ids (file names in src/content/projects/, no extension), in display order. */
-    projects: ['ctxhelm', 'patchsmith', 'contextledger'] as string[],
+    projects: ['scoped-memory-night-off', 'text2schema', 'ctxhelm'] as string[],
+    /** Optional short homepage summaries. Other projects use their frontmatter description. */
+    summaries: {
+      'scoped-memory-night-off':
+        'How to tell an AI assistant when to set a memory aside, without deleting it.',
+      text2schema:
+        'When does a verifier help a language model turn written requirements into database tables?',
+      ctxhelm:
+        'A local Rust tool that helps coding agents choose which files to read before editing.',
+    } as Record<string, string>,
   },
 
   selectedPapers: {
@@ -307,6 +461,7 @@ export const site = {
     enabled: true,
     /** Section heading on the about page. */
     title: 'Selected publications',
+    viewAllLabel: 'View all publications',
   },
 
   // ─── Features ─────────────────────────────────────────────────────────────
@@ -452,6 +607,10 @@ export const site = {
     labels: {
       abstract: 'Abs',
       bibtex: 'Bib',
+      details: 'Details',
+      arxiv: 'arXiv',
+      pdf: 'PDF',
+      award: 'Award',
       supp: 'Supp',
       searchPlaceholder: 'Search publications\u2026',
       noResults: 'No publications match your search.',
@@ -491,6 +650,18 @@ export const site = {
   // ─── Page copy ────────────────────────────────────────────────────────────
 
   pages: {
+    resources: {
+      description: 'Writing and resources I find useful.',
+      /** Links worth sharing, newest first. */
+      items: [
+        {
+          title: 'Advice for young researchers',
+          author: 'Julian Togelius',
+          date: 'Nov 2026',
+          href: 'https://togelius.blogspot.com/2026/11/advice-for-young-researchers.html',
+        },
+      ],
+    },
     publications: {
       /** Description shown below the "Publications" heading. */
       description: 'Papers, preprints, and manuscripts under review, newest first.',
@@ -521,10 +692,10 @@ export const site = {
     /**
      * Primary accent color used for links, active nav items, badges, and highlights.
      * Accepts any CSS color string (hex, hsl, rgb, etc.).
-     * Set to 'auto' to use the built-in defaults (oxblood in light mode, salmon in dark mode).
+     * Set to 'auto' to use the built-in blue ink palette.
      *
      * Example presets:
-     *   Oxblood (default): { light: '#8a2b1f', dark: '#e59a82' }
+     *   Oxblood:          { light: '#8a2b1f', dark: '#e59a82' }
      *   Purple:           { light: '#b509ac', dark: '#2698ba' }
      *   Blue:             { light: '#0076df', dark: '#68c0d9' }
      *   Red:              { light: '#ff3636', dark: '#f29105' }
@@ -533,10 +704,10 @@ export const site = {
      *   Custom hover:     { light: '#0076df', dark: '#68c0d9', hoverLight: '#0a53be', hoverDark: '#9fd8ea' }
      */
     color: {
-      light: '#8a2b1f' as string,
-      dark: '#e59a82' as string,
-      hoverLight: '#6a1f15' as string,
-      hoverDark: '#f2b9a6' as string,
+      light: '#003dad' as string,
+      dark: '#95bcff' as string,
+      hoverLight: 'auto' as string,
+      hoverDark: 'auto' as string,
     },
   },
 } as const;

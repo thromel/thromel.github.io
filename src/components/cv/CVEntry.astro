@@ -20,7 +20,10 @@ const { title, subtitle, location, dates, highlights = [], url } = Astro.props;
 
 const TECH_PREFIX = 'Technologies:';
 const bullets = highlights.filter((h) => !h.startsWith(TECH_PREFIX));
-const tech = highlights.find((h) => h.startsWith(TECH_PREFIX))?.slice(TECH_PREFIX.length).trim();
+const tech = highlights
+  .find((h) => h.startsWith(TECH_PREFIX))
+  ?.slice(TECH_PREFIX.length)
+  .trim();
 ---
 
 <li class="cv-entry">

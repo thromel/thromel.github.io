@@ -26,16 +26,126 @@ test('homepage loads with author name in title', async ({ page }) => {
   await expect(page.locator('main')).toBeVisible();
 });
 
+test('portrait works by pointer and keyboard with and without motion', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const portrait = page.locator('button[data-flip-portrait]');
+  const streetcar = page.locator('.hero .streetcar');
+  await expect(portrait).toBeVisible();
+  await expect(portrait).toHaveAttribute('aria-pressed', 'false');
+  await expect(streetcar).not.toHaveCSS('animation-name', 'none');
+  await portrait.click();
+  await expect(portrait).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.hero .reverse')).toBeVisible();
+  await expect(page.locator('.hero .profile')).toBeHidden();
+  await portrait.press('Enter');
+  await expect(portrait).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.hero .profile')).toBeVisible();
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(streetcar).toHaveCSS('animation-name', 'none');
+  await page.locator('[data-light-toggle]:visible').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(await page.locator('html[data-theme-spread]').count()).toBe(0);
+  await expect(page.locator('.hero .aurora')).toBeVisible();
+  await expect(page.locator('.hero .sun')).toBeHidden();
+  await portrait.press('Space');
+  await expect(portrait).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.hero .reverse')).toBeVisible();
+});
+
+test('homepage project links work by keyboard with and without motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const featured = page.locator('.work-link').first();
+  const drawing = featured.locator('project-sketch img');
+  const stroke = featured.locator('project-sketch path').first();
+  await expect(drawing).toBeVisible();
+  await expect
+    .poll(() => drawing.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await page.locator('.home header a[href="/projects/"]').focus();
+  await page.keyboard.press('Tab');
+  await expect(featured).toBeFocused();
+  await expect(stroke).not.toHaveCSS('animation-name', 'none');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(stroke).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.signature path').first()).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.landscape')).toHaveCSS('animation-name', 'none');
+  const href = await featured.getAttribute('href');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(href!);
+});
+
+test('profile links fit one row at phone, tablet and laptop widths', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390, 768, 1170, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    const rows = await page
+      .locator('.hero-links a')
+      .evaluateAll((links) => new Set(links.map((link) => link.getBoundingClientRect().top)).size);
+    expect(rows, `Profile links wrapped at ${width}px`).toBe(1);
+  }
+});
+
 test('blog listing page loads', async ({ page }) => {
   await page.goto('/blog/');
   await expect(page.locator('main')).toBeVisible();
   await expect(page).toHaveTitle(/blog/i);
 });
 
+test('section drawings stay visible and still with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const sections = CORE_ROUTES.filter((route) => route !== '/');
+  const images = new Set<string | null>();
+  for (const route of sections) {
+    await page.goto(route);
+    const drawing = page.locator('.section-intro .vignette img');
+    await expect(drawing).toBeVisible();
+    await expect(drawing).toHaveCSS('animation-name', 'none');
+    await expect
+      .poll(() => drawing.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+    images.add(await drawing.getAttribute('src'));
+  }
+  expect(images.size).toBe(sections.length);
+});
+
+test('opening an illustrated post by keyboard carries its sketch into the article', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/blog/');
+  await expect(page.locator('.vignette path').first()).not.toHaveCSS('animation-name', 'none');
+  const link = page.locator('.post-card.illustrated .post-title').first();
+  const sketch = await link.locator('img').getAttribute('src');
+  await link.press('Enter');
+  await expect(page.locator('.post-header .margin-drawing')).toHaveAttribute('src', sketch!);
+});
+
 test('publications page loads', async ({ page }) => {
   await page.goto('/publications/');
   await expect(page.locator('main')).toBeVisible();
   await expect(page).toHaveTitle(/publications/i);
+});
+
+test('related articles and long search results fit a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto('/blog/building-fast-1brc-csharp-apple-silicon/');
+  const related = page.locator('.related-item').first();
+  await related.scrollIntoViewIfNeeded();
+  await expect(related.locator('img')).toBeVisible();
+  await expect(related.locator('.related-tag').first()).toBeVisible();
+  expect(await related.evaluate((item) => item.scrollWidth <= item.clientWidth)).toBe(true);
+
+  await page.keyboard.press('Control+k');
+  const search = page.locator('#ninja-search');
+  await search.getByRole('textbox').fill('agent');
+  await expect(search.getByText('Search results', { exact: true })).toBeVisible();
+  const list = search.locator('[part="actions-list"]');
+  expect(await list.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 
 test('projects page loads', async ({ page }) => {
@@ -81,6 +191,25 @@ for (const vp of [
 }
 
 // ── Dark mode & theme-color meta ──────────────────────────────────────────────
+
+test('rapid theme changes persist and the portrait works on return', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const html = page.locator('html');
+  await page.locator('[data-light-toggle]:visible').dblclick();
+  await expect(html).not.toHaveAttribute('data-theme-spread');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('light');
+
+  await page.locator('#site-navbar a.nav-link[href="/blog/"]').click();
+  await expect(page).toHaveURL('/blog/');
+  await page.locator('#site-navbar .nav-brand').click();
+  await expect(page).toHaveURL('/');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  const portrait = page.locator('button[data-flip-portrait]');
+  await portrait.click();
+  await expect(portrait).toHaveAttribute('aria-pressed', 'true');
+});
 
 test('clicking theme toggle switches data-theme, updates theme-color, and persists', async ({
   page,
@@ -328,6 +457,23 @@ test('search modal returns ctxhelm results cleanly under rapid typing', async ({
       { timeout: 5000 },
     )
     .toBe(true);
+});
+
+test('search handles literal punctuation and opens a visible full-text match', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  const modal = page.locator('#ninja-search');
+  const query = modal.getByRole('textbox');
+  await query.fill('C++');
+  await expect(modal.getByText('Search results', { exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+
+  await query.fill('pasta');
+  await expect(modal.getByText('Giving an AI memory the night off', { exact: true })).toBeVisible();
+  await query.press('Enter');
+  await expect(page).toHaveURL(/\/projects\/scoped-memory-night-off\/$/);
 });
 
 test('legacy Jekyll redirects and kill-switch service worker resolve cleanly', async ({ page }) => {

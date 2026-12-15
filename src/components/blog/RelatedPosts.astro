@@ -1,41 +1,55 @@
 ---
 import { site } from '@config/site';
+import { withBase } from '@utils/base';
+import { formatDate, isoDate } from '@utils/date';
 import type { CollectionEntry } from 'astro:content';
 
 import IconCalendar from '~icons/fa-solid/calendar';
 
 interface Props {
   posts: CollectionEntry<'posts'>[];
+  /** Limit tag links to topics shared with the current article, when known. */
+  currentTags?: string[];
 }
 
-const { posts } = Astro.props;
+const { posts, currentTags } = Astro.props;
 if (posts.length === 0) return;
 ---
 
-<section class="related-posts">
-  <h3>Enjoy Reading This Article?</h3>
-  <p class="related-subtitle">Here are some more articles you might like to read next:</p>
+<section class="related-posts" data-pagefind-ignore>
+  <h3>{site.blog.relatedHeading}</h3>
 
   <ul class="related-list">
     {
       posts.map((post) => {
-        const date = post.data.date.toLocaleDateString('en-US', {
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-        });
+        const { date } = post.data;
+        const sharedTags = currentTags
+          ? post.data.tags.filter((tag) => currentTags.includes(tag))
+          : post.data.tags;
+        const drawing =
+          site.artwork.enabled && site.artwork.interiors && site.artwork.posts[post.id];
         return (
-          <li class="related-item">
+          <li class:list={['related-item', { illustrated: drawing }]}>
             <a href={`${site.base}/blog/${post.id}/`} class="related-title">
+              {drawing && (
+                <img
+                  class="ink-sketch"
+                  src={withBase(drawing)}
+                  loading="lazy"
+                  width="456"
+                  height="304"
+                  alt=""
+                />
+              )}
               {post.data.title}
             </a>
             <div class="related-meta">
               <IconCalendar />
-              <time datetime={post.data.date.toISOString()}>{date}</time>
-              {post.data.tags.length > 0 && (
+              <time datetime={isoDate(date)}>{formatDate(date)}</time>
+              {sharedTags.length > 0 && (
                 <>
                   <span aria-hidden="true">&middot;</span>
-                  {post.data.tags.map((tag) => (
+                  {sharedTags.map((tag) => (
                     <a href={`${site.base}/blog/tag/${tag}/`} class="related-tag">
                       #{tag}
                     </a>
@@ -66,10 +80,32 @@ if (posts.length === 0) return;
     margin-bottom: 0.25rem;
   }
 
-  .related-subtitle {
-    font-size: 0.9rem;
-    color: var(--global-text-color-light);
-    margin-bottom: 1.25rem;
+  .illustrated {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    overflow-wrap: anywhere;
+    min-height: 5.5rem;
+    padding-right: min(30%, 8rem);
+  }
+
+  .illustrated .ink-sketch {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(26%, 7rem);
+    height: 100%;
+    object-fit: contain;
+  }
+
+  :global(.notebook) .related-posts h3 {
+    font: italic 440 1.85rem/1.2 var(--font-serif);
+    color: var(--global-theme-color);
+    margin-bottom: 1rem;
+  }
+
+  :global(.notebook) .related-title {
+    font: 500 1.25rem/1.2 var(--font-serif);
   }
 
   .related-list {
@@ -79,7 +115,7 @@ if (posts.length === 0) return;
   }
 
   .related-item {
-    padding: 0.75rem 0;
+    padding-block: 0.75rem;
     border-bottom: 1px solid var(--global-divider-color);
   }
 

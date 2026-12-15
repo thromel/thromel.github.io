@@ -1,6 +1,7 @@
 ---
 import CVEntry from '@components/cv/CVEntry.astro';
 import CVSection from '@components/cv/CVSection.astro';
+import NotebookHeader from '@components/notebook/NotebookHeader.astro';
 import { site } from '@config/site';
 import Page from '@layouts/Page.astro';
 import { withBase } from '@utils/base';
@@ -29,14 +30,14 @@ const interests = (rc?.sections?.interests ?? []) as RenderCVEntry[];
 const jr = jsonResume ?? null;
 const jrLabel = jr?.basics?.label ?? '';
 
-const downloadLabel = site.cv.downloadLabel ?? 'Download PDF';
-
 // Build sidebar TOC items based on which sections have data
 type TocItem = { label: string; href: string };
 
 const tocItems: TocItem[] = [];
 if (format === 'rendercv' && rc) {
-  if (rc.name || rc.email || rc.phone) tocItems.push({ label: 'Contact Information', href: '#contact' });
+  if (rc.name || rc.email || rc.phone || rc.website || rc.location) {
+    tocItems.push({ label: 'Contact Information', href: '#contact' });
+  }
   if (rc.summary) tocItems.push({ label: 'Professional Summary', href: '#summary' });
   if (education.length > 0) tocItems.push({ label: 'Education', href: '#education' });
   if (experience.length > 0) tocItems.push({ label: 'Experience', href: '#experience' });
@@ -56,23 +57,21 @@ if (format === 'rendercv' && rc) {
 }
 ---
 
-<Page title="CV" description={`Curriculum vitae of ${site.author.name}`}>
+<Page title={site.sectionTitles.cv} description={`Curriculum vitae of ${site.author.name}`}>
   <div class="post">
-    <header class="post-header cv-header">
-      <h1 class="post-title">CV</h1>
+    <NotebookHeader section="cv">
       {site.cv.pdfPath && (
         <a
           href={withBase(site.cv.pdfPath)}
           target="_blank"
           rel="noopener noreferrer"
           class="cv-download-btn"
-          aria-label="Download CV PDF"
         >
           <IconFilePdf width={14} height={14} aria-hidden="true" />
-          <span>{downloadLabel}</span>
+          <span>{site.cv.downloadLabel}</span>
         </a>
       )}
-    </header>
+    </NotebookHeader>
 
     <article>
       <div class="cv-page-wrapper">
@@ -188,7 +187,7 @@ if (format === 'rendercv' && rc) {
               )}
 
               {awards.length > 0 && (
-                <CVSection title="Honors &amp; Awards" id="awards">
+                <CVSection title={site.cv.awardsHeading} id="awards">
                   <ul class="cv-entry-list">
                     {awards.map((e) => (
                       <CVEntry
@@ -321,7 +320,7 @@ if (format === 'rendercv' && rc) {
               )}
 
               {jr?.awards && jr.awards.length > 0 && (
-                <CVSection title="Honors &amp; Awards" id="awards">
+                <CVSection title={site.cv.awardsHeading} id="awards">
                   <ul class="cv-entry-list">
                     {jr.awards.map((e) => (
                       <CVEntry
@@ -383,80 +382,63 @@ if (format === 'rendercv' && rc) {
 </Page>
 
 <script>
-  let cvTocObserver: IntersectionObserver | null = null;
-
   function initCvToc() {
-    cvTocObserver?.disconnect();
-    cvTocObserver = null;
-
-    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.cv-toc-link'));
-    if (links.length === 0) return;
-
-    const setActive = (id: string) => {
-      links.forEach((link) => {
-        const active = link.getAttribute('href') === `#${id}`;
-        link.classList.toggle('is-active', active);
-      });
-    };
-
-    const navbarHeight =
-      parseInt(getComputedStyle(document.documentElement).getPropertyValue('--navbar-height'), 10) ||
-      57;
-
-    cvTocObserver = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            const sectionAnchor = entry.target.querySelector<HTMLElement>('a.anchor[id]');
-            if (sectionAnchor?.id) {
-              setActive(sectionAnchor.id);
-              break;
-            }
-          }
-        }
-      },
-      { rootMargin: `-${navbarHeight + 16}px 0px -70% 0px`, threshold: 0 },
-    );
-
-    document.querySelectorAll('.cv-section').forEach((section) => {
-      cvTocObserver?.observe(section);
+    const links = document.querySelectorAll<HTMLAnchorElement>('.cv-toc-link');
+    const sections = Array.from(links).flatMap((link) => {
+      const anchor = document.getElementById(link.hash.slice(1));
+      return anchor ? [{ link, anchor }] : [];
     });
+    if (!sections.length) return;
+
+    // Each anchor already includes the sticky navbar offset. Several short
+    // sections can be visible together, so follow the last one past the top.
+    let active: HTMLAnchorElement | undefined;
+    function update() {
+      // A short final section may never reach the top of the viewport.
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      const atEnd = maxScroll > 1 && window.scrollY >= maxScroll - 1;
+      const current = atEnd
+        ? sections.find(
+            ({ link, anchor }) =>
+              link.hash === location.hash && anchor.getBoundingClientRect().top >= -1,
+          ) ?? sections.at(-1)
+        : sections.findLast(({ anchor }) => anchor.getBoundingClientRect().top <= 1) ?? sections[0];
+      if (!current || active === current.link) return;
+      active?.removeAttribute('aria-current');
+      active = current.link;
+      active.setAttribute('aria-current', 'location');
+    }
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    window.addEventListener('scroll', update, { signal, passive: true });
+    window.addEventListener('resize', update, { signal });
+    window.addEventListener('hashchange', update, { signal });
+    document.addEventListener('astro:before-swap', () => controller.abort(), { once: true });
+    update();
   }
 
-  document.addEventListener('astro:page-load', initCvToc);
+  initCvToc();
+  document.addEventListener('astro:after-swap', initCvToc);
 </script>
 
 <style>
-  /* Header with PDF action pill */
-  .cv-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-
   .cv-download-btn {
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    min-height: 2.4rem;
-    padding: 0.42rem 0.95rem;
-    border: 1px solid var(--global-text-color);
-    border-radius: var(--ui-radius);
-    background-color: var(--global-text-color);
-    color: var(--global-bg-color);
-    font-size: 0.85rem;
+    min-height: 2.7rem;
+    padding: 0.35rem 1.1em;
+    border-radius: 0.48rem;
+    background-color: var(--global-theme-color);
+    color: var(--global-hover-text-color);
+    font-size: var(--text-sm);
     font-weight: 500;
     text-decoration: none;
-    transition:
-      background-color 0.15s ease,
-      border-color 0.15s ease;
   }
 
   .cv-download-btn:hover {
-    background-color: var(--global-theme-color);
-    border-color: var(--global-theme-color);
+    background-color: var(--global-hover-color);
     color: var(--global-hover-text-color);
   }
 
@@ -484,7 +466,7 @@ if (format === 'rendercv' && rc) {
     border-left: 2px solid var(--global-divider-color);
   }
 
-  .cv-sidebar-toc li a {
+  .cv-toc-link {
     display: block;
     padding: 0.35rem 0 0.35rem 0.85rem;
     margin-left: -2px;
@@ -492,20 +474,70 @@ if (format === 'rendercv' && rc) {
     font-size: 0.82rem;
     color: var(--global-text-color-light);
     text-decoration: none;
-    transition:
-      color 0.15s ease,
-      border-color 0.15s ease;
     line-height: 1.35;
   }
 
-  .cv-sidebar-toc li a:hover,
-  .cv-sidebar-toc li a.is-active {
+  .cv-toc-link:hover,
+  .cv-toc-link[aria-current] {
     color: var(--global-theme-color);
     border-left-color: var(--global-theme-color);
   }
 
-  .cv-sidebar-toc li a.is-active {
+  .cv-toc-link[aria-current] {
     font-weight: 600;
+  }
+
+  :global(.notebook) .cv-sidebar-toc ul {
+    border: 0;
+  }
+
+  :global(.notebook) .cv-toc-link {
+    position: relative;
+    margin: 0;
+    padding: 0.45rem 0 0.45rem 1.6rem;
+    border: 0;
+  }
+
+  /* Two tapered strokes mark the section in the margin. */
+  :global(.notebook) .cv-toc-link::before,
+  :global(.notebook) .cv-toc-link::after {
+    content: '';
+    position: absolute;
+    left: 0.1rem;
+    top: calc(50% - 0.1rem);
+    width: 1rem;
+    height: 0.19rem;
+    background: var(--global-theme-color);
+    clip-path: polygon(0 60%, 18% 23%, 76% 0, 100% 42%, 79% 65%, 10% 100%);
+    transform: rotate(-10deg) scaleX(0);
+    transform-origin: left;
+  }
+
+  :global(.notebook) .cv-toc-link::after {
+    left: 0.35rem;
+    top: calc(50% + 0.12rem);
+    width: 0.72rem;
+    background: var(--glint);
+  }
+
+  :global(.notebook) .cv-toc-link[aria-current]::before,
+  :global(.notebook) .cv-toc-link[aria-current]::after {
+    transform: rotate(-10deg) scaleX(1);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.notebook-motion) .cv-download-btn {
+      transition: background-color 0.15s ease;
+    }
+
+    :global(.notebook-motion) .cv-toc-link::before,
+    :global(.notebook-motion) .cv-toc-link::after {
+      transition: transform 0.18s ease-out;
+    }
+
+    :global(.notebook-motion) .cv-toc-link[aria-current]::after {
+      transition-delay: 70ms;
+    }
   }
 
   /* Main CV content fills remaining space */

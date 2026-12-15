@@ -1,4 +1,5 @@
 ---
+import MarginDrawing from '@components/notebook/MarginDrawing.astro';
 import { InspireHEPBadge } from '@components/publications/InspireHEPBadge.tsx';
 import { site } from '@config/site';
 import Page from '@layouts/Page.astro';
@@ -176,6 +177,7 @@ const breadcrumbLd = {
     </nav>
 
     <header class="post-header">
+      <MarginDrawing src={site.artwork.papers[entry.key]} />
       <h1 class="post-title">{title}</h1>
 
       <!-- Authors with co-author links and self-identification -->
@@ -198,10 +200,7 @@ const breadcrumbLd = {
         }
         {
           venue ? (
-            <em>
-              {' '}
-              &middot; {`${venue}${yearStr ? `, ${yearStr}` : ''}`}
-            </em>
+            <em> &middot; {`${venue}${yearStr ? `, ${yearStr}` : ''}`}</em>
           ) : note ? (
             <em>
               {' '}

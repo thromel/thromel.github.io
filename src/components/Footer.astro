@@ -107,6 +107,10 @@ if (s.rss_icon) {
   }
 
   .footer-inner {
+    width: var(--folio-width);
+    max-width: none;
+    /* Keep the floating back-to-top control clear of the last link. */
+    padding-inline: 0 max(0px, 5rem - (100vw - var(--folio-width)) / 2);
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -128,6 +132,14 @@ if (s.rss_icon) {
     flex-wrap: wrap;
     align-items: center;
     gap: 0.35rem 1rem;
+  }
+
+  @media (width < 30rem) {
+    .footer-links {
+      display: grid;
+      grid-template-columns: repeat(3, max-content);
+      gap: 0.5rem 1.25rem;
+    }
   }
 
   .site-footer a {

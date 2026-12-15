@@ -1,9 +1,14 @@
 ---
 import type { NavItem } from '@config/site';
 import { site } from '@config/site';
+import { withBase } from '@utils/base';
 import { getCollection } from 'astro:content';
 
 const base = site.base || '';
+const labels = site.navbar.labels.searchPanel;
+const { artwork } = site;
+const illustrated = artwork.enabled && artwork.interiors;
+const books = illustrated && artwork.sections.resources;
 
 // ── Navigation items — derived from site.navbar.items (single source of truth) ─
 function flattenNav(items: NavItem[]) {
@@ -13,7 +18,7 @@ function flattenNav(items: NavItem[]) {
         {
           id: `nav-${item.label}`,
           title: item.label.charAt(0).toUpperCase() + item.label.slice(1),
-          section: 'Navigation',
+          section: labels.navigation,
           href: `${base}${item.href}`,
         },
       ];
@@ -22,7 +27,7 @@ function flattenNav(items: NavItem[]) {
     return item.children.map((child) => ({
       id: `nav-${child.label}`,
       title: child.label.charAt(0).toUpperCase() + child.label.slice(1),
-      section: 'Navigation',
+      section: labels.navigation,
       href: `${base}${child.href}`,
     }));
   });
@@ -39,7 +44,7 @@ const posts = (await getCollection('posts'))
     (p): SearchItem => ({
       id: `post-${p.id}`,
       title: p.data.title,
-      section: 'Blog Posts',
+      section: labels.posts,
       href: `${base}/blog/${p.id}/`,
       keywords: [...(p.data.tags ?? []), ...(p.data.categories ?? [])].join(' '),
     }),
@@ -49,7 +54,7 @@ const projects = (await getCollection('projects')).map(
   (p): SearchItem => ({
     id: `project-${p.id}`,
     title: p.data.title,
-    section: 'Projects',
+    section: labels.projects,
     href: `${base}/projects/${p.id}/`,
     keywords: p.data.category ?? '',
   }),
@@ -59,7 +64,7 @@ const teaching = (await getCollection('teaching')).map(
   (t): SearchItem => ({
     id: `teaching-${t.id}`,
     title: t.data.title,
-    section: 'Teaching',
+    section: labels.teaching,
     href: `${base}/teaching/`,
     keywords: t.data.term ?? '',
   }),
@@ -71,22 +76,93 @@ const allItems: SearchItem[] = [...posts, ...projects, ...teaching];
 <!-- ninja-keys web component -->
 <ninja-keys
   id="ninja-search"
-  placeholder="Search or jump to…"
+  class:list={{ illustrated, animated: illustrated && artwork.motion }}
+  placeholder={labels.placeholder}
+  openHotkey=""
   hideBreadcrumbs
+  noAutoLoadMdIcons
   data-nav-items={JSON.stringify(navItems)}
   data-content-items={JSON.stringify(allItems)}
-  data-pagefind-base={base}></ninja-keys>
+  data-results-label={labels.results}
+  data-pagefind-base={base}
+>
+  {
+    illustrated && (
+      <div slot="footer" class="search-tools">
+        {books && (
+          <span class="search-books" aria-hidden="true">
+            <img class="ink-sketch" src={withBase(books)} width="112" height="56" alt="" />
+            <svg
+              viewBox="0 0 112 9"
+              fill="none"
+              stroke="var(--glint)"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <path d="M3 7 Q43 0 109 3 Q82 3 58 6" pathLength="1" />
+            </svg>
+          </span>
+        )}
+        <button type="button" class="search-close" aria-label={labels.close} title={labels.close}>
+          <svg
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M5 5L19 19M5 19L19 5" />
+          </svg>
+        </button>
+        <div class="search-empty" role="status" hidden>
+          {labels.empty}
+        </div>
+        <div class="search-hints">
+          <span>
+            <kbd>
+              <svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true">
+                <path d="M7 14V2M2 7l5-5 5 5M23 2v12m-5-5 5 5 5-5" />
+              </svg>
+            </kbd>
+            {labels.navigate}
+          </span>
+          <span>
+            <kbd>
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M14 2v8H2m4-4-4 4 4 4" />
+              </svg>
+            </kbd>
+            {labels.select}
+          </span>
+          <span>
+            <kbd>{labels.escape}</kbd>
+            {labels.close}
+          </span>
+        </div>
+      </div>
+    )
+  }
+</ninja-keys>
 
 <script>
   import 'ninja-keys';
 
   type RawItem = { id: string; title: string; section: string; href: string; keywords?: string };
+  type SearchPage = { url: string; meta?: { title?: string } };
+  type Pagefind = {
+    init(): Promise<void>;
+    search(query: string): Promise<{ results: { data(): Promise<SearchPage> }[] }>;
+  };
 
   function buildAction(item: RawItem) {
     return {
       id: item.id,
       title: item.title,
       section: item.section,
+      keywords: item.keywords,
       handler: () => {
         window.location.href = item.href;
       },
@@ -102,19 +178,51 @@ const allItems: SearchItem[] = [...posts, ...projects, ...teaching];
 
     await customElements.whenDefined('ninja-keys');
 
-    const nk = document.querySelector('#ninja-search') as any;
-    if (!nk) return;
+    const nk = document.querySelector('ninja-keys');
+    if (!nk || signal.aborted) return;
 
-    const el = nk as HTMLElement;
-    const navItems: RawItem[] = JSON.parse(el.dataset.navItems ?? '[]');
-    const contentItems: RawItem[] = JSON.parse(el.dataset.contentItems ?? '[]');
-    const pagefindBase = el.dataset.pagefindBase ?? '';
+    const navItems: RawItem[] = JSON.parse(nk.dataset.navItems ?? '[]');
+    const contentItems: RawItem[] = JSON.parse(nk.dataset.contentItems ?? '[]');
+    const pagefindBase = nk.dataset.pagefindBase ?? '';
+    const empty = nk.querySelector<HTMLElement>('.search-empty');
 
     const navData = navItems.map(buildAction);
     const contentData = contentItems.map(buildAction);
     const defaultData = [...navData, ...contentData];
 
-    nk.data = navData; // show nav items while idle
+    let searchSeq = 0;
+    let opener: HTMLElement | null = null;
+    nk.data = navData;
+
+    // The visual viewport can shrink independently of the page when a phone keyboard opens.
+    const fitPanel = () => {
+      if (nk.visible && window.visualViewport) {
+        nk.style.setProperty('--search-height', `${window.visualViewport.height}px`);
+      }
+    };
+    window.visualViewport?.addEventListener('resize', fitPanel, { signal });
+
+    const openSearch = () => {
+      opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      nk.data = navData;
+      if (empty) empty.hidden = true;
+      nk.open();
+      fitPanel();
+    };
+    const closeSearch = () => {
+      searchSeq++;
+      nk.close();
+      opener?.focus({ preventScroll: true });
+      opener = null;
+    };
+    nk.querySelector('.search-close')?.addEventListener('click', closeSearch, { signal });
+    nk.addEventListener(
+      'click',
+      () => {
+        if (!nk.visible && opener) closeSearch(); // backdrop was clicked
+      },
+      { signal },
+    );
 
     // Open on search button click
     document.querySelectorAll('[data-search-toggle]').forEach((btn) => {
@@ -122,7 +230,7 @@ const allItems: SearchItem[] = [...posts, ...projects, ...teaching];
         'click',
         (e) => {
           e.preventDefault();
-          nk.open();
+          openSearch();
         },
         { signal },
       );
@@ -134,31 +242,45 @@ const allItems: SearchItem[] = [...posts, ...projects, ...teaching];
       (e) => {
         if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
           e.preventDefault();
-          nk.open();
+          if (nk.visible) closeSearch();
+          else openSearch();
+        } else if (e.key === 'Escape' && opener) {
+          closeSearch();
         }
       },
       { signal },
     );
 
     // Pagefind — lazy-loaded on first search query
-    let pagefind: any = null;
-    let searchSeq = 0;
-    async function loadPagefind() {
-      if (pagefind) return pagefind;
-      try {
-        pagefind = await import(/* @vite-ignore */ `${pagefindBase}/pagefind/pagefind.js`);
-        await pagefind.init();
-      } catch {
-        pagefind = null;
-      }
-      return pagefind;
+    let pagefind: Promise<Pagefind | null> | undefined;
+    function loadPagefind() {
+      return (pagefind ??= import(/* @vite-ignore */ `${pagefindBase}/pagefind/pagefind.js`)
+        .then(async (module: Pagefind) => {
+          await module.init();
+          return module;
+        })
+        .catch(() => null));
     }
+
+    // Ninja Keys treats its header's change event as a regular expression. Escape
+    // metacharacters there but send the literal query to Pagefind (e.g. C++).
+    let literal = '';
+    nk.shadowRoot?.addEventListener(
+      'change',
+      (event) => {
+        if (!(event instanceof CustomEvent) || typeof event.detail.search !== 'string') return;
+        literal = event.detail.search;
+        event.detail.search = literal.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      },
+      { capture: true, signal },
+    );
 
     nk.addEventListener(
       'change',
-      async (e: CustomEvent) => {
+      async (event) => {
         const seq = ++searchSeq;
-        const query = (e.detail?.search ?? '').trim().toLowerCase();
+        const query = (literal || (event as CustomEvent).detail.search).trim().toLowerCase();
+        if (empty) empty.hidden = true;
 
         if (!query) {
           nk.data = navData;
@@ -167,20 +289,19 @@ const allItems: SearchItem[] = [...posts, ...projects, ...teaching];
 
         // Try Pagefind first (full-text, available after yarn build)
         const pf = await loadPagefind();
-        if (seq !== searchSeq) return;
+        if (signal.aborted || seq !== searchSeq) return;
         if (pf) {
           const response = await pf.search(query);
-          if (seq !== searchSeq) return;
-          const results = await Promise.all(
-            response.results.slice(0, 10).map((r: any) => r.data()),
-          );
-          if (seq !== searchSeq) return;
+          if (signal.aborted || seq !== searchSeq) return;
+          const results = await Promise.all(response.results.slice(0, 10).map((r) => r.data()));
+          if (signal.aborted || seq !== searchSeq) return;
           if (results.length > 0) {
-            nk.data = results.map((item: any) => ({
+            nk.data = results.map((item) => ({
               id: item.url,
               title: item.meta?.title || item.url,
-              section: 'Search Results',
-              description: item.excerpt?.replace(/<[^>]*>/g, '') ?? '',
+              section: nk.dataset.resultsLabel,
+              // Preserve full-text matches through Ninja Keys' local title filter.
+              keywords: query,
               handler: () => {
                 window.location.href = item.url;
               },
@@ -190,14 +311,13 @@ const allItems: SearchItem[] = [...posts, ...projects, ...teaching];
         }
 
         // Fallback: filter pre-built title/keyword index (works in dev mode too)
-        const filtered = defaultData.filter((item) => {
-          const raw =
-            contentItems.find((c) => c.id === item.id) ?? navItems.find((n) => n.id === item.id);
-          const haystack = `${item.title} ${raw?.keywords ?? ''}`.toLowerCase();
-          return haystack.includes(query);
-        });
-        if (seq !== searchSeq) return;
-        nk.data = filtered.length > 0 ? filtered : navData;
+        const filtered = defaultData.filter(
+          (item) =>
+            item.title.toLowerCase().includes(query) ||
+            item.keywords?.toLowerCase().includes(query),
+        );
+        nk.data = filtered;
+        if (empty) empty.hidden = filtered.length > 0;
       },
       { signal },
     );
@@ -224,6 +344,10 @@ const allItems: SearchItem[] = [...posts, ...projects, ...teaching];
 </script>
 
 <style is:global>
+  ninja-keys:not(:defined) {
+    display: none;
+  }
+
   /* Base (light mode) theme */
   ninja-keys {
     --ninja-accent-color: var(--global-theme-color);
@@ -255,5 +379,180 @@ const allItems: SearchItem[] = [...posts, ...projects, ...teaching];
     --ninja-footer-background: var(--global-bg-color);
     --ninja-modal-shadow: 0 20px 64px rgba(0, 0, 0, 0.55);
     --ninja-overflow-background: rgba(0, 0, 0, 0.7);
+  }
+
+  /* Only style the public parts and footer slot of the search component. */
+  #ninja-search.illustrated {
+    --search-head: clamp(4.35rem, 13vw, 5.75rem);
+    --search-gutter: clamp(0.75rem, 3vw, 1.5rem);
+    --search-art: clamp(3.5rem, 17vw, 6.5rem);
+    --ninja-font-family: var(--font-sans);
+    --ninja-font-size: 1.125rem;
+    --ninja-width: min(40rem, 94vw);
+    --ninja-top: min(14vh, 7rem);
+    --ninja-actions-height: min(24rem, calc(var(--search-height, 100dvh) - 17rem));
+    --ninja-backdrop-filter: blur(5px);
+    --ninja-group-text-color: var(--global-text-color-light);
+    --ninja-modal-background: var(--global-bg-color);
+    --ninja-selected-background: var(--global-theme-tint);
+    --ninja-selected-text-color: var(--global-theme-color);
+  }
+
+  ninja-keys.illustrated::part(ninja-input) {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+    height: var(--search-head);
+    padding: 0.35rem 3.6rem 0 var(--search-gutter);
+    font: 450 clamp(1.25rem, 4.5vw, 1.8rem)/1.2 var(--font-serif);
+    letter-spacing: -0.02em;
+  }
+
+  ninja-keys:has(.search-books)::part(ninja-input) {
+    padding-left: calc(var(--search-gutter) * 2 + var(--search-art));
+  }
+
+  ninja-keys.illustrated::part(actions-list) {
+    scrollbar-color: var(--global-divider-color) transparent;
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+    scroll-behavior: auto;
+  }
+
+  ninja-keys.illustrated::part(ninja-action) {
+    /* Constrain the component's single-line title so its ellipsis stays in the panel. */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.35rem 1.35rem;
+    box-sizing: border-box;
+    border-left-width: 3px;
+    cursor: pointer;
+  }
+
+  ninja-keys.illustrated::part(ninja-selected) {
+    border-left-color: var(--glint);
+    font-weight: 550;
+  }
+
+  /* Slotted artwork and close control sit either side of the search field. */
+  .search-books,
+  .search-close {
+    position: absolute;
+    top: calc(var(--search-head) / 2);
+    translate: 0 -50%;
+  }
+
+  .search-books {
+    width: var(--search-art);
+    left: var(--search-gutter);
+    pointer-events: none;
+    background: var(--global-bg-color);
+  }
+
+  .search-books img {
+    width: 100%;
+    height: auto;
+    max-height: calc(var(--search-head) - 1.25rem);
+    object-fit: contain;
+  }
+
+  .search-books svg {
+    width: 100%;
+  }
+
+  .search-close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    right: 0.55rem;
+    color: var(--global-text-color);
+    cursor: pointer;
+  }
+
+  .search-close:hover {
+    color: var(--global-theme-color);
+  }
+
+  .search-empty {
+    padding: 1rem 1rem 2rem;
+    font-size: 1rem;
+    text-align: center;
+    color: var(--global-text-color-light);
+  }
+
+  .search-hints {
+    display: flex;
+    gap: 1.5rem;
+    align-items: center;
+    padding: 0.9rem 1.4rem;
+    border-top: var(--ninja-separate-border);
+    color: var(--global-text-color-light);
+    font-size: 0.8125rem;
+  }
+
+  .search-hints span,
+  .search-hints kbd {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .search-hints kbd {
+    color: var(--global-theme-color);
+    font: 550 0.8125rem var(--font-sans);
+  }
+
+  .search-hints svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  @media (max-width: 34rem), (max-height: 35rem), (hover: none) {
+    #ninja-search.illustrated {
+      --ninja-top: 0.75rem;
+      --ninja-actions-height: min(
+        24rem,
+        calc(var(--search-height, 100dvh) - var(--search-head) - 3rem)
+      );
+    }
+
+    .search-hints {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    ninja-keys.animated .search-books path {
+      stroke-dasharray: 1;
+      animation: search-underline 500ms 130ms ease-out both;
+    }
+
+    ninja-keys.animated::part(ninja-selected) {
+      animation: search-highlight 160ms ease-out;
+    }
+  }
+
+  @keyframes search-underline {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes search-highlight {
+    from {
+      background-color: transparent;
+    }
+    to {
+      background-color: var(--global-theme-tint);
+    }
   }
 </style>

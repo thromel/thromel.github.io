@@ -1,3 +1,4 @@
+/* global self, caches */
 /*
  * Kill-switch service worker.
  *

@@ -157,25 +157,26 @@ socials: {
 
 ## 5. About page content
 
-Edit `src/pages/index.astro` to change the bio text. The About page auto-pulls from:
+Edit `src/data/about.mdx` to change the biography. The homepage draws from these sources.
 
+- **Selected work** uses the ordered project IDs in `site.selectedWork.projects`. Each ID matches a filename in `src/content/projects/`. Set `site.selectedWork.summaries[id]` to override its description on the homepage.
 - **Announcements**: up to `site.announcements.limit` items from `src/content/announcements/`
-- **Latest posts**: up to `site.latestPosts.limit` posts from `src/content/posts/`
+- **Latest posts**: up to `site.latestPosts.limit` published, visible posts from `src/content/posts/`
 - **Selected papers**: entries with `selected = {true}` in `src/data/papers.bib`
 
-All three sections can be disabled in `site.ts`. Each has a `title` (the section heading),
-and `site.viewAllLabel` sets the text of the link to the full list next to each heading.
+Each section has an `enabled` flag, a `title` and a `viewAllLabel` for its archive link.
+The shorter `site.viewAllLabel` fits these links on small screens.
 Set `scrollable: true` on `announcements` / `latestPosts` to cap the list in a scroll box.
 
 ### Hero, lead, and links
 
-The homepage hero sets `site.hero.lead` as the display headline (your research statement), with
-your name as a small kicker above it, then subtitle, `site.hero.primaryLinks`, and your photo on
-the right. `lead` supports HTML: wrap a phrase in `<em>` to set it in the accent color.
-`site.hero.currently` renders as a numbered "Currently" row under the hero. Below that, every
-homepage section is a two-column row: an italic label in the margin, content on the right.
-Keys for `primaryLinks` are `socials` field names; unset platforms are skipped. The first button
-is styled as the primary action.
+The homepage displays `site.title` with the last word in italic, followed by
+`site.author.subtitle`, the research statement in `site.hero.lead` and the profile links.
+Wrap a phrase in `<em>` to set it in the accent color. The list in `site.hero.currently`
+appears at the start of About. An empty array hides it.
+Keys for `primaryLinks` match `socials` field names. Unset platforms are skipped. The first
+link is the primary action. Adjust button and icon labels in `site.socialLabels` and
+`site.navbar.labels`.
 
 ```typescript
 hero: {
@@ -185,8 +186,57 @@ hero: {
 },
 ```
 
-`<SocialLinks />` accepts the same keys elsewhere: `variant="buttons"` renders labelled pills
-(default `"icons"`), and `include={[...]}` picks and orders the platforms.
+`<SocialLinks />` accepts the same keys elsewhere. Use `variant="buttons"` for the primary
+action and responsive labels, or `"icons"` for icons alone. Use `include={[...]}` to pick
+and order the platforms.
+
+### Illustrations and motion
+
+Set `site.artwork.enabled` to `false` for a text masthead, plain portrait and text-only
+project links. To keep the illustrations still, set `site.artwork.motion` to `false`.
+The site also respects the visitor's reduced-motion preference.
+
+- Set `site.artwork.scenes` to `false` to keep the original drawings without the
+  interactive portrait, day and night effects, writing desk or animated ink accents.
+  With scenes enabled, the theme switch uses a circular reveal in browsers supporting
+  View Transitions. With motion disabled, switching themes and flipping the portrait are instant.
+- Set `site.artwork.interiors` to `false` to turn off the notebook styling on inner pages
+  and in search while keeping the homepage illustrations. This setting is independent of
+  `scenes` and respects both `enabled` and `motion`.
+- The six section headers use `site.artwork.sections`. Leave a path empty to omit a drawing.
+  When replacing the supplied 860 × 418 images, adjust the matching stroke coordinates
+  in `src/components/notebook/NotebookHeader.astro`. Search also uses the Resources drawing.
+- Key `site.artwork.posts` and `site.artwork.projectPreviews` by content ID and
+  `site.artwork.papers` by BibTeX key. These optional drawings appear in article headers.
+  Post listings prefer a frontmatter image, and related posts reuse the smaller drawings.
+  Project listings prefer a preview, then a homepage sketch, then the original figure.
+  Project articles keep their full figures. Set `archives`, `photography` and `notFound`
+  to customize the drawings on archive, gallery and error pages.
+- Edit `site.sectionTitles` for navigation and heading labels, `site.pages.resources.items`
+  for the reading list and `site.navbar.labels.searchPanel` for search controls.
+- Set `site.blog.relatedPosts` to choose whether articles suggest up to three other posts
+  with shared tags. Override this on any post with `relatedPosts: true` or `relatedPosts: false`
+  in its frontmatter. Posts without matches have no suggestions.
+- `portraitBack` is the alternative portrait. Set it to an empty string for a plain
+  photograph, or replace it when changing `site.author.avatar`. Set `flipLabel` to the
+  accessible name for the flip button. The button appears only once the sketch has loaded.
+- `sun`, `aurora` and `streetcar` sit over `landscape`. The streetcar moves behind the
+  portrait when the sketch is showing. Set any path to an empty string to omit that layer.
+  The overlay positions in `CityScene.astro` assume the supplied 1774 × 887 bridge drawing.
+- `writingDesk` appears beside Latest posts or below them on narrow screens.
+  Its steam follows the mug in the supplied 828 × 414 image. Adjust the `steam` paths
+  in `ProjectSketch.astro` for a new drawing, or leave the image path empty to omit it.
+- The supplied WebP images are in `public/assets/img/notebook/`. Assign root-relative paths to
+  `signature`, `landscape`, `tape` and `caption`. Leave any of those paths empty to omit that element.
+  Update `captionText` with the accessible text of the handwritten caption.
+- The signature mask in `Navbar.astro` follows the supplied lettering. For a different
+  wordmark, adjust the mask paths or turn off motion. The portrait comes from `site.author.avatar`.
+- Add an entry such as `myproject: { image: '/assets/img/sketch.webp' }` to `site.artwork.projects`.
+  Sketches use blue ink on white, which blends into the page in both themes.
+  With interiors disabled, the Projects archive uses a sketch only if the project has no image.
+  The optional `animation` values `sleep`, `flow` and `waves` trace paths specific to the three
+  supplied drawings. They play on hover or keyboard focus, and once as the drawing enters
+  view on touchscreens. For new art, omit `animation` or adapt the paths in `ProjectSketch.astro`.
 
 ---
 
@@ -813,15 +863,13 @@ features: {
 
 All theming is done through CSS custom properties defined in `src/styles/_colors.css`. Override them to change colors, fonts, and spacing site-wide.
 
-The default design is editorial: warm paper background, Newsreader (serif display) + Inter
-(text), self-hosted in `global.css`, one accent color, and hairline rules instead of cards and
-shadows. `_colors.css` also defines the type scale (`--text-xs` … `--text-display`), spacing scale
-(`--space-1` … `--space-16`), radii (`--ui-radius`, `--ui-radius-pill`), and `--margin-col` (width
-of the homepage label column).
+The default design uses blue ink on warm white, hairline rules, and self-hosted Newsreader
+and Inter fonts. `_colors.css` defines the type scale (`--text-xs` … `--text-display`), spacing
+scale (`--space-1` … `--space-16`), radii and `--folio-width` for the homepage and navigation.
 
 ```css
 :root {
-  --global-theme-color: #8a2b1f; /* accent color (default: oxblood) */
+  --global-theme-color: #003dad;
   --global-bg-color: #ffffff;
   --global-text-color: #000000;
   /* ... see _colors.css for full list */

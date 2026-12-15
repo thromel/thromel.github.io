@@ -1,5 +1,6 @@
 ---
 import PostCard from '@components/blog/PostCard.astro';
+import MarginDrawing from '@components/notebook/MarginDrawing.astro';
 import Pagination from '@components/Pagination.astro';
 import { site } from '@config/site';
 import PageLayout from '@layouts/Page.astro';
@@ -46,6 +47,7 @@ const base = site.base;
   </nav>
 
   <header class="post-header">
+    <MarginDrawing src={site.artwork.archives} />
     <h1 class="post-title archive-title">
       Posts tagged
       <span class="archive-pill">{tag}</span>

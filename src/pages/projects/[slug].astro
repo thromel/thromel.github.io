@@ -1,5 +1,6 @@
 ---
 import Giscus from '@components/Giscus.astro';
+import MarginDrawing from '@components/notebook/MarginDrawing.astro';
 import { site } from '@config/site';
 import Page from '@layouts/Page.astro';
 import { withBase } from '@utils/base';
@@ -60,6 +61,9 @@ const relatedEntries =
 
     <!-- Page header -->
     <header class="post-header">
+      <MarginDrawing
+        src={site.artwork.projectPreviews[project.id] || site.artwork.projects[project.id]?.image}
+      />
       <h1 class="post-title">{title}</h1>
       {description && <p class="post-description">{description}</p>}
 

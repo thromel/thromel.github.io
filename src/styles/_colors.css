@@ -1,7 +1,7 @@
 /*
  * Editorial design tokens.
  *
- * Warm paper + ink, one oxblood accent (salmon in dark mode).
+ * Blue ink on warm white, with a pale periwinkle accent after dark.
  * Structure comes from hairline rules and type, not cards and shadows.
  * Variable names keep the al-folio --global-* contract so every component follows.
  */
@@ -11,12 +11,13 @@
 :root {
   color-scheme: light;
 
-  --global-bg-color: #f6f3ec;
-  --global-code-bg-color: #ede8dd;
-  --global-text-color: #1c1a17;
-  --global-text-color-light: #625b50;
-  --global-theme-color: var(--user-accent-light, #8a2b1f);
-  --global-hover-color: var(--user-hover-light, #6a1f15);
+  --global-bg-color: #fcfbf9;
+  --glint: #ffb122;
+  --global-code-bg-color: #efefef;
+  --global-text-color: #151518;
+  --global-text-color-light: #53555d;
+  --global-theme-color: var(--user-accent-light, #003dad);
+  --global-hover-color: var(--user-hover-light, #00266d);
   --global-hover-text-color: #ffffff;
   --global-theme-tint: color-mix(in srgb, var(--global-theme-color) 8%, transparent);
   --global-dropdown-hover-bg: var(--global-theme-tint);
@@ -25,13 +26,13 @@
   --global-footer-text-color: var(--global-text-color-light);
   --global-footer-link-color: var(--global-text-color);
   --global-distill-app-color: #828282;
-  --global-divider-color: rgba(60, 45, 25, 0.16);
-  --global-rule-strong: #1c1a17;
-  --global-card-bg-color: #fbf9f4;
+  --global-divider-color: rgba(31, 43, 64, 0.24);
+  --global-rule-strong: #151518;
+  --global-card-bg-color: #fff;
   --global-highlight-color: #b71c1c;
   --global-award-bg: #8a5a0b;
   --global-award-text: #ffffff;
-  --global-back-to-top-bg-color: #fbf9f4;
+  --global-back-to-top-bg-color: #fff;
   --global-back-to-top-text-color: var(--global-text-color);
   --global-newsletter-bg-color: #ffffff;
   --global-newsletter-text-color: #000000;
@@ -56,14 +57,15 @@
 html[data-theme='dark'] {
   color-scheme: dark;
 
-  --global-bg-color: #14120f;
-  --global-code-bg-color: #221f1a;
-  --global-text-color: #ece5d8;
-  --global-text-color-light: #a89e8e;
-  --global-theme-color: var(--user-accent-dark, #e59a82);
-  --global-hover-color: var(--user-hover-dark, #f2b9a6);
+  --global-bg-color: #11151e;
+  --glint: #affff1;
+  --global-code-bg-color: #1b2231;
+  --global-text-color: #f1f3fa;
+  --global-text-color-light: #b3bdcf;
+  --global-theme-color: var(--user-accent-dark, #95bcff);
+  --global-hover-color: var(--user-hover-dark, #c9dfff);
   /* Dark accents are light, so text placed on them must be dark to stay legible. */
-  --global-hover-text-color: #14120f;
+  --global-hover-text-color: #11151e;
   --global-theme-tint: color-mix(in srgb, var(--global-theme-color) 14%, transparent);
   --global-dropdown-hover-bg: var(--global-theme-tint);
   --global-dropdown-hover-text: var(--global-text-color);
@@ -71,12 +73,12 @@ html[data-theme='dark'] {
   --global-footer-text-color: var(--global-text-color-light);
   --global-footer-link-color: var(--global-text-color);
   --global-distill-app-color: #e0e0e0;
-  --global-divider-color: rgba(236, 229, 216, 0.13);
-  --global-rule-strong: #ece5d8;
-  --global-card-bg-color: #1b1915;
+  --global-divider-color: rgba(205, 218, 246, 0.23);
+  --global-rule-strong: #f1f3fa;
+  --global-card-bg-color: #1b2332;
   --global-award-bg: #d9a441;
-  --global-award-text: #14120f;
-  --global-back-to-top-bg-color: #1b1915;
+  --global-award-text: #11151e;
+  --global-back-to-top-bg-color: #1b2332;
   --global-back-to-top-text-color: var(--global-text-color);
   --global-newsletter-bg-color: #e0e0e0;
   --global-newsletter-text-color: #1c1c1d;
@@ -99,7 +101,11 @@ html[data-theme='dark'] {
 /* ─── Layout, type and spacing scale ─────────────────────────────────────── */
 
 :root {
-  --navbar-height: 57px;
+  --navbar-height: 80px;
+  --folio-width: min(91.666%, 85rem);
+  --photo-paper: #fff;
+  --photo-ink: #003dad;
+  --photo-shadow: 0 2px 6px rgb(13 21 47 / 14%), 0 10px 28px rgb(13 21 47 / 12%);
 
   /* Radii: editorial = nearly square. "Pill" controls (tags, chips) share --ui-radius-pill. */
   --ui-radius-sm: 3px;
@@ -118,7 +124,7 @@ html[data-theme='dark'] {
   --text-lg: 1.375rem;
   --text-xl: 1.75rem;
   --text-2xl: clamp(2rem, 4.2vw, 2.75rem);
-  --text-display: clamp(2.1rem, 5.2vw, 3.4rem);
+  --text-display: clamp(2.25rem, 4.58vw, 4.25rem);
 
   /* Spacing scale */
   --space-1: 0.25rem;
@@ -129,9 +135,13 @@ html[data-theme='dark'] {
   --space-8: 2rem;
   --space-12: 3rem;
   --space-16: 4rem;
+}
 
-  /* Width of the left "margin label" column in editorial sections */
-  --margin-col: 9.5rem;
+@media (width < 58rem) {
+  :root {
+    --navbar-height: 64px;
+    --folio-width: min(90%, 48rem);
+  }
 }
 
 /* ─── Utility classes ────────────────────────────────────────────────────── */

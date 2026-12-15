@@ -1,4 +1,5 @@
 ---
+import NotebookHeader from '@components/notebook/NotebookHeader.astro';
 import BibSearch from '@components/publications/BibSearch.tsx';
 import { site } from '@config/site';
 import Page from '@layouts/Page.astro';
@@ -36,7 +37,7 @@ const scholarUserId = site.socials.scholar_userid ?? '';
 const badges = site.publications.badges;
 ---
 
-<Page title="Publications" description={`Publications by ${site.author.name}`}>
+<Page title={site.sectionTitles.publications} description={`Publications by ${site.author.name}`}>
   <!-- Highwire Press citation meta tags — required for Google Scholar indexing -->
   <Fragment slot="head">
     {
@@ -70,8 +71,7 @@ const badges = site.publications.badges;
     }
   </Fragment>
   <div class="post">
-    <header class="post-header">
-      <h1 class="post-title">Publications</h1>
+    <NotebookHeader section="publications">
       {
         (pageDescription || scholarUserId) && (
           <p class="post-description">
@@ -92,7 +92,7 @@ const badges = site.publications.badges;
           </p>
         )
       }
-    </header>
+    </NotebookHeader>
 
     <article>
       <BibSearch

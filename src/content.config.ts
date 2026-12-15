@@ -15,8 +15,8 @@ const posts = defineCollection({
     math: z.boolean().optional().default(false),
     /** Show table of contents sidebar. */
     toc: z.boolean().optional().default(true),
-    /** Show related posts section. */
-    relatedPosts: z.boolean().optional().default(false),
+    /** Override the site's related posts setting for this article. */
+    relatedPosts: z.boolean().optional(),
     /** Pin to top of blog listing. */
     pinned: z.boolean().optional().default(false),
     /** Hide from blog listing (but accessible via direct URL). */

@@ -1,0 +1,38 @@
+---
+import { site } from '@config/site';
+---
+
+<svg
+  class:list={['flourish', { draw: site.artwork.motion }]}
+  aria-hidden="true"
+  viewBox="0 0 200 15"
+  preserveAspectRatio="none"
+>
+  <path pathLength="1" d="M3 12Q59 -1 193 5Q121 3 63 11Q139 4 181 9"></path>
+</svg>
+
+<style>
+  .flourish {
+    position: absolute;
+    left: 1%;
+    bottom: var(--stroke-bottom, -0.01em);
+    width: 103%;
+    height: 0.18em;
+    fill: none;
+    stroke: var(--glint);
+    stroke-linecap: round;
+    stroke-width: 3;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .draw path {
+      stroke-dasharray: 1;
+      animation: underline 760ms var(--stroke-delay, 680ms) ease-in-out backwards;
+    }
+  }
+  @keyframes underline {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+</style>

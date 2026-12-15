@@ -1,6 +1,7 @@
 ---
 import type { NavDropdown, NavItem, NavLeaf } from '@config/site';
 import { site } from '@config/site';
+import { withBase } from '@utils/base';
 
 import ThemeToggle from './ThemeToggle.astro';
 
@@ -25,18 +26,53 @@ function hasActiveChild(item: NavDropdown): boolean {
   return item.children.some((c) => isActive(c.href));
 }
 
-const items = site.navbar.items;
+const { items, labels } = site.navbar;
+const { artwork } = site;
 ---
 
-<nav id="site-navbar" class="navbar fixed top-0 right-0 left-0 z-40" aria-label="Main">
-  <div class="page-container navbar-inner flex h-full items-center justify-between">
+<nav id="site-navbar" class="navbar fixed top-0 right-0 left-0 z-40" aria-label={labels.main}>
+  <div class="navbar-inner">
     <!-- Brand -->
     <a href={`${site.base}/`} class="nav-brand">
-      {site.author.name}
+      {
+        artwork.enabled && artwork.signature ? (
+          <svg
+            class:list={['signature', 'ink-sketch', { signing: artwork.motion && isActive('/') }]}
+            role="img"
+            aria-label={site.author.name}
+            viewBox="0 0 536 190"
+            preserveAspectRatio="xMinYMid meet"
+          >
+            {/* The mask follows the strokes of the original image. Once signed,
+                show the full asset so a replacement signature is never clipped. */}
+            <mask id="signature-ink">
+              <rect width="536" height="190" fill="white" />
+              <g fill="none" stroke="white" stroke-width="20" stroke-linecap="round">
+                <path pathLength="1" d="M10 70 Q46 42 150 17T205 17" />
+                <path pathLength="1" d="M127 21 Q33 162 47 174" />
+                <path
+                  pathLength="1"
+                  d="M158 98 C144 65 73 174 123 132 L165 88 Q133 146 168 121 L211 88 193 124 Q255 56 235 103 T260 95 Q309 52 267 107 C340 81 195 228 235 167 Q245 147 329 68 Q298 137 356 77 T358 104 Q420 40 397 97 Q448 45 441 86 Q448 118 503 73"
+                />
+                <path pathLength="1" d="M339 40v2" />
+                <path pathLength="1" d="M291 164 Q431 123 530 139" />
+              </g>
+            </mask>
+            <image
+              href={withBase(artwork.signature)}
+              width="536"
+              height="190"
+              mask="url(#signature-ink)"
+            />
+          </svg>
+        ) : (
+          site.author.name
+        )
+      }
     </a>
 
     <!-- Desktop nav -->
-    <div class="hidden items-center gap-0.5 md:flex">
+    <div class="nav-links">
       {
         items.map((item) => {
           if (isLeaf(item)) {
@@ -107,61 +143,33 @@ const items = site.navbar.items;
           }
         })
       }
+    </div>
 
-      <!-- Search pill (desktop) -->
+    <div class="nav-actions">
       {
         site.features.search && (
           <button
             data-search-toggle
-            class="search-pill"
-            aria-label="Search"
-            title="Search"
+            aria-label={labels.search}
+            aria-keyshortcuts="Meta+k Control+k"
+            title={labels.search}
             type="button"
           >
             <svg
               class="search-icon"
               xmlns="http://www.w3.org/2000/svg"
-              width="14"
-              height="14"
+              width="24"
+              height="24"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              stroke-width="2"
+              stroke-width="1.5"
               stroke-linecap="round"
               stroke-linejoin="round"
               aria-hidden="true"
             >
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-            <span class="search-pill-text">Search…</span>
-            <kbd class="search-kbd">⌘K</kbd>
-          </button>
-        )
-      }
-
-      {site.features.darkmode && <ThemeToggle />}
-    </div>
-
-    <!-- Mobile controls (icon-only search + theme + hamburger) -->
-    <div class="flex items-center gap-1 md:hidden">
-      {
-        site.features.search && (
-          <button data-search-toggle aria-label="Search" type="button" class="mobile-icon-btn">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              <circle cx="10" cy="10" r="8.5" />
+              <path d="m16 16 6 6" />
             </svg>
           </button>
         )
@@ -169,8 +177,8 @@ const items = site.navbar.items;
       {site.features.darkmode && <ThemeToggle />}
       <button
         id="navbar-toggler"
-        class="navbar-toggler mobile-icon-btn collapsed"
-        aria-label="Toggle navigation"
+        class="navbar-toggler collapsed"
+        aria-label={labels.menu}
         aria-expanded="false"
         aria-controls="navbar-collapse"
         type="button"
@@ -183,7 +191,7 @@ const items = site.navbar.items;
   </div>
 
   <!-- Mobile nav collapse -->
-  <div id="navbar-collapse" class="mobile-collapse hidden md:hidden">
+  <div id="navbar-collapse" class="mobile-collapse hidden">
     {
       items.map((item) => {
         if (isLeaf(item)) {
@@ -246,110 +254,187 @@ const items = site.navbar.items;
   </div>
 </nav>
 
-<!-- Platform detection: update ⌘K / Ctrl K label before first paint -->
-<script is:inline>
-  (function () {
-    var isMac = /Mac|iPhone|iPad|iPod/.test(navigator.platform);
-    document.querySelectorAll('.search-kbd').forEach(function (el) {
-      el.textContent = isMac ? '⌘K' : 'Ctrl K';
-    });
-  })();
-</script>
-
 <style>
-  /* ── Navbar shell ────────────────────────────────────────────────────── */
   .navbar {
     height: var(--navbar-height);
-    background-color: color-mix(in srgb, var(--global-bg-color) 88%, transparent);
-    border-bottom: 1px solid var(--global-divider-color);
-    backdrop-filter: saturate(160%) blur(10px);
-    -webkit-backdrop-filter: saturate(160%) blur(10px);
+    background-color: var(--global-bg-color);
   }
 
   .navbar-inner {
-    gap: 0.75rem;
+    display: grid;
+    grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
+    align-items: center;
+    column-gap: 1rem;
+    width: var(--folio-width);
+    height: 100%;
+    margin-inline: auto;
+    padding-inline: clamp(0.5rem, 1.35vw, 1.25rem);
+    border-bottom: 1px solid var(--global-divider-color);
   }
 
-  /* ── Brand + links ──────────────────────────────────────────────────── */
   .nav-brand {
-    font-family: var(--font-serif);
-    font-size: 1.1rem;
-    font-weight: 600;
+    justify-self: start;
+    font: 600 1.15rem/1.1 var(--font-serif);
     letter-spacing: -0.015em;
+    overflow-wrap: anywhere;
     color: var(--global-text-color);
-    text-decoration: none;
-    white-space: nowrap;
-    flex-shrink: 0;
-    transition: color 0.15s ease;
   }
 
-  .nav-brand:hover {
-    color: var(--global-theme-color);
+  .signature {
+    display: block;
+    width: clamp(8.25rem, 12vw, 11rem);
+    height: calc(var(--navbar-height) * 0.75);
   }
 
-  .nav-link {
+  @media (prefers-reduced-motion: no-preference) {
+    .signing rect {
+      animation: show-print 1.15s step-end;
+    }
+
+    .signing path {
+      stroke-dasharray: 1;
+      animation: write 160ms ease-out backwards;
+    }
+    .signing path:nth-child(2) {
+      animation-delay: 120ms;
+    }
+    .signing path:nth-child(3) {
+      animation: write 580ms 240ms linear backwards;
+    }
+    .signing path:nth-child(4) {
+      animation-delay: 810ms;
+    }
+    .signing path:nth-child(5) {
+      animation-delay: 940ms;
+    }
+  }
+
+  @keyframes show-print {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes write {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.25rem, 5vw - 2.5rem, 2.125rem);
+  }
+
+  .nav-link,
+  .nav-dropdown-trigger {
     position: relative;
-    padding: 0.4rem 0.6rem;
-    font-size: 0.89rem;
-    font-weight: 500;
-    white-space: nowrap;
-    color: var(--global-text-color-light);
-    text-decoration: none;
-    border-radius: var(--ui-radius-sm);
-    transition:
-      color 0.15s ease,
-      background-color 0.15s ease;
-  }
-
-  .nav-link:hover {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 2.75rem;
+    padding-inline: 0.4rem;
     color: var(--global-text-color);
-    background-color: var(--global-theme-tint);
+    font-size: clamp(0.9375rem, 1.2vw, 1.1rem);
+    font-weight: 450;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.15s;
   }
 
-  .nav-link.is-active {
+  .nav-brand:hover,
+  .nav-link:hover,
+  .nav-link.is-active,
+  .nav-dropdown-trigger:hover,
+  .nav-dropdown-trigger.is-active {
     color: var(--global-theme-color);
-    font-weight: 600;
   }
 
-  .nav-link.is-active::after {
+  /* A curved pen stroke sits just below the active page. */
+  .nav-links .is-active::after {
     content: '';
     position: absolute;
-    left: 0.6rem;
-    right: 0.6rem;
-    bottom: 0.1rem;
-    height: 2px;
-    border-radius: 2px;
-    background-color: var(--global-theme-color);
+    inset-inline: 0;
+    bottom: -0.3rem;
+    height: 0.875rem;
+    border-top: 0.18rem solid currentColor;
+    border-radius: 50%;
+    transform: rotate(-5deg);
+    pointer-events: none;
   }
 
-  .mobile-icon-btn {
+  .nav-actions {
+    justify-self: end;
+    display: flex;
+    gap: clamp(0.25rem, 2vw - 0.7rem, 1.125rem);
+  }
+
+  .nav-actions > :global(button) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-direction: column;
-    width: 2.5rem;
-    height: 2.5rem;
-    padding: 0;
-    border: 0;
-    border-radius: var(--ui-radius-sm);
-    background: transparent;
-    color: var(--global-text-color);
+    width: 2.75rem;
+    height: 2.75rem;
     cursor: pointer;
-    transition:
-      color 0.15s ease,
-      background-color 0.15s ease;
+    color: var(--global-text-color);
+    transition: color 0.15s;
   }
 
-  .mobile-icon-btn:hover {
+  .nav-actions > :global(button:hover) {
     color: var(--global-theme-color);
-    background-color: var(--global-theme-tint);
+  }
+
+  @media (min-width: 58rem) {
+    .nav-actions .navbar-toggler,
+    .mobile-collapse {
+      display: none;
+    }
+  }
+
+  @media (width < 58rem) {
+    .navbar-inner {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.5rem;
+      padding-inline: 0.375rem 0;
+    }
+
+    .signature {
+      width: clamp(6.5rem, 32vw, 9rem);
+    }
+
+    .nav-links {
+      display: none;
+    }
+
+    .nav-actions {
+      gap: 0;
+    }
+
+    .nav-actions :global(svg) {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+
+    :global(body):has(.navbar-toggler[aria-expanded='true']) {
+      overflow: hidden;
+    }
   }
 
   .mobile-collapse {
+    max-height: calc(100dvh - var(--navbar-height));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background-color: var(--global-bg-color);
-    border-top: 1px solid var(--global-divider-color);
     border-bottom: 1px solid var(--global-divider-color);
-    box-shadow: var(--ui-shadow-hover);
     padding: 0.5rem 0;
   }
 
@@ -461,26 +546,6 @@ const items = site.navbar.items;
     position: relative;
   }
 
-  .nav-dropdown-trigger {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.4rem 0.65rem;
-    border: 0;
-    border-radius: var(--ui-radius-sm);
-    background: none;
-    color: var(--global-text-color-light);
-    font-size: 0.89rem;
-    font-weight: 500;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-
-  .nav-dropdown-trigger.is-active {
-    color: var(--global-theme-color);
-    font-weight: 600;
-  }
-
   .nav-dropdown-chevron {
     transition: transform 0.2s ease;
   }
@@ -543,77 +608,6 @@ const items = site.navbar.items;
     background-color: var(--global-dropdown-hover-bg);
     color: var(--global-dropdown-hover-text);
   }
-
-  /* ── Search pill ─────────────────────────────────────────────────────── */
-  .search-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.3rem 0.65rem;
-    border: 1px solid var(--global-divider-color);
-    border-radius: var(--ui-radius-pill);
-    background: var(--global-card-bg-color);
-    cursor: pointer;
-    color: var(--global-text-color-light);
-    font-size: 0.8rem;
-    width: auto;
-    min-width: 128px;
-    flex-shrink: 0;
-    margin-left: 0.4rem;
-    transition:
-      border-color 0.15s ease,
-      color 0.15s ease,
-      background-color 0.15s ease;
-  }
-
-  .search-pill:hover {
-    border-color: var(--global-theme-color);
-    color: var(--global-text-color);
-  }
-
-  .search-pill .search-icon {
-    flex-shrink: 0;
-  }
-
-  .search-pill .search-pill-text {
-    flex: 1;
-    text-align: left;
-    white-space: nowrap;
-  }
-
-  .search-pill .search-kbd {
-    font-size: 0.68rem;
-    padding: 1px 5px;
-    border: 1px solid var(--global-divider-color);
-    border-radius: 3px;
-    background: var(--global-code-bg-color);
-    color: var(--global-text-color-light);
-    font-family: var(--font-mono, monospace);
-    white-space: nowrap;
-  }
-
-  /* Narrow desktops: icon-only search and tighter links so the row never wraps. */
-  @media (min-width: 768px) and (max-width: 1100px) {
-    .nav-link {
-      padding: 0.35rem 0.48rem;
-      font-size: 0.86rem;
-    }
-
-    .nav-link.is-active::after {
-      left: 0.48rem;
-      right: 0.48rem;
-    }
-
-    .search-pill {
-      min-width: auto;
-      padding: 0.4rem;
-    }
-
-    .search-pill .search-pill-text,
-    .search-pill .search-kbd {
-      display: none;
-    }
-  }
 </style>
 
 <script>
@@ -635,7 +629,6 @@ const items = site.navbar.items;
       collapse?.classList.add('hidden');
       toggler?.setAttribute('aria-expanded', 'false');
       toggler?.classList.add('collapsed');
-      document.body.style.overflow = '';
     };
 
     toggler?.addEventListener(
@@ -648,14 +641,21 @@ const items = site.navbar.items;
           collapse?.classList.remove('hidden');
           toggler.setAttribute('aria-expanded', 'true');
           toggler.classList.remove('collapsed');
-          document.body.style.overflow = 'hidden';
         }
       },
       { signal },
     );
 
-    // Close mobile menu on link click
-    document.querySelectorAll('#navbar-collapse a').forEach((link) => {
+    // Dismiss the mobile menu on navigation or when focus leaves the navbar.
+    navbar?.addEventListener(
+      'focusout',
+      (event) => {
+        if (event.relatedTarget instanceof Node && !navbar.contains(event.relatedTarget))
+          closeMenu();
+      },
+      { signal },
+    );
+    document.querySelectorAll('#navbar-collapse a, [data-search-toggle]').forEach((link) => {
       link.addEventListener('click', closeMenu, { signal });
     });
 
@@ -775,9 +775,4 @@ const items = site.navbar.items;
   // Initial load + re-init after every View Transition DOM swap
   initNavbar();
   document.addEventListener('astro:after-swap', initNavbar);
-
-  // Reset overflow lock before swap so it doesn't bleed into the next page
-  document.addEventListener('astro:before-swap', () => {
-    document.body.style.overflow = '';
-  });
 </script>

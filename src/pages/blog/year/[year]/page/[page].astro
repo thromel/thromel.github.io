@@ -1,5 +1,6 @@
 ---
 import PostCard from '@components/blog/PostCard.astro';
+import MarginDrawing from '@components/notebook/MarginDrawing.astro';
 import Pagination from '@components/Pagination.astro';
 import { site } from '@config/site';
 import PageLayout from '@layouts/Page.astro';
@@ -8,11 +9,11 @@ import { getCollection } from 'astro:content';
 export async function getStaticPaths() {
   const allPosts = await getCollection('posts', (p) => !p.data.hidden && !p.data.draft);
   const perPage = site.blog.postsPerPage;
-  const years = [...new Set(allPosts.map((p) => p.data.date.getFullYear()))];
+  const years = [...new Set(allPosts.map((p) => p.data.date.getUTCFullYear()))];
 
   return years.flatMap((year) => {
     const yearPosts = allPosts
-      .filter((p) => p.data.date.getFullYear() === year)
+      .filter((p) => p.data.date.getUTCFullYear() === year)
       .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
     const totalPages = Math.ceil(yearPosts.length / perPage);
     return Array.from({ length: Math.max(0, totalPages - 1) }, (_, i) => {
@@ -44,6 +45,7 @@ const base = site.base;
 
   <div class="post">
     <header class="post-header">
+      <MarginDrawing src={site.artwork.archives} />
       <h1 class="post-title">{year}</h1>
       <p class="post-description">Page {currentPage} of {totalPages}</p>
     </header>

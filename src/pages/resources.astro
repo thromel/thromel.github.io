@@ -1,28 +1,43 @@
 ---
+import NotebookHeader from '@components/notebook/NotebookHeader.astro';
+import { site } from '@config/site';
 import Page from '@layouts/Page.astro';
 
-/** Links worth sharing. Newest first. */
-const resources = [
-  {
-    title: 'Advice for young researchers',
-    author: 'Julian Togelius',
-    date: 'Nov 2026',
-    href: 'https://togelius.blogspot.com/2026/11/advice-for-young-researchers.html',
-  },
-];
+const { resources } = site.pages;
+const illustrated = site.artwork.enabled && site.artwork.interiors;
 ---
 
-<Page title="Resources" description="Writing and resources I find useful.">
+<Page title={site.sectionTitles.resources} description={resources.description}>
   <div class="post">
-    <header class="post-header">
-      <h1 class="post-title">Resources</h1>
-      <p class="post-description">Writing and resources I find useful.</p>
-    </header>
+    <NotebookHeader section="resources">
+      <p class="post-description">{resources.description}</p>
+    </NotebookHeader>
     <ul class="resource-list">
       {
-        resources.map((r) => (
+        resources.items.map((r) => (
           <li>
             <a href={r.href} target="_blank" rel="noopener noreferrer">
+              {illustrated && (
+                <svg class="bookmark" viewBox="0 0 44 70" aria-hidden="true">
+                  <path
+                    fill="var(--global-theme-tint)"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                    d="M7 5L38 3Q37 31 39 65L22 50L5 66Q8 25 7 5Z"
+                  />
+                  <path
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    d="M4 4L39 2M10 5Q12 31 8 55M35 5L36 52M6 64L23 48L41 64"
+                  />
+                  <path
+                    fill="var(--glint)"
+                    d="M23 14Q22 27 34 27Q22 29 22 42Q21 29 11 28Q22 26 23 14Z"
+                  />
+                </svg>
+              )}
               {r.title}
             </a>
             <span class="resource-meta">
@@ -63,6 +78,48 @@ const resources = [
 
   .resource-list a:hover {
     color: var(--global-theme-color);
+  }
+
+  :global(.notebook) .resource-list li {
+    position: relative;
+    padding-left: 3.5rem;
+  }
+
+  :global(.notebook) .resource-list a {
+    font-size: clamp(1.4rem, 2vw, 1.8rem);
+    line-height: 1.15;
+    text-wrap: pretty;
+  }
+
+  :global(.notebook) .resource-meta {
+    font-size: 0.9rem;
+  }
+
+  .bookmark {
+    width: 2.35rem;
+    position: absolute;
+    inset: 0.9rem auto auto 0;
+    transform-origin: top;
+    rotate: 4deg;
+    color: var(--global-theme-color);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.notebook-motion) a:is(:hover, :focus-visible) .bookmark {
+      animation: swing 700ms ease-out;
+    }
+  }
+
+  @keyframes swing {
+    25% {
+      rotate: -10deg;
+    }
+    60% {
+      rotate: 8deg;
+    }
+    80% {
+      rotate: 1deg;
+    }
   }
 
   .resource-list a::after {

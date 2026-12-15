@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import './_colors.css';
 @import './_typography.css';
+@import './_notebook.css';
 /* KaTeX math CSS — bundled locally so it's always available (no CDN dependency) */
 @import 'katex/dist/katex.min.css';
 
@@ -770,7 +771,7 @@
   a.anchor {
     display: block;
     position: relative;
-    top: -60px;
+    top: calc(-1 * var(--navbar-height) - 1rem);
     visibility: hidden;
   }
 
@@ -1161,6 +1162,7 @@
 
   .prose a {
     color: var(--global-theme-color);
+    overflow-wrap: anywhere;
     text-decoration: underline;
     text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
     text-underline-offset: 0.2em;
@@ -1199,6 +1201,10 @@
   }
 
   /* Wide tables scroll inside their own box instead of widening the page. */
+  .prose .table-responsive {
+    overflow-x: auto;
+  }
+
   .prose table {
     display: block;
     max-width: 100%;
@@ -1528,4 +1534,14 @@ body[data-tooltips] [data-tooltip]:focus-within::before {
   font-size: 0.75rem;
   color: var(--global-text-color-light);
   text-transform: capitalize;
+}
+
+/* White paper in each drawing blends into the page in both color schemes. */
+.ink-sketch {
+  mix-blend-mode: multiply;
+}
+
+html[data-theme='dark'] .ink-sketch {
+  filter: invert(1) hue-rotate(180deg) saturate(0.75) brightness(1.25);
+  mix-blend-mode: screen;
 }

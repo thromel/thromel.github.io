@@ -1,0 +1,53 @@
+---
+import { site } from '@config/site';
+import { withBase } from '@utils/base';
+
+interface Props {
+  src?: string;
+}
+const { src } = Astro.props;
+---
+
+{
+  site.artwork.enabled && site.artwork.interiors && src && (
+    <img src={withBase(src)} class="ink-sketch margin-drawing" width="456" height="304" alt="" />
+  )
+}
+
+<style>
+  .margin-drawing {
+    float: right;
+    margin: 0 0 var(--space-2) 4%;
+    width: min(24%, 13rem);
+    height: auto;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.notebook-motion) .margin-drawing {
+      animation: ink-in 680ms ease-out;
+    }
+  }
+
+  @keyframes ink-in {
+    from {
+      clip-path: circle(0 at 30% 60%);
+      opacity: 0;
+    }
+    to {
+      clip-path: circle(96% at 30% 60%);
+      opacity: 1;
+    }
+  }
+
+  @media (width < 38rem) {
+    .margin-drawing {
+      width: 6.2rem;
+    }
+  }
+
+  @media print {
+    .margin-drawing {
+      display: none;
+    }
+  }
+</style>

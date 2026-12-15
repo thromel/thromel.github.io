@@ -1,0 +1,476 @@
+---
+import InkUnderline from '@components/notebook/InkUnderline.astro';
+import SocialLinks from '@components/SocialLinks.astro';
+import { site } from '@config/site';
+import { withBase } from '@utils/base';
+
+import CityScene from './CityScene.astro';
+import ProfilePhoto from './ProfilePhoto.astro';
+
+const { artwork, author, hero } = site;
+const reversible = artwork.enabled && artwork.scenes && artwork.portraitBack;
+const name = (site.title as string) === 'blank' ? author.name : site.title;
+const words = name.trim().split(/\s+/);
+const last = words.pop();
+---
+
+<section
+  class:list={[
+    'hero',
+    { illustrated: artwork.enabled, animated: artwork.enabled && artwork.motion },
+  ]}
+  aria-labelledby="hero-name"
+>
+  <div class="intro">
+    <h1 id="hero-name">
+      {words.length > 0 && words.join(' ') + ' '}<em
+        >{last}{artwork.enabled && artwork.scenes && <InkUnderline />}</em
+      >
+    </h1>
+    {author.subtitle && <p class="affiliation" set:html={author.subtitle} />}
+    {hero.lead && <p class="statement" set:html={hero.lead} />}
+    <SocialLinks variant="buttons" include={hero.primaryLinks} size={18} class="hero-links" />
+  </div>
+  <div class="scene">
+    {
+      artwork.enabled && artwork.landscape && (
+        <div class="panorama" aria-hidden="true">
+          <img
+            class="landscape ink-sketch"
+            src={withBase(artwork.landscape)}
+            alt=""
+            width="1774"
+            height="887"
+          />
+          {artwork.scenes && <CityScene />}
+        </div>
+      )
+    }
+    <figure class:list={{ reversible }}>
+      <div class="portrait">
+        <ProfilePhoto align="none" showMoreInfo={false} elevated={false} />
+        {
+          reversible && (
+            <img
+              class="reverse"
+              src={withBase(artwork.portraitBack)}
+              alt={author.name}
+              fetchpriority="low"
+            />
+          )
+        }
+      </div>
+      {
+        artwork.enabled && artwork.caption && (
+          <figcaption>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              aria-hidden="true"
+            >
+              <path d="M19 10c0 4.5-5.5 9.5-7 12-1.5-2.5-7-7.5-7-12a7 7 0 1 1 14 0Z" />
+              <circle cx="12" cy="10" r="2.5" />
+            </svg>
+            <img
+              src={withBase(artwork.caption)}
+              alt={artwork.captionText}
+              width="385"
+              height="79"
+            />
+          </figcaption>
+        )
+      }
+      {
+        artwork.enabled && artwork.tape && (
+          <img class="tape" src={withBase(artwork.tape)} alt="" width="320" height="71" />
+        )
+      }
+      {
+        reversible && (
+          <button
+            hidden
+            type="button"
+            data-flip-portrait
+            aria-pressed="false"
+            aria-label={artwork.flipLabel}
+            title={artwork.flipLabel}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20 9a8.5 8.5 0 0 0-14.5-3L3 9m0-5v5h5M4 15a8.5 8.5 0 0 0 14.5 3l2.5-3m0 5v-5h-5" />
+            </svg>
+          </button>
+        )
+      }
+      {author.moreInfo && <div class="extra" set:html={author.moreInfo} />}
+    </figure>
+  </div>
+</section>
+
+<script>
+  function initPortrait() {
+    const button = document.querySelector<HTMLButtonElement>('[data-flip-portrait]');
+    const sketch = document.querySelector<HTMLImageElement>('.reversible .reverse');
+    if (!button || !sketch) return;
+
+    const enable = () => {
+      if (!sketch.naturalWidth || !button.hidden) return;
+      button.hidden = false;
+      button.addEventListener('click', () => {
+        button.ariaPressed = button.ariaPressed === 'true' ? 'false' : 'true';
+      });
+    };
+    if (sketch.complete) enable();
+    else sketch.addEventListener('load', enable, { once: true });
+  }
+
+  initPortrait();
+  document.addEventListener('astro:after-swap', initPortrait);
+</script>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-height: clamp(24rem, 32.6vw, 30.25rem);
+  }
+
+  .intro {
+    container-type: inline-size;
+    position: relative;
+    align-self: center;
+    padding: var(--space-12) 0 var(--space-12) min(1.35vw, 1.25rem);
+    z-index: 1;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: var(--text-display);
+    line-height: 1.06;
+    font-weight: 440;
+    letter-spacing: -0.046em;
+    overflow-wrap: anywhere;
+  }
+
+  em,
+  .statement :global(em) {
+    color: var(--global-theme-color);
+    font-weight: 400;
+  }
+
+  h1 em {
+    position: relative;
+  }
+
+  .affiliation {
+    margin: 0.6rem 0 0;
+    font-size: clamp(1rem, 1.43vw, 1.33rem);
+    line-height: 1.5;
+    letter-spacing: -0.022em;
+  }
+
+  .affiliation :global(a:hover) {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .statement {
+    max-width: 23em;
+    margin: clamp(1.1rem, 1.5vw, 1.5rem) 0 0;
+    font-size: clamp(1.1rem, 1.69vw, 1.56rem);
+    letter-spacing: -0.02em;
+    line-height: 1.48;
+    text-wrap: pretty;
+  }
+
+  .intro :global(.hero-links) {
+    margin-top: clamp(1.5rem, 2.8vw, 2.6rem);
+  }
+
+  .scene {
+    position: relative;
+    display: grid;
+    align-items: center;
+  }
+
+  .panorama {
+    position: absolute;
+    width: 128%;
+    left: -17%;
+    bottom: 3%;
+    pointer-events: none;
+    --fade: linear-gradient(105deg, transparent 13%, black 24%);
+  }
+
+  .landscape {
+    display: block;
+    width: 100%;
+    height: auto;
+    mask-image: var(--fade);
+  }
+
+  figure {
+    position: relative;
+    width: min(17vw, 15.5rem);
+    margin: 2rem auto;
+  }
+
+  .illustrated figure {
+    width: clamp(10rem, 16.55vw, 15.375rem);
+    margin: 3rem 0 min(8vw, 7.5rem) 3.7%;
+    padding: 1.9%;
+    background: var(--photo-paper);
+    color: var(--photo-ink);
+    box-shadow: var(--photo-shadow);
+    transform: rotate(-5deg);
+    transform-origin: 50% 0%;
+  }
+
+  .illustrated figure :global(img.img-fluid) {
+    width: 100%;
+    aspect-ratio: 0.91;
+    object-fit: cover;
+    object-position: 50% 38%;
+    border-radius: 0 !important;
+  }
+
+  .reversible .portrait {
+    position: relative;
+  }
+
+  .reverse {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 38%;
+  }
+
+  .reversible:has([aria-pressed='false']) .reverse,
+  .reversible:has([aria-pressed='true']) :global(.profile) {
+    visibility: hidden;
+  }
+
+  [data-flip-portrait] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    color: var(--photo-ink);
+    outline-offset: 4px;
+  }
+
+  [data-flip-portrait] svg {
+    position: absolute;
+    width: clamp(0.8rem, 8%, 1.25rem);
+    bottom: 5.7%;
+    right: 6%;
+  }
+
+  .reversible figcaption {
+    padding-right: 10%;
+  }
+
+  figcaption {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4%;
+    margin: 6% 0 1%;
+  }
+
+  figcaption svg {
+    width: 10%;
+  }
+
+  figcaption img {
+    width: 57%;
+  }
+
+  .tape {
+    position: absolute;
+    width: 46%;
+    top: -5%;
+    left: 27%;
+    transform: rotate(-6deg);
+    opacity: 0.94;
+    clip-path: polygon(
+      2% 4%,
+      99% 2%,
+      98% 19%,
+      100% 35%,
+      97% 51%,
+      100% 81%,
+      98% 96%,
+      1% 98%,
+      2% 82%,
+      1% 62%,
+      3% 42%,
+      1% 27%
+    );
+  }
+
+  .extra {
+    margin-top: var(--space-2);
+    font-size: var(--text-sm);
+    text-align: center;
+  }
+
+  @media (min-width: 48rem) and (max-width: 65rem) {
+    .intro {
+      padding-left: 0;
+    }
+    .panorama {
+      width: 140%;
+      left: -22%;
+      bottom: 10%;
+      --fade: linear-gradient(90deg, transparent 14%, black 27%);
+    }
+    .illustrated figure {
+      margin-left: 9%;
+    }
+  }
+
+  @media (width < 48rem) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .intro {
+      padding: var(--space-6) 0 var(--space-8);
+    }
+
+    .scene {
+      grid-row: 1;
+      width: min(100%, 31rem);
+      margin-inline: auto;
+    }
+
+    .panorama {
+      width: 124%;
+      left: -10%;
+      bottom: -2%;
+      --fade: linear-gradient(black, black);
+    }
+
+    .illustrated figure {
+      width: 38%;
+      padding: 2%;
+      margin: 2.2rem 0 10% 6%;
+    }
+
+    figure {
+      width: 34%;
+      margin-bottom: 0;
+    }
+    h1 {
+      font-size: clamp(1.95rem, 9.7vw, 3.4rem);
+    }
+    .affiliation {
+      text-wrap: balance;
+    }
+    .statement {
+      max-width: 34em;
+    }
+    .intro :global(.hero-links) {
+      margin-top: var(--space-4);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .animated .landscape {
+      /* Let the ink spread out from under the photograph. */
+      mask-image: var(--fade), radial-gradient(ellipse, black 48%, transparent 71%);
+      mask-composite: intersect;
+      mask-repeat: no-repeat;
+      mask-position: 30% 54%;
+      mask-size:
+        100% 100%,
+        265% 265%;
+      animation: ink-wash 1.25s cubic-bezier(0.32, 0.1, 0.42, 1) backwards;
+    }
+
+    .animated figure {
+      animation: land 850ms cubic-bezier(0.2, 0.8, 0.28, 1) backwards;
+      transition: transform 550ms cubic-bezier(0.23, 1.5, 0.42, 1);
+    }
+
+    .animated figure:is(:hover, :has(:focus-visible)) {
+      transform: rotate(-1deg);
+    }
+
+    /* The two halves of the flip rest flat to keep the fine ink lines sharp. */
+    .animated .reversible :global(.profile),
+    .animated .reverse {
+      transition:
+        transform 370ms 270ms cubic-bezier(0.18, 0.75, 0.26, 1.1),
+        visibility 0s 270ms;
+    }
+
+    .animated .reverse {
+      --edge: 90deg;
+    }
+
+    .animated .reversible:has([aria-pressed='false']) .reverse,
+    .animated .reversible:has([aria-pressed='true']) :global(.profile) {
+      transform: perspective(48rem) rotateY(var(--edge, -90deg));
+      transition:
+        transform 270ms ease-in,
+        visibility 0s 270ms;
+    }
+
+    .animated [data-flip-portrait] svg {
+      transition: rotate 600ms cubic-bezier(0.2, 0.7, 0.3, 1.2);
+    }
+
+    .animated [aria-pressed='true'] svg {
+      rotate: 180deg;
+    }
+
+    .animated .tape {
+      animation: tape-down 350ms 670ms ease-out backwards;
+    }
+  }
+
+  @keyframes ink-wash {
+    from {
+      mask-size:
+        100% 100%,
+        0% 0%;
+    }
+  }
+
+  @keyframes land {
+    0% {
+      transform: translateY(-1.2rem) rotate(4deg) scale(1.06);
+    }
+    55% {
+      transform: translateY(0.25rem) rotate(-7deg);
+    }
+    82% {
+      transform: rotate(-4.8deg);
+    }
+  }
+
+  @keyframes tape-down {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+</style>

@@ -77,9 +77,9 @@ if (tocHeadings.length === 0) return;
 <style>
   .toc {
     position: sticky;
-    top: 5rem;
+    top: calc(var(--navbar-height) + 1.25rem);
     font-size: 0.8125rem;
-    max-height: calc(100vh - 6rem);
+    max-height: calc(100vh - var(--navbar-height) - 2.5rem);
     overflow-y: auto;
   }
 
