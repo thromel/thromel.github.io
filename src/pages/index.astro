@@ -224,7 +224,7 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
   :global(body:has(.home) #site-navbar) {
     background-image: var(--home-paper, none);
     background-size: 32rem;
-    --folio-width: min(92.4%, 89rem);
+    --folio-width: min(92%, 80rem);
   }
 
   :global(html[data-theme='dark'] body:has(.home)),
@@ -240,10 +240,10 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
   .home {
     width: var(--folio-width);
     margin-inline: auto;
-    --section-font: 500 clamp(2.2rem, 3.58vw, 3.48rem)/1.05 var(--font-serif);
-    --entry-size: clamp(1.36rem, 1.82vw, 1.76rem);
-    --band-space: clamp(1.8rem, 2.45vw, 2.45rem);
-    --reading-size: clamp(1.15rem, 1.41vw, 1.38rem);
+    --section-font: 500 clamp(1.55rem, 1.15rem + 1.45vw, 2.5rem)/1.14 var(--font-serif);
+    --entry-font: 500 clamp(1.15rem, 1.02rem + 0.4vw, 1.43rem)/1.2 var(--font-serif);
+    --band-space: clamp(1.5rem, 2.15vw, 2rem);
+    --reading-size: clamp(1.0625rem, 1.24vw, 1.125rem);
     --column-space: clamp(1.5rem, 2.42vw, 2.4rem);
   }
 
@@ -264,9 +264,9 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
 
   .home h3,
   .posts a {
-    font: 490 var(--entry-size)/1.12 var(--font-serif);
-    letter-spacing: -0.021em;
-    text-wrap: pretty;
+    font: var(--entry-font);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
   }
 
   .columns {
@@ -288,7 +288,7 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
     display: flex;
     align-items: center;
     gap: 2.4%;
-    padding-block: 1.2rem;
+    padding-block: var(--space-4);
   }
 
   .paper-list li + li,
@@ -307,7 +307,7 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
   }
 
   .paper-list img {
-    width: 23%;
+    width: 21%;
     height: auto;
     flex: none;
     max-width: 14rem;
@@ -404,7 +404,7 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
   .news li {
     position: relative;
     padding-inline-start: clamp(1.5rem, 2.18vw, 2.1rem);
-    padding-bottom: clamp(1.75rem, 3vw, 3.25rem);
+    padding-bottom: clamp(1.5rem, 2.5vw, 2.5rem);
   }
 
   .news li:last-child {
@@ -436,8 +436,7 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
 
   .news-body,
   .bio {
-    font: 430 var(--reading-size)/1.32 var(--font-serif);
-    letter-spacing: -0.012em;
+    font: 430 var(--reading-size)/1.45 var(--font-serif);
   }
 
   .news-body :global(p) {
@@ -466,7 +465,7 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
 
   .about-heading :global(.desk) {
     width: 58%;
-    max-width: 21rem;
+    max-width: 18rem;
     margin-block: calc(-0.8 * var(--band-space)) -0.3rem;
   }
 
@@ -488,11 +487,11 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
   }
 
   .posts li {
-    padding-block: 1.4rem;
+    padding-block: 1.15rem;
   }
 
   .writing .posts {
-    margin-top: 1.75rem;
+    margin-top: 1.25rem;
   }
 
   .paper-body h3 a,
@@ -555,12 +554,6 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
   }
 
   @media (width < 38rem) {
-    .home {
-      --section-font: 490 clamp(1.5rem, 7.72vw, 2.4rem)/1.1 var(--font-serif);
-      --band-space: 1.5rem;
-      --entry-size: 1.32rem;
-    }
-
     .paper-list > li:has(img) {
       display: grid;
       grid-template-columns: 28% minmax(0, 1fr);
