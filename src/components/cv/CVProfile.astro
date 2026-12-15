@@ -1,0 +1,227 @@
+---
+import { site } from '@config/site';
+import { withBase } from '@utils/base';
+
+import CVIcon from './CVIcon.astro';
+
+interface Props {
+  name?: string;
+  label?: string;
+  email?: string;
+  phone?: string;
+  location?: string;
+  website?: string;
+  summary?: string;
+  illustrated: boolean;
+}
+
+const { name, label, email, phone, location, website, summary, illustrated } = Astro.props;
+const words = name?.trim().split(/\s+/) ?? [];
+const surname = words.pop();
+const drawing = illustrated && name === site.author.name && site.artwork.portraitBack;
+---
+
+<section class="cv-profile" aria-labelledby="contact-heading">
+  <a class="anchor" id="contact" aria-hidden="true" tabindex="-1"></a>
+  {
+    drawing && (
+      <figure>
+        <img src={withBase(drawing)} alt="" width="564" height="705" />
+      </figure>
+    )
+  }
+  <h2 id="contact-heading">
+    {words.length > 0 && words.join(' ') + ' '}<em>{surname || site.cv.labels.contact}</em>
+  </h2>
+  {label && <p>{label}</p>}
+  <div class="contacts">
+    {
+      email && (
+        <a href={`mailto:${email}`}>
+          <CVIcon name="email" />
+          {email}
+        </a>
+      )
+    }
+    {
+      phone && (
+        <a href={`tel:${phone}`}>
+          <CVIcon name="phone" />
+          {phone}
+        </a>
+      )
+    }
+    {
+      location && (
+        <span>
+          <CVIcon name="location" />
+          {location}
+        </span>
+      )
+    }
+    {
+      website && (
+        <a href={website} target="_blank" rel="noopener noreferrer">
+          <CVIcon name="website" />
+          {website.replace(/^https?:\/\//, '').replace(/\/$/, '')}
+        </a>
+      )
+    }
+  </div>
+  {
+    summary && (
+      <p class="summary" id="summary">
+        {summary}
+      </p>
+    )
+  }
+</section>
+
+<style>
+  .cv-profile {
+    display: flow-root;
+    padding-top: 1.25rem;
+    overflow-wrap: anywhere;
+  }
+  h2 {
+    font: 510 clamp(2.25rem, 3.65vw, 3.55rem)/1.07 var(--font-serif);
+    letter-spacing: -0.04em;
+    margin: 0;
+  }
+  h2 em {
+    font-weight: 420;
+  }
+  figure {
+    position: relative;
+    float: right;
+    width: min(19%, 11.5rem);
+    margin: 0 0.6rem 0 3.4%;
+    padding: clamp(0.25rem, 0.65vw, 0.65rem);
+    rotate: 5deg;
+    transform-origin: 50% 0;
+    background: var(--photo-paper);
+    box-shadow: var(--photo-shadow);
+  }
+  figure::after {
+    position: absolute;
+    content: '';
+    width: 48%;
+    aspect-ratio: 320 / 71;
+    left: 26%;
+    top: 0;
+    translate: 0 -48%;
+    background: var(--notebook-tape, none) center / contain no-repeat;
+  }
+  figure img {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+  }
+  .contacts {
+    display: flex;
+    flex-wrap: wrap;
+    margin-block: 0.9rem;
+    gap: 0.55rem clamp(1rem, 2.8vw, 2.8rem);
+    font-size: clamp(0.9rem, 1.05vw, 1rem);
+    line-height: 1.45;
+  }
+  .contacts > * {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--global-theme-color);
+  }
+  @container cv (width >= 56rem) {
+    .contacts > :not(:first-child) {
+      position: relative;
+    }
+    .contacts > :not(:first-child)::before {
+      content: '';
+      position: absolute;
+      left: -1.35rem;
+      height: 1em;
+      width: 1px;
+      background: var(--global-divider-color);
+    }
+  }
+  .contacts a:is(:hover, :focus-visible) {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .summary {
+    margin: 1.6rem 0 0;
+    font-size: clamp(1rem, 1.06vw, 1.025rem);
+    line-height: 1.6;
+    scroll-margin-top: calc(var(--navbar-height) + 1rem);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.notebook-motion) figure {
+      animation: settle 750ms ease-out;
+      transition: rotate 360ms ease-in-out;
+    }
+    :global(.notebook-motion) figure:hover {
+      rotate: 0deg;
+    }
+  }
+  @keyframes settle {
+    from {
+      rotate: -4deg;
+      translate: 0 -6px;
+    }
+    65% {
+      rotate: 6.5deg;
+    }
+  }
+  @media (max-width: 640px) {
+    .cv-profile {
+      padding-top: 0.6rem;
+    }
+    figure {
+      width: min(26%, 7.5rem);
+      margin-right: 0.15rem;
+      margin-left: 0.8rem;
+    }
+    h2 {
+      font-size: clamp(1.85rem, 7.9vw, 2.4rem);
+      text-wrap: pretty;
+    }
+    .contacts {
+      display: grid;
+      gap: 0.45rem;
+      width: fit-content;
+      max-width: 100%;
+    }
+    .contacts > * {
+      min-width: 0;
+    }
+    .summary {
+      clear: both;
+      margin-top: 1rem;
+    }
+  }
+  @media (max-width: 359px) {
+    .contacts {
+      clear: both;
+      padding-top: var(--space-2);
+    }
+  }
+  @media print {
+    figure {
+      display: none;
+    }
+    h2 {
+      font-size: 2rem;
+    }
+    .contacts {
+      gap: 0.25rem 1rem;
+      margin-block: 0.5rem;
+    }
+    .contacts a::after {
+      content: none;
+    }
+    .summary {
+      margin-top: 0.5rem;
+      font-size: 1rem;
+    }
+  }
+</style>

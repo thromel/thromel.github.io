@@ -495,6 +495,23 @@ pages: {
 
 The CV page supports two formats — switch with `site.cv.format`.
 
+### Artwork and institution logos
+
+The web CV groups contact details and the summary under Profile. The portrait uses
+`site.artwork.portraitBack` when the name in the CV matches `site.author.name`.
+The existing `#contact` and `#summary` links still work.
+
+- Set `site.cv.illustrated` to `false` to hide the CV portrait, logos, timeline and section drawings.
+  The CV also respects `site.artwork.enabled`, `interiors`, `motion` and the reader's reduced-motion preference.
+- Add a logo to `site.cv.logos` using the exact school or employer name from your CV.
+  Each entry takes a root-relative `src` and an optional `shape`. Use `crest` for a transparent
+  mark that needs a light backing at night, `circle` for a round logo, or `padded` for a
+  logo with excess whitespace. Missing logos leave the text column free to expand.
+- Replace paths in `site.cv.drawings` to change the margin art. On narrow screens the drawings
+  appear beside section headings. Set a path to an empty string to omit that illustration.
+  Edit `site.cv.labels` for the section names and navigation labels.
+- Browser printing omits the decorative artwork. Download PDF still links to the separate file below.
+
 ### RenderCV format (`src/data/cv.yml`)
 
 ```yaml
@@ -507,14 +524,14 @@ cv:
     education:
       - institution: MIT
         area: Physics
-        studyType: PhD
-        startDate: '2010-09-01'
-        endDate: '2015-06-01'
+        degree: PhD
+        start_date: '2010-09-01'
+        end_date: '2015-06-01'
     experience:
       - company: Your University
         position: Professor
-        startDate: '2015-09-01'
-        endDate: 'present'
+        start_date: '2015-09-01'
+        end_date: 'present'
         highlights:
           - Teaching and research
 ```

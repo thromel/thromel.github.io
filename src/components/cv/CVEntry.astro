@@ -1,38 +1,44 @@
 ---
+import { site } from '@config/site';
+import { withBase } from '@utils/base';
 import { renderCVHighlight } from '@utils/cv';
 
 interface Props {
-  /** Main title line (job title, degree, paper title). */
   title: string;
-  /** Secondary line (institution, company, journal). */
   subtitle?: string;
-  /** Location string — shown below date. */
   location?: string;
-  /** Date range or single date string (already formatted). */
   dates?: string;
-  /** Bullet points. */
   highlights?: string[];
-  /** URL to make the title a link. */
   url?: string;
+  /** Name of the employer or school, used for the logo lookup. */
+  organization?: string;
 }
 
-const { title, subtitle, location, dates, highlights = [], url } = Astro.props;
-
-const TECH_PREFIX = 'Technologies:';
-const bullets = highlights.filter((h) => !h.startsWith(TECH_PREFIX));
+const { title, subtitle, location, dates, highlights = [], url, organization } = Astro.props;
+const logo = organization && site.cv.logos[organization];
+const prefix = site.cv.labels.technologiesPrefix;
+const bullets = highlights.filter((h) => !h.startsWith(prefix));
 const tech = highlights
-  .find((h) => h.startsWith(TECH_PREFIX))
-  ?.slice(TECH_PREFIX.length)
+  .find((h) => h.startsWith(prefix))
+  ?.slice(prefix.length)
   .trim();
 ---
 
-<li class="cv-entry">
-  <div class="cv-entry-rail">
-    {dates && <span class="cv-entry-dates">{dates}</span>}
-    {location && <span class="cv-entry-location">{location}</span>}
-  </div>
-  <div class="cv-entry-content">
-    <h3 class="cv-entry-title">
+<li class:list={['cv-entry', { 'with-logo': logo }]}>
+  {
+    logo && (
+      <img
+        class:list={['cv-logo', logo.shape]}
+        src={withBase(logo.src)}
+        width="72"
+        height="72"
+        alt=""
+        loading="lazy"
+      />
+    )
+  }
+  <header>
+    <h3>
       {
         url ? (
           <a href={url} target="_blank" rel="noopener noreferrer">
@@ -45,133 +51,234 @@ const tech = highlights
     </h3>
     {subtitle && <p class="cv-entry-subtitle">{subtitle}</p>}
     {
-      bullets.length > 0 && (
-        <ul class="cv-entry-highlights">
-          {bullets.map((h) => (
-            <li set:html={renderCVHighlight(h)} />
-          ))}
-        </ul>
+      (dates || location) && (
+        <div class="cv-entry-meta">
+          {dates && <span class="cv-entry-dates">{dates}</span>}
+          {location && <span>{location}</span>}
+        </div>
       )
     }
-    {tech && <p class="cv-entry-tech" set:html={renderCVHighlight(tech)} />}
-  </div>
+  </header>
+  {
+    bullets.length > 0 && (
+      <ul class="cv-entry-highlights">
+        {bullets.map((h) => (
+          <li set:html={renderCVHighlight(h)} />
+        ))}
+      </ul>
+    )
+  }
+  {tech && <p class="cv-entry-tech" set:html={renderCVHighlight(tech)} />}
 </li>
 
 <style>
   .cv-entry {
+    position: relative;
     display: grid;
-    grid-template-columns: 9.5rem minmax(0, 1fr);
-    gap: 0.45rem 1.35rem;
-    padding: 1rem 0;
-    border-bottom: 1px solid var(--global-divider-color);
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 1.1rem 1.6rem;
+    overflow-wrap: anywhere;
   }
-
-  .cv-entry:first-child {
-    padding-top: 0.25rem;
-  }
-
   .cv-entry:last-child {
     padding-bottom: 0;
-    border-bottom: 0;
   }
-
-  .cv-entry-rail {
+  .with-logo {
+    --size: clamp(3rem, 4.7vw, 4.5rem);
+    grid-template-columns: var(--size) minmax(0, 1fr);
+    column-gap: clamp(1rem, 2vw, 2rem);
+  }
+  .cv-logo {
+    width: var(--size);
+    height: var(--size);
+    object-fit: contain;
+    border-radius: 9%;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+  .cv-logo.circle {
+    border-radius: 50%;
+  }
+  .cv-logo.crest {
+    border-radius: 0;
+  }
+  .cv-logo.padded {
+    scale: 1.38;
+  }
+  :global(html[data-theme='dark']) .cv-logo.crest {
+    padding: 0.2rem;
+    border-radius: 50%;
+    background: var(--photo-paper);
+  }
+  header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    column-gap: 1.1rem;
+  }
+  h3 {
+    margin: 0;
+    font: 540 clamp(1.35rem, 1.84vw, 1.75rem)/1.14 var(--font-serif);
+    letter-spacing: -0.018em;
+    text-wrap: pretty;
+  }
+  .cv-entry-meta {
     display: flex;
     flex-direction: column;
-    gap: 0.2rem;
+    grid-area: 1 / 2 / 3 / 3;
+    text-align: right;
     padding-top: 0.15rem;
-  }
-
-  .cv-entry-dates {
     font-family: var(--font-mono);
-    font-size: 0.78rem;
-    font-weight: 600;
+    font-size: clamp(0.82rem, 1vw, 0.97rem);
     line-height: 1.45;
     color: var(--global-text-color-light);
     font-variant-numeric: tabular-nums;
   }
-
-  .cv-entry-location {
-    font-size: 0.78rem;
-    color: var(--global-text-color-light);
-  }
-
-  .cv-entry-content {
-    min-width: 0;
-  }
-
-  .cv-entry-title {
-    margin: 0;
-    font-family: var(--font-sans);
-    font-size: 1rem;
-    font-weight: 600;
-    line-height: 1.35;
-    color: var(--global-text-color);
-  }
-
-  .cv-entry-title a {
-    color: var(--global-text-color);
-    text-decoration: underline;
-    text-decoration-color: color-mix(in srgb, var(--global-theme-color) 40%, transparent);
-    text-underline-offset: 0.18em;
-  }
-
-  .cv-entry-title a:hover {
-    color: var(--global-theme-color);
-    text-decoration-color: var(--global-theme-color);
-  }
-
   .cv-entry-subtitle {
-    margin: 0.2rem 0 0;
-    font-size: 0.92rem;
+    grid-column: 1;
+    margin: 0.25rem 0 0;
+    font-size: clamp(1rem, 1.15vw, 1.125rem);
+    line-height: 1.4;
     color: var(--global-text-color-light);
   }
-
-  .cv-entry-tech {
-    margin: 0.6rem 0 0;
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-    line-height: 1.6;
-    color: var(--global-text-color-light);
-  }
-
+  .cv-entry-tech,
   .cv-entry-highlights {
-    margin: 0.6rem 0 0;
-    padding-left: 1.15rem;
+    grid-column: -2 / -1;
+    margin: 0.55rem 0 0;
+  }
+  .cv-entry-tech {
+    font: 0.85rem/1.65 var(--font-mono);
+    color: var(--global-text-color-light);
+  }
+  .cv-entry-highlights {
+    padding-left: 1.25rem;
     list-style: disc;
-    font-size: 0.91rem;
-    line-height: 1.62;
-    color: var(--global-text-color);
+    line-height: 1.5;
   }
-
   .cv-entry-highlights li + li {
-    margin-top: 0.35rem;
+    margin-top: 0.4rem;
   }
-
-  .cv-entry-highlights :global(a) {
-    color: var(--global-theme-color);
+  .cv-entry :global(a) {
     text-decoration: underline;
-    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
     text-underline-offset: 0.18em;
   }
-
-  .cv-entry-highlights :global(a:hover) {
-    color: var(--global-hover-color);
+  .cv-entry :global(a:hover) {
     text-decoration-color: currentColor;
   }
 
-  @media (max-width: 640px) {
-    .cv-entry {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0.35rem;
+  /* Each stop aligns with its section icon. Leave the bottom of the list open. */
+  :global(.cv-illustrated) .cv-entry {
+    --axis: 1.25rem;
+    --stop: 2.1rem;
+    padding-left: 3.4rem;
+  }
+  :global(.cv-illustrated) .cv-entry::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 var(--axis);
+    border-left: 1px dashed var(--global-text-color-light);
+  }
+  :global(.cv-illustrated) .cv-entry:last-child::before {
+    height: var(--stop);
+  }
+  :global(.cv-illustrated) .cv-entry::after {
+    content: '';
+    position: absolute;
+    top: var(--stop);
+    left: var(--axis);
+    translate: -45% -50%;
+    width: 0.72rem;
+    height: 0.72rem;
+    background: var(--global-bg-color);
+    border: 2px solid var(--global-theme-color);
+    border-radius: 55% 46% 51% 48%;
+  }
+  :global(.cv-illustrated) .cv-entry:is(:hover, :focus-within)::after {
+    background: var(--glint);
+  }
+  :global([aria-labelledby='awards-heading']) .cv-entry {
+    padding-block: 0.75rem;
+    --stop: 1.48rem;
+  }
+  :global([aria-labelledby='awards-heading']) h3 {
+    font-size: clamp(1.25rem, 1.5vw, 1.45rem);
+  }
+  :global([aria-labelledby='awards-heading']) .cv-entry-subtitle {
+    font-size: 1rem;
+  }
+  :global([aria-labelledby='awards-heading']) .cv-entry-highlights {
+    margin-top: 0.25rem;
+    padding: 0;
+    list-style: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.notebook-motion) .cv-entry::after {
+      transition:
+        background-color 200ms,
+        scale 200ms;
     }
-
-    .cv-entry-rail {
+    :global(.notebook-motion) .cv-entry:is(:hover, :focus-within)::after {
+      scale: 1.22;
+    }
+  }
+  @container cv (width < 44rem) {
+    header {
+      display: block;
+    }
+    .cv-entry-meta {
       flex-direction: row;
+      gap: 0.5rem;
       flex-wrap: wrap;
-      align-items: baseline;
-      gap: 0.25rem 0.75rem;
-      padding-top: 0;
+      text-align: left;
+      padding-top: 0.4rem;
+    }
+  }
+  @container cv (width < 35rem) {
+    :global(.cv-illustrated) .cv-entry {
+      padding-left: 0;
+    }
+    .cv-logo {
+      grid-row: 1;
+    }
+    .cv-entry::before,
+    .cv-entry::after {
+      display: none;
+    }
+    .cv-entry-tech,
+    .cv-entry-highlights {
+      grid-column: 1 / -1;
+    }
+    .cv-entry {
+      padding-block: 1rem;
+    }
+    .cv-entry + .cv-entry {
+      border-top: 1px solid var(--global-divider-color);
+    }
+  }
+  @media print {
+    :global(.cv-illustrated) .cv-entry {
+      padding: 0.65rem 0;
+    }
+    .cv-entry::before,
+    .cv-entry::after,
+    .cv-logo {
+      display: none;
+    }
+    .with-logo {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    header {
+      break-after: avoid;
+    }
+    .cv-entry-highlights li {
+      break-inside: avoid;
+    }
+    h3 {
+      font-size: 1.25rem;
+    }
+    .cv-entry-highlights {
+      font-size: 0.9rem;
     }
   }
 </style>

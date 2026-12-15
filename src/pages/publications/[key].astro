@@ -136,7 +136,7 @@ const breadcrumbLd = {
     {
       '@type': 'ListItem',
       position: 1,
-      name: 'Publications',
+      name: site.sectionTitles.publications,
       item: new URL(`${site.base}/publications/`, site.url).toString(),
     },
     { '@type': 'ListItem', position: 2, name: title, item: canonicalURL },
@@ -173,7 +173,10 @@ const breadcrumbLd = {
 
   <div class="post">
     <nav aria-label="Breadcrumb" class="breadcrumb-nav">
-      <a href={`${site.base}/publications/`} class="breadcrumb-link">← Publications</a>
+      <a href={`${site.base}/publications/`} class="breadcrumb-link">
+        <span aria-hidden="true">←</span>
+        {site.sectionTitles.publications}
+      </a>
     </nav>
 
     <header class="post-header">

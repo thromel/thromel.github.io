@@ -1,6 +1,9 @@
 ---
 import CVEntry from '@components/cv/CVEntry.astro';
+import CVIcon from '@components/cv/CVIcon.astro';
+import CVProfile from '@components/cv/CVProfile.astro';
 import CVSection from '@components/cv/CVSection.astro';
+import InkUnderline from '@components/notebook/InkUnderline.astro';
 import NotebookHeader from '@components/notebook/NotebookHeader.astro';
 import { site } from '@config/site';
 import Page from '@layouts/Page.astro';
@@ -14,369 +17,208 @@ import IconFilePdf from '~icons/fa-solid/file-pdf';
 import cvRaw from '../data/cv.yml?raw';
 import resumeData from '../data/resume.json';
 
-const format = site.cv.format;
+const { cv, artwork } = site;
+const { labels } = cv;
+const illustrated = artwork.enabled && artwork.interiors && cv.illustrated;
+const rc = cv.format === 'rendercv' ? (yaml.load(cvRaw) as RenderCV).cv : null;
+const jr = cv.format === 'jsonresume' ? (resumeData as JSONResume) : null;
 
-const renderCV = format === 'rendercv' ? (yaml.load(cvRaw) as RenderCV) : null;
-const jsonResume = format === 'jsonresume' ? (resumeData as JSONResume) : null;
+const profile =
+  rc ??
+  (jr?.basics && {
+    ...jr.basics,
+    website: jr.basics.url,
+    location: [
+      jr.basics.location?.city,
+      jr.basics.location?.region,
+      jr.basics.location?.countryCode,
+    ]
+      .filter(Boolean)
+      .join(', '),
+  });
 
-const rc = renderCV?.cv ?? null;
-const education = (rc?.sections?.education ?? []) as RenderCVEntry[];
-const experience = (rc?.sections?.experience ?? []) as RenderCVEntry[];
-const rcPublications = (rc?.sections?.publications ?? []) as RenderCVEntry[];
-const awards = (rc?.sections?.awards ?? []) as RenderCVEntry[];
-const skills = (rc?.sections?.skills ?? []) as RenderCVEntry[];
-const interests = (rc?.sections?.interests ?? []) as RenderCVEntry[];
+// Give both data formats the same entry layout while keeping their section order.
+const education =
+  rc?.sections?.education ??
+  jr?.education?.map((e) => ({
+    ...e,
+    degree: e.studyType,
+    start_date: e.startDate,
+    end_date: e.endDate,
+    highlights: e.courses,
+  }));
+const experience =
+  rc?.sections?.experience ??
+  jr?.work?.map((e) => ({
+    ...e,
+    company: e.name,
+    start_date: e.startDate,
+    end_date: e.endDate,
+  }));
+const publications =
+  rc?.sections?.publications ??
+  jr?.publications?.map((e) => ({
+    title: e.name,
+    journal: e.publisher,
+    date: e.releaseDate,
+    url: e.url,
+    highlights: e.summary ? [e.summary] : [],
+  }));
+const awards =
+  rc?.sections?.awards ??
+  jr?.awards?.map((e) => ({
+    name: e.title,
+    issuer: e.awarder,
+    date: e.date,
+    highlights: e.summary ? [e.summary] : [],
+  }));
+const skills =
+  rc?.sections?.skills ??
+  jr?.skills?.map((e) => ({ label: e.name, details: e.keywords?.join(', ') }));
+const languages =
+  rc?.sections?.languages ?? jr?.languages?.map((e) => ({ label: e.language, details: e.fluency }));
+const interests =
+  rc?.sections?.interests ??
+  jr?.interests?.map((e) => ({ label: e.name, details: e.keywords?.join(', ') }));
 
-const jr = jsonResume ?? null;
-const jrLabel = jr?.basics?.label ?? '';
+const sections: Partial<
+  Record<
+    'education' | 'experience' | 'publications' | 'awards' | 'skills' | 'languages' | 'interests',
+    RenderCVEntry[]
+  >
+> = {
+  ...(jr ? { experience, education } : { education, experience }),
+  publications,
+  awards,
+  skills,
+  languages,
+  interests,
+};
+type SectionId = keyof typeof sections;
+const visible = (Object.keys(sections) as SectionId[]).filter((id) => sections[id]?.length);
+const toc: ('contact' | SectionId)[] = profile ? ['contact', ...visible] : visible;
+const headings = { ...labels, awards: cv.awardsHeading, publications: labels.publicationsHeading };
 
-// Build sidebar TOC items based on which sections have data
-type TocItem = { label: string; href: string };
-
-const tocItems: TocItem[] = [];
-if (format === 'rendercv' && rc) {
-  if (rc.name || rc.email || rc.phone || rc.website || rc.location) {
-    tocItems.push({ label: 'Contact Information', href: '#contact' });
+function entryProps(section: SectionId, entry: RenderCVEntry) {
+  const { highlights, url, location } = entry;
+  if (section === 'publications') {
+    return {
+      title: entry.title ?? '',
+      subtitle: [entry.authors?.join(', '), entry.journal].filter(Boolean).join(' — '),
+      dates: formatCVDate(entry.date),
+      url: entry.doi ? `https://doi.org/${entry.doi}` : url,
+      highlights,
+    };
   }
-  if (rc.summary) tocItems.push({ label: 'Professional Summary', href: '#summary' });
-  if (education.length > 0) tocItems.push({ label: 'Education', href: '#education' });
-  if (experience.length > 0) tocItems.push({ label: 'Experience', href: '#experience' });
-  if (rcPublications.length > 0) tocItems.push({ label: 'Publications', href: '#publications' });
-  if (awards.length > 0) tocItems.push({ label: 'Awards', href: '#awards' });
-  if (skills.length > 0) tocItems.push({ label: 'Skills', href: '#skills' });
-  if (interests.length > 0) tocItems.push({ label: 'Interests', href: '#interests' });
-} else if (format === 'jsonresume' && jr) {
-  if (jr.basics) tocItems.push({ label: 'Contact Information', href: '#contact' });
-  if (jr.work?.length) tocItems.push({ label: 'Experience', href: '#experience' });
-  if (jr.education?.length) tocItems.push({ label: 'Education', href: '#education' });
-  if (jr.publications?.length) tocItems.push({ label: 'Publications', href: '#publications' });
-  if (jr.awards?.length) tocItems.push({ label: 'Awards', href: '#awards' });
-  if (jr.skills?.length) tocItems.push({ label: 'Skills', href: '#skills' });
-  if (jr.languages?.length) tocItems.push({ label: 'Languages', href: '#languages' });
-  if (jr.interests?.length) tocItems.push({ label: 'Interests', href: '#interests' });
+  if (section === 'awards') {
+    return {
+      title: entry.name ?? '',
+      subtitle: entry.issuer,
+      dates: formatCVDate(entry.date),
+      highlights,
+    };
+  }
+  const school = section === 'education';
+  const subtitle = school ? entry.institution : entry.company;
+  return {
+    title: school
+      ? [entry.degree, entry.area].filter(Boolean).join(labels.degreeSeparator)
+      : (entry.position ?? ''),
+    subtitle,
+    organization: illustrated ? subtitle : undefined,
+    dates: formatDateRange(entry.start_date, entry.end_date),
+    location,
+    highlights,
+    url,
+  };
 }
 ---
 
-<Page title={site.sectionTitles.cv} description={`Curriculum vitae of ${site.author.name}`}>
+<Page title={site.sectionTitles.cv} description={labels.description}>
   <div class="post">
     <NotebookHeader section="cv">
-      {site.cv.pdfPath && (
-        <a
-          href={withBase(site.cv.pdfPath)}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="cv-download-btn"
-        >
-          <IconFilePdf width={14} height={14} aria-hidden="true" />
-          <span>{site.cv.downloadLabel}</span>
-        </a>
-      )}
+      {
+        cv.pdfPath && (
+          <a
+            href={withBase(cv.pdfPath)}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="cv-download-btn"
+          >
+            <IconFilePdf width={14} height={14} aria-hidden="true" />
+            <span>{cv.downloadLabel}</span>
+          </a>
+        )
+      }
     </NotebookHeader>
-
-    <article>
-      <div class="cv-page-wrapper">
-        <!-- Sidebar TOC -->
-        {tocItems.length > 0 && (
-          <nav class="cv-sidebar-toc" aria-label="CV sections">
+    <article class:list={['cv-page-wrapper', { 'cv-illustrated': illustrated }]}>
+      {
+        toc.length > 0 && (
+          <nav class="cv-sidebar-toc" aria-label={labels.navigation}>
             <ul>
-              {tocItems.map((item) => (
+              {toc.map((id, index) => (
                 <li>
-                  <a href={item.href} class="cv-toc-link">{item.label}</a>
+                  <a
+                    href={`#${id}`}
+                    class="cv-toc-link"
+                    aria-current={index === 0 ? 'location' : undefined}
+                  >
+                    {illustrated && <CVIcon name={id} />}
+                    <span class="toc-label">
+                      {labels[id]}
+                      {illustrated && (
+                        <span class="mark">
+                          <InkUnderline />
+                        </span>
+                      )}
+                    </span>
+                    {illustrated && cv.drawings[id] && (
+                      <img
+                        class="ink-sketch"
+                        data-sketch={id}
+                        src={withBase(cv.drawings[id])}
+                        width="450"
+                        height="360"
+                        alt=""
+                      />
+                    )}
+                  </a>
                 </li>
               ))}
             </ul>
           </nav>
-        )}
-
-        <!-- CV content -->
-        <div class="cv">
-
-          <!-- ── RENDERCV ──────────────────────────────────────────────── -->
-          {format === 'rendercv' && renderCV && (
-            <>
-              {rc && (rc.name || rc.email || rc.phone || rc.website || rc.location) && (
-                <CVSection title="Contact Information" id="contact">
-                  <dl class="cv-contact-grid">
-                    {rc.name && (
-                      <>
-                        <dt>Name</dt>
-                        <dd>{rc.name}</dd>
-                      </>
-                    )}
-                    {rc.email && (
-                      <>
-                        <dt>Email</dt>
-                        <dd><a href={`mailto:${rc.email}`}>{rc.email}</a></dd>
-                      </>
-                    )}
-                    {rc.phone && (
-                      <>
-                        <dt>Phone</dt>
-                        <dd>{rc.phone}</dd>
-                      </>
-                    )}
-                    {rc.location && (
-                      <>
-                        <dt>Location</dt>
-                        <dd>{rc.location}</dd>
-                      </>
-                    )}
-                    {rc.website && (
-                      <>
-                        <dt>Website</dt>
-                        <dd>
-                          <a href={rc.website} target="_blank" rel="noopener noreferrer">{rc.website}</a>
-                        </dd>
-                      </>
-                    )}
-                  </dl>
-                </CVSection>
+        )
+      }
+      <div class="cv">
+        {profile && <CVProfile {...profile} illustrated={illustrated} />}
+        {
+          visible.map((id) => (
+            <CVSection
+              title={headings[id]}
+              id={id}
+              illustrated={illustrated}
+              drawing={cv.drawings[id]}
+            >
+              {id === 'skills' || id === 'interests' || id === 'languages' ? (
+                <dl class="cv-skill-grid">
+                  {sections[id]?.map((entry) => (
+                    <>
+                      <dt>{entry.label}</dt>
+                      <dd>{entry.details}</dd>
+                    </>
+                  ))}
+                </dl>
+              ) : (
+                <ul class="cv-entry-list">
+                  {sections[id]?.map((entry) => (
+                    <CVEntry {...entryProps(id, entry)} />
+                  ))}
+                </ul>
               )}
-
-              {rc?.summary && (
-                <CVSection title="Professional Summary" id="summary">
-                  <p class="cv-summary-text">{rc.summary}</p>
-                </CVSection>
-              )}
-
-              {education.length > 0 && (
-                <CVSection title="Education" id="education">
-                  <ul class="cv-entry-list">
-                    {education.map((e) => (
-                      <CVEntry
-                        title={[e.degree, e.area].filter(Boolean).join(' in ')}
-                        subtitle={e.institution}
-                        location={e.location}
-                        dates={formatDateRange(e.start_date, e.end_date)}
-                        highlights={e.highlights}
-                      />
-                    ))}
-                  </ul>
-                </CVSection>
-              )}
-
-              {experience.length > 0 && (
-                <CVSection title="Experience" id="experience">
-                  <ul class="cv-entry-list">
-                    {experience.map((e) => (
-                      <CVEntry
-                        title={e.position ?? ''}
-                        subtitle={e.company}
-                        location={e.location}
-                        dates={formatDateRange(e.start_date, e.end_date)}
-                        highlights={e.highlights}
-                      />
-                    ))}
-                  </ul>
-                </CVSection>
-              )}
-
-              {rcPublications.length > 0 && (
-                <CVSection title="Selected Publications" id="publications">
-                  <ul class="cv-entry-list">
-                    {rcPublications.map((e) => (
-                      <CVEntry
-                        title={e.title ?? ''}
-                        subtitle={[e.authors?.join(', '), e.journal].filter(Boolean).join(' — ')}
-                        dates={formatCVDate(e.date)}
-                        url={e.doi ? `https://doi.org/${e.doi}` : e.url}
-                      />
-                    ))}
-                  </ul>
-                </CVSection>
-              )}
-
-              {awards.length > 0 && (
-                <CVSection title={site.cv.awardsHeading} id="awards">
-                  <ul class="cv-entry-list">
-                    {awards.map((e) => (
-                      <CVEntry
-                        title={e.name ?? ''}
-                        subtitle={e.issuer}
-                        dates={formatCVDate(e.date)}
-                        highlights={e.highlights}
-                      />
-                    ))}
-                  </ul>
-                </CVSection>
-              )}
-
-              {skills.length > 0 && (
-                <CVSection title="Skills" id="skills">
-                  <dl class="cv-skill-grid">
-                    {skills.map((e) => (
-                      <>
-                        <dt>{e.label}</dt>
-                        <dd>{e.details}</dd>
-                      </>
-                    ))}
-                  </dl>
-                </CVSection>
-              )}
-
-              {interests.length > 0 && (
-                <CVSection title="Interests" id="interests">
-                  <dl class="cv-skill-grid">
-                    {interests.map((e) => (
-                      <>
-                        <dt>{e.label}</dt>
-                        <dd>{e.details}</dd>
-                      </>
-                    ))}
-                  </dl>
-                </CVSection>
-              )}
-            </>
-          )}
-
-          <!-- ── JSONRESUME ─────────────────────────────────────────────── -->
-          {format === 'jsonresume' && jsonResume && (
-            <>
-              {jr?.basics && (
-                <CVSection title="Contact Information" id="contact">
-                  <dl class="cv-contact-grid">
-                    {jr.basics.name && (
-                      <>
-                        <dt>Name</dt>
-                        <dd>{jr.basics.name}</dd>
-                      </>
-                    )}
-                    {jrLabel && (
-                      <>
-                        <dt>Title</dt>
-                        <dd>{jrLabel}</dd>
-                      </>
-                    )}
-                    {jr.basics.email && (
-                      <>
-                        <dt>Email</dt>
-                        <dd><a href={`mailto:${jr.basics.email}`}>{jr.basics.email}</a></dd>
-                      </>
-                    )}
-                    {jr.basics.phone && (
-                      <>
-                        <dt>Phone</dt>
-                        <dd>{jr.basics.phone}</dd>
-                      </>
-                    )}
-                    {jr.basics.url && (
-                      <>
-                        <dt>Website</dt>
-                        <dd>
-                          <a href={jr.basics.url} target="_blank" rel="noopener noreferrer">{jr.basics.url}</a>
-                        </dd>
-                      </>
-                    )}
-                  </dl>
-                </CVSection>
-              )}
-
-              {jr?.work && jr.work.length > 0 && (
-                <CVSection title="Experience" id="experience">
-                  <ul class="cv-entry-list">
-                    {jr.work.map((e) => (
-                      <CVEntry
-                        title={e.position ?? ''}
-                        subtitle={e.name}
-                        url={e.url}
-                        dates={formatDateRange(e.startDate, e.endDate)}
-                        highlights={e.highlights}
-                      />
-                    ))}
-                  </ul>
-                </CVSection>
-              )}
-
-              {jr?.education && jr.education.length > 0 && (
-                <CVSection title="Education" id="education">
-                  <ul class="cv-entry-list">
-                    {jr.education.map((e) => (
-                      <CVEntry
-                        title={[e.studyType, e.area].filter(Boolean).join(' in ')}
-                        subtitle={e.institution}
-                        url={e.url}
-                        dates={formatDateRange(e.startDate, e.endDate)}
-                        highlights={e.courses}
-                      />
-                    ))}
-                  </ul>
-                </CVSection>
-              )}
-
-              {jr?.publications && jr.publications.length > 0 && (
-                <CVSection title="Selected Publications" id="publications">
-                  <ul class="cv-entry-list">
-                    {jr.publications.map((e) => (
-                      <CVEntry
-                        title={e.name ?? ''}
-                        subtitle={e.publisher}
-                        url={e.url}
-                        dates={formatCVDate(e.releaseDate)}
-                        highlights={e.summary ? [e.summary] : []}
-                      />
-                    ))}
-                  </ul>
-                </CVSection>
-              )}
-
-              {jr?.awards && jr.awards.length > 0 && (
-                <CVSection title={site.cv.awardsHeading} id="awards">
-                  <ul class="cv-entry-list">
-                    {jr.awards.map((e) => (
-                      <CVEntry
-                        title={e.title ?? ''}
-                        subtitle={e.awarder}
-                        dates={formatCVDate(e.date)}
-                        highlights={e.summary ? [e.summary] : []}
-                      />
-                    ))}
-                  </ul>
-                </CVSection>
-              )}
-
-              {jr?.skills && jr.skills.length > 0 && (
-                <CVSection title="Skills" id="skills">
-                  <dl class="cv-skill-grid">
-                    {jr.skills.map((e) => (
-                      <>
-                        <dt>{e.name}</dt>
-                        <dd>{e.keywords?.join(', ')}</dd>
-                      </>
-                    ))}
-                  </dl>
-                </CVSection>
-              )}
-
-              {jr?.languages && jr.languages.length > 0 && (
-                <CVSection title="Languages" id="languages">
-                  <dl class="cv-skill-grid">
-                    {jr.languages.map((e) => (
-                      <>
-                        <dt>{e.language}</dt>
-                        <dd>{e.fluency}</dd>
-                      </>
-                    ))}
-                  </dl>
-                </CVSection>
-              )}
-
-              {jr?.interests && jr.interests.length > 0 && (
-                <CVSection title="Interests" id="interests">
-                  <dl class="cv-skill-grid">
-                    {jr.interests.map((e) => (
-                      <>
-                        <dt>{e.name}</dt>
-                        <dd>{e.keywords?.join(', ')}</dd>
-                      </>
-                    ))}
-                  </dl>
-                </CVSection>
-              )}
-            </>
-          )}
-
-        </div><!-- /.cv -->
-      </div><!-- /.cv-page-wrapper -->
+            </CVSection>
+          ))
+        }
+      </div>
     </article>
   </div>
 </Page>
@@ -392,17 +234,18 @@ if (format === 'rendercv' && rc) {
 
     // Each anchor already includes the sticky navbar offset. Several short
     // sections can be visible together, so follow the last one past the top.
-    let active: HTMLAnchorElement | undefined;
+    let active = sections.find(({ link }) => link.hasAttribute('aria-current'))?.link;
     function update() {
       // A short final section may never reach the top of the viewport.
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       const atEnd = maxScroll > 1 && window.scrollY >= maxScroll - 1;
       const current = atEnd
-        ? sections.find(
+        ? (sections.find(
             ({ link, anchor }) =>
               link.hash === location.hash && anchor.getBoundingClientRect().top >= -1,
-          ) ?? sections.at(-1)
-        : sections.findLast(({ anchor }) => anchor.getBoundingClientRect().top <= 1) ?? sections[0];
+          ) ?? sections.at(-1))
+        : (sections.findLast(({ anchor }) => anchor.getBoundingClientRect().top <= 1) ??
+          sections[0]);
       if (!current || active === current.link) return;
       active?.removeAttribute('aria-current');
       active = current.link;
@@ -442,206 +285,160 @@ if (format === 'rendercv' && rc) {
     color: var(--global-hover-text-color);
   }
 
-  /* Two-column layout: sidebar + content */
   .cv-page-wrapper {
-    display: flex;
-    gap: 2rem;
-    align-items: flex-start;
+    display: grid;
+    grid-template-columns: minmax(9.75rem, 17%) minmax(0, 1fr);
+    gap: 3%;
+    align-items: start;
   }
 
-  /* Sticky left sidebar TOC */
+  @media screen and (min-width: 82rem) {
+    .cv-page-wrapper {
+      margin-inline: -1.5rem;
+      --margin-space: 3.2rem;
+    }
+  }
+
   .cv-sidebar-toc {
-    flex-shrink: 0;
-    width: 184px;
     position: sticky;
-    top: calc(var(--navbar-height) + 1.5rem);
-    max-height: calc(100vh - 6rem);
+    top: calc(var(--navbar-height) + 1rem);
+    padding-top: 0.8rem;
+    margin-left: calc(-1 * var(--margin-space, 0px));
+    padding-left: var(--margin-space, 0px);
+    background: var(--global-bg-color);
+    overflow-x: hidden;
+    max-height: calc(100dvh - var(--navbar-height) - 1.5rem);
+    padding-bottom: var(--space-1);
     overflow-y: auto;
+    scrollbar-width: thin;
   }
-
   .cv-sidebar-toc ul {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    border-left: 2px solid var(--global-divider-color);
-  }
-
-  .cv-toc-link {
-    display: block;
-    padding: 0.35rem 0 0.35rem 0.85rem;
-    margin-left: -2px;
-    border-left: 2px solid transparent;
-    font-size: 0.82rem;
-    color: var(--global-text-color-light);
-    text-decoration: none;
-    line-height: 1.35;
-  }
-
-  .cv-toc-link:hover,
-  .cv-toc-link[aria-current] {
-    color: var(--global-theme-color);
-    border-left-color: var(--global-theme-color);
-  }
-
-  .cv-toc-link[aria-current] {
-    font-weight: 600;
-  }
-
-  :global(.notebook) .cv-sidebar-toc ul {
-    border: 0;
-  }
-
-  :global(.notebook) .cv-toc-link {
     position: relative;
+    list-style: none;
     margin: 0;
-    padding: 0.45rem 0 0.45rem 1.6rem;
-    border: 0;
+    padding: 0;
   }
-
-  /* Two tapered strokes mark the section in the margin. */
-  :global(.notebook) .cv-toc-link::before,
-  :global(.notebook) .cv-toc-link::after {
+  .cv-sidebar-toc:has(img)::after {
+    display: block;
     content: '';
+    aspect-ratio: 5/4;
+    margin-left: calc(-1 * var(--margin-space, 0px));
+    margin-top: var(--space-8);
+  }
+  .cv-toc-link {
+    display: flex;
+    gap: 0.6em;
+    align-items: center;
+    padding: 0.56em 0;
+    font: 440 clamp(1.08rem, 1.52vw, 1.42rem)/1.2 var(--font-serif);
+    letter-spacing: -0.018em;
+    color: var(--global-text-color);
+  }
+  .cv-toc-link:hover,
+  .cv-toc-link:focus-visible {
+    color: var(--global-theme-color);
+  }
+  .cv-toc-link:focus-visible {
+    outline-offset: -2px;
+  }
+  .cv-toc-link[aria-current] {
+    font-style: italic;
+    font-weight: 550;
+  }
+  .toc-label {
+    position: relative;
+    --stroke-bottom: -0.12em;
+    --stroke-delay: 0ms;
+  }
+  .cv-toc-link:not([aria-current]) .mark {
+    display: none;
+  }
+  .cv-toc-link .ink-sketch {
     position: absolute;
-    left: 0.1rem;
-    top: calc(50% - 0.1rem);
-    width: 1rem;
-    height: 0.19rem;
-    background: var(--global-theme-color);
-    clip-path: polygon(0 60%, 18% 23%, 76% 0, 100% 42%, 79% 65%, 10% 100%);
-    transform: rotate(-10deg) scaleX(0);
-    transform-origin: left;
+    width: calc(100% + var(--margin-space, 0px));
+    max-width: none;
+    top: calc(100% + var(--space-8));
+    left: calc(-1 * var(--margin-space, 0px));
+    opacity: 0;
+    pointer-events: none;
   }
-
-  :global(.notebook) .cv-toc-link::after {
-    left: 0.35rem;
-    top: calc(50% + 0.12rem);
-    width: 0.72rem;
-    background: var(--glint);
+  .cv-toc-link[aria-current] .ink-sketch {
+    opacity: 1;
   }
-
-  :global(.notebook) .cv-toc-link[aria-current]::before,
-  :global(.notebook) .cv-toc-link[aria-current]::after {
-    transform: rotate(-10deg) scaleX(1);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    :global(.notebook-motion) .cv-download-btn {
-      transition: background-color 0.15s ease;
-    }
-
-    :global(.notebook-motion) .cv-toc-link::before,
-    :global(.notebook-motion) .cv-toc-link::after {
-      transition: transform 0.18s ease-out;
-    }
-
-    :global(.notebook-motion) .cv-toc-link[aria-current]::after {
-      transition-delay: 70ms;
-    }
-  }
-
-  /* Main CV content fills remaining space */
   .cv {
-    flex: 1;
+    container: cv / inline-size;
     min-width: 0;
+    grid-column: -2;
   }
-
   .cv-entry-list {
     list-style: none;
     margin: 0;
     padding: 0;
   }
-
-  .cv-summary-text {
-    margin: 0;
-    font-size: 0.95rem;
-    line-height: 1.65;
-    color: var(--global-text-color);
-  }
-
-  /* Awards are one-line facts: a compact list, no rule between entries. */
-  :global(section[aria-labelledby='awards-heading'] .cv-entry) {
-    padding-block: 0.6rem;
-    border-bottom: 0;
-  }
-
-  :global(section[aria-labelledby='awards-heading'] .cv-entry-highlights) {
-    margin-top: 0.25rem;
-  }
-
-  /* Contact & Skills definition grids */
-  .cv-contact-grid,
   .cv-skill-grid {
     display: grid;
-    grid-template-columns: 9.5rem minmax(0, 1fr);
-    gap: 0.5rem 1.35rem;
+    grid-template-columns: minmax(8.5rem, 27%) minmax(0, 1fr);
     margin: 0;
-    font-size: 0.91rem;
     line-height: 1.55;
+    overflow-wrap: anywhere;
   }
-
-  .cv-contact-grid dt,
-  .cv-skill-grid dt {
-    font-weight: 600;
-    color: var(--global-text-color-light);
-  }
-
-  .cv-contact-grid dd,
-  .cv-skill-grid dd {
-    margin: 0;
-    color: var(--global-text-color);
-    min-width: 0;
-  }
-
-  /* One unbroken rule per row: no column gap, the label carries the spacing. */
-  .cv-skill-grid {
-    grid-template-columns: calc(9.5rem + 1.35rem) minmax(0, 1fr);
-    column-gap: 0;
-    row-gap: 0;
-  }
-
   .cv-skill-grid dt,
   .cv-skill-grid dd {
-    padding-block: 0.55rem;
+    margin: 0;
+    padding-block: 0.9rem;
     border-bottom: 1px solid var(--global-divider-color);
   }
-
   .cv-skill-grid dt {
     padding-right: 1.35rem;
+    font: 500 1.3rem/1.25 var(--font-serif);
   }
-
   .cv-skill-grid dt:last-of-type,
   .cv-skill-grid dd:last-of-type {
-    border-bottom: 0;
-    padding-bottom: 0;
+    border: 0;
   }
-
-  /* Hide sidebar on small screens */
-  @media (max-width: 768px) {
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.notebook-motion) .cv-download-btn {
+      transition: background-color 0.15s ease;
+    }
+    :global(.notebook-motion) .cv-toc-link .ink-sketch {
+      transition:
+        opacity 160ms ease,
+        transform 260ms ease-in;
+      transform: translateY(-6px) rotate(-3deg);
+    }
+    :global(.notebook-motion) .cv-toc-link[aria-current] .ink-sketch {
+      transform: none;
+      transition:
+        opacity 440ms ease 120ms,
+        transform 480ms ease-out;
+    }
+  }
+  @media (max-width: 768px), print {
     .cv-page-wrapper {
-      flex-direction: column;
+      display: block;
     }
     .cv-sidebar-toc {
       display: none;
     }
   }
-
   @media (max-width: 540px) {
-    .cv-contact-grid,
     .cv-skill-grid {
       grid-template-columns: minmax(0, 1fr);
-      gap: 0.15rem;
     }
-
     .cv-skill-grid dt {
       border-bottom: 0;
       padding-bottom: 0;
-      padding-top: 0.65rem;
     }
-
     .cv-skill-grid dd {
-      padding-top: 0;
-      padding-bottom: 0.65rem;
+      padding-top: 0.25rem;
+    }
+  }
+  @media print {
+    .cv {
+      container-type: normal;
+    }
+    .cv-skill-grid {
+      font-size: 0.9rem;
     }
   }
 </style>

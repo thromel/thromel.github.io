@@ -62,7 +62,7 @@ const photography = {
 };
 
 const sectionTitles = {
-  publications: 'Publications',
+  publications: 'Research',
   projects: 'Projects',
   blog: 'Blog',
   cv: 'CV',
@@ -296,7 +296,6 @@ export const site = {
       { label: 'About', href: '/' },
       { label: sectionTitles.publications, href: '/publications/' },
       { label: sectionTitles.projects, href: '/projects/' },
-      { label: sectionTitles.blog, href: '/blog/' },
       { label: sectionTitles.cv, href: '/cv/' },
       { label: sectionTitles.news, href: '/news/' },
       { label: sectionTitles.resources, href: '/resources/' },
@@ -343,6 +342,51 @@ export const site = {
     /** Label for the CV PDF download button. */
     downloadLabel: 'Download PDF',
     awardsHeading: 'Honors & Awards',
+    /** Show the portrait, institution logos, section illustrations and ink timeline. */
+    illustrated: true,
+    /** Local marks keyed by the exact institution or employer in the CV data. */
+    logos: {
+      'University of Alberta': { src: '/assets/images/education/ualberta-logo.svg' },
+      'Bangladesh University of Engineering and Technology': {
+        src: '/assets/images/education/buet-logo.png',
+        shape: 'crest',
+      },
+      'Rajshahi College': {
+        src: '/assets/images/education/rajshahi-college-logo-cropped.png',
+        shape: 'crest',
+      },
+      'Rajshahi Collegiate School': {
+        src: '/assets/images/education/rajshahi-collegiate-school-logo.png',
+        shape: 'crest',
+      },
+      UIUC: { src: '/assets/images/companies/uiuc-block-i.png', shape: 'padded' },
+      IQVIA: { src: '/assets/images/companies/iqvia-logo.png', shape: 'circle' },
+      'Mindshare Bangladesh (Part-time)': { src: '/assets/images/companies/mindshare-logo.png' },
+    } as Record<string, { src: string; shape?: 'circle' | 'crest' | 'padded' }>,
+    /** Margin drawings follow the active section and move beside the headings on phones. */
+    drawings: {
+      contact: sketch('cv-letter'),
+      education: sketch('cv-graduation'),
+      experience: sketch('cv-computer'),
+      awards: sketch('cv-trophy'),
+      skills: sketch('cv-tools'),
+      publications: sketch('cv-manuscript'),
+    } as Record<string, string>,
+    labels: {
+      description: 'Curriculum vitae',
+      navigation: 'CV sections',
+      contact: 'Profile',
+      education: 'Education',
+      experience: 'Experience',
+      publications: sectionTitles.publications,
+      publicationsHeading: 'Selected Research',
+      awards: 'Awards',
+      skills: 'Skills',
+      interests: 'Interests',
+      languages: 'Languages',
+      degreeSeparator: ' in ',
+      technologiesPrefix: 'Technologies:',
+    },
   },
 
   // ─── Blog ──────────────────────────────────────────────────────────────────
@@ -457,11 +501,11 @@ export const site = {
   },
 
   selectedPapers: {
-    /** Show selected publications section on the about page. */
+    /** Show the selected research section on the about page. */
     enabled: true,
     /** Section heading on the about page. */
-    title: 'Selected publications',
-    viewAllLabel: 'View all publications',
+    title: 'Selected research',
+    viewAllLabel: 'View all research',
   },
 
   // ─── Features ─────────────────────────────────────────────────────────────
@@ -663,7 +707,7 @@ export const site = {
       ],
     },
     publications: {
-      /** Description shown below the "Publications" heading. */
+      /** Description shown below the research heading. */
       description: 'Papers, preprints, and manuscripts under review, newest first.',
       /** Text of the Google Scholar link appended to the description (needs `socials.scholar_userid`). */
       scholarLinkLabel: 'Google Scholar profile',

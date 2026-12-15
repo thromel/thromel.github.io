@@ -37,7 +37,10 @@ const scholarUserId = site.socials.scholar_userid ?? '';
 const badges = site.publications.badges;
 ---
 
-<Page title={site.sectionTitles.publications} description={`Publications by ${site.author.name}`}>
+<Page
+  title={site.sectionTitles.publications}
+  description={`${site.sectionTitles.publications} by ${site.author.name}`}
+>
   <!-- Highwire Press citation meta tags — required for Google Scholar indexing -->
   <Fragment slot="head">
     {

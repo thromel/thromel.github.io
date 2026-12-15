@@ -125,10 +125,12 @@ test('opening an illustrated post by keyboard carries its sketch into the articl
   await expect(page.locator('.post-header .margin-drawing')).toHaveAttribute('src', sketch!);
 });
 
-test('publications page loads', async ({ page }) => {
+test('research page loads at the existing publications URL', async ({ page }) => {
   await page.goto('/publications/');
-  await expect(page.locator('main')).toBeVisible();
-  await expect(page).toHaveTitle(/publications/i);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Research', exact: true }),
+  ).toBeVisible();
+  await expect(page).toHaveTitle(/^Research\b/);
 });
 
 test('related articles and long search results fit a narrow screen', async ({ page }) => {
@@ -201,7 +203,7 @@ test('rapid theme changes persist and the portrait works on return', async ({ pa
   await expect(html).toHaveAttribute('data-theme', 'light');
   expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('light');
 
-  await page.locator('#site-navbar a.nav-link[href="/blog/"]').click();
+  await page.getByRole('link', { name: 'View all posts' }).click();
   await expect(page).toHaveURL('/blog/');
   await page.locator('#site-navbar .nav-brand').click();
   await expect(page).toHaveURL('/');
@@ -262,10 +264,25 @@ test('light mode preference persists after navigation', async ({ page }) => {
 
 // ── Navigation & interactive controls ─────────────────────────────────────────
 
-test('navbar links are present on homepage', async ({ page }) => {
+test('desktop navigation links to Research and the blog remains on the homepage', async ({
+  page,
+}) => {
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Main' });
-  await expect(nav).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Research' })).toHaveAttribute(
+    'href',
+    '/publications/',
+  );
+  await expect(nav.locator('a[href="/blog/"]')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Selected research' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'View all research' })).toHaveAttribute(
+    'href',
+    '/publications/',
+  );
+  await expect(page.getByRole('link', { name: 'View all posts' })).toHaveAttribute(
+    'href',
+    '/blog/',
+  );
 });
 
 test('mobile navbar menu opens, closes on Escape, and returns focus', async ({ page }) => {
@@ -279,6 +296,11 @@ test('mobile navbar menu opens, closes on Escape, and returns focus', async ({ p
   await toggle.click();
   await expect(menu).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(menu.getByRole('link', { name: 'Research' })).toHaveAttribute(
+    'href',
+    '/publications/',
+  );
+  await expect(menu.locator('a[href="/blog/"]')).toHaveCount(0);
 
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
@@ -313,6 +335,7 @@ test('SHIFT publication detail page shows ACL ARR Oct 2026 in-review metadata an
   page,
 }) => {
   await page.goto('/publications/romel2026shift/');
+  await expect(page.locator('.breadcrumb-link[href="/publications/"]')).toContainText('Research');
   const mainText = await page.locator('main').textContent();
   expect(mainText).toContain(
     'Choice as an Attack: Auditing Aligned Backdoor Attacks in LLM Agents',
@@ -346,6 +369,40 @@ test('cv page renders clickable links without raw markdown syntax', async ({ pag
   await expect(main.locator('a[href*="amii.ca"]').first()).toBeVisible();
   const bodyText = await main.textContent();
   expect(bodyText).not.toContain('](');
+});
+
+test('CV logos load locally and the sidebar sketch follows navigation with reduced motion', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/cv/');
+
+  const link = page.locator('.cv-toc-link[href="#experience"]');
+  const sketch = page.locator('.cv-sidebar-toc img[data-sketch="experience"]');
+  await expect(sketch).not.toHaveCSS('opacity', '1');
+  await link.click();
+  await expect(page).toHaveURL(/\/cv\/#experience$/);
+  await expect(link).toHaveAttribute('aria-current', 'location');
+  await expect(sketch).toHaveCSS('opacity', '1');
+  await expect
+    .poll(() => sketch.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+
+  for (const section of ['education', 'experience']) {
+    const entries = page.locator(`section[aria-labelledby="${section}-heading"] .cv-entry`);
+    const count = await entries.count();
+    expect(count).toBeGreaterThan(0);
+    for (let i = 0; i < count; i++) {
+      const logo = entries.nth(i).locator('img.cv-logo');
+      await expect(logo).toHaveAttribute('src', /^\/(?!\/)/);
+      await logo.scrollIntoViewIfNeeded();
+      await expect(logo).toBeVisible();
+      await expect
+        .poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBeGreaterThan(0);
+    }
+  }
 });
 
 test('project detail page renders clean markdown without raw kramdown attributes', async ({
@@ -423,7 +480,8 @@ test('view transitions navigation and interactive controls work without console 
   await page.locator('.card[data-href="/projects/ctxhelm/"] .card-title-link').click();
   await page.waitForURL(/\/projects\/ctxhelm\/$/);
 
-  await page.locator('#site-navbar a.nav-link[href="/blog/"]').click();
+  await page.locator('#site-navbar .nav-brand').click();
+  await page.getByRole('link', { name: 'View all posts' }).click();
   await page.waitForURL(/\/blog\/$/);
   await page.locator('a.post-title').first().click();
   await page.waitForURL(/\/blog\/[^/]+\/$/);
