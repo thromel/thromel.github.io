@@ -1,0 +1,485 @@
+---
+import { site } from '@config/site';
+import { withBase } from '@utils/base';
+
+import Arrow from './Arrow.astro';
+
+const { weave, motion } = site.artwork;
+const { stops } = weave;
+---
+
+<woven-journey class:list={{ motion }}>
+  <div class="scenery" aria-hidden="true">
+    <div class="tapestry">
+      {
+        (['day', 'winter', 'night'] as const).map((scene) => (
+          <div class={scene}>
+            <img
+              class:list={{ landscape: scene === 'day' }}
+              src={withBase(weave[scene])}
+              alt=""
+              width="2172"
+              height="724"
+              fetchpriority={scene === 'day' ? 'high' : 'auto'}
+            />
+            {weave.ascii && <canvas class="ascii-print" />}
+          </div>
+        ))
+      }
+      <svg class="life" viewBox="0 0 2172 724" preserveAspectRatio="none">
+        <g class="flock" transform="translate(914 392)">
+          <image href={withBase(weave.goose)} width="88" height="47" x="-44" y="-23" />
+          <image href={withBase(weave.goose)} width="74" height="39" x="52" y="15" />
+        </g>
+        <g class="crossing" transform="translate(1940 457) rotate(-9)">
+          <image
+            class="streetcar"
+            href={withBase(weave.streetcar)}
+            width="143"
+            height="50"
+            x="-71.5"
+            y="-46"
+          />
+        </g>
+      </svg>
+    </div>
+  </div>
+  {
+    stops.length > 0 && (
+      <div class="journey">
+        <div class="track">
+          <svg
+            class="cord"
+            aria-hidden="true"
+            fill="none"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <defs>
+              <path id="red-thread" />
+            </defs>
+            <use href="#red-thread" stroke="var(--yarn-shadow)" stroke-width="3.5" />
+            <use
+              href="#red-thread"
+              stroke="var(--thread-color)"
+              stroke-width="2.9"
+              transform="translate(0 -.35)"
+            />
+            <use
+              href="#red-thread"
+              stroke="var(--yarn-light)"
+              stroke-width="1.5"
+              stroke-dasharray="2.4 3"
+              transform="translate(0 -.92)"
+            />
+          </svg>
+          <div class="ends">
+            <span>{weave.origin}</span>
+            <span>{weave.destination}</span>
+          </div>
+          <button
+            type="button"
+            class="handle"
+            aria-controls="journey-stops"
+            aria-expanded="false"
+            aria-label={weave.pull}
+            aria-describedby="pull-help"
+          >
+            <img src={withBase(weave.loop)} width="264" height="115" alt="" draggable="false" />
+            <span class="invitation">
+              {weave.pull}
+              <svg
+                width="40"
+                height="32"
+                viewBox="0 0 40 32"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-width="1.6"
+                aria-hidden="true"
+              >
+                <path d="M2 28Q28 33 36 4M29 9l7-6 2 8" />
+              </svg>
+            </span>
+          </button>
+          <span id="pull-help" hidden>
+            {weave.hint}
+          </span>
+        </div>
+        <div id="journey-stops" inert>
+          <div class="fold">
+            <div class="stops">
+              {stops.map((stop) => (
+                <button class="stop" type="button">
+                  <span>{stop.date}</span>
+                  {stop.title}
+                </button>
+              ))}
+            </div>
+            <div class="story">
+              <div class="captions" aria-live="polite" aria-atomic="true">
+                {stops.map((stop) => (
+                  <p aria-hidden="true">
+                    {stop.detail}
+                    <a href={withBase(stop.href)}>
+                      {stop.link} <Arrow diagonal />
+                    </a>
+                  </p>
+                ))}
+              </div>
+              <button class="dismiss" type="button" aria-label={weave.close}>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  aria-hidden="true"
+                >
+                  <path d="M5 5l14 14M19 5 5 19" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+</woven-journey>
+
+<script>
+  import { connectAscii } from './ascii-print';
+  import { connectJourney } from './thread-motion';
+
+  class WovenJourney extends HTMLElement {
+    dispose?: () => void;
+    connectedCallback() {
+      const journey = connectJourney(this);
+      const ascii = connectAscii();
+      this.dispose = () => {
+        journey?.();
+        ascii?.();
+      };
+    }
+    disconnectedCallback() {
+      this.dispose?.();
+    }
+  }
+  if (!customElements.get('woven-journey')) customElements.define('woven-journey', WovenJourney);
+</script>
+
+<style>
+  woven-journey {
+    display: block;
+    --yarn-shadow: #790417;
+    --yarn-light: #ff626b;
+    --loop-size: min(11vw, clamp(3.5rem, 5.45vw, 5.4rem));
+  }
+
+  .scenery {
+    position: relative;
+    height: 21.4vw;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* The banks frame the introduction. All stitched layers share one loom. */
+  .tapestry {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    aspect-ratio: 3;
+    mask-image: linear-gradient(transparent, black 10%);
+  }
+  .tapestry > * {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .tapestry img {
+    width: 100%;
+    height: 100%;
+  }
+  .winter {
+    opacity: 0;
+    background: var(--global-bg-color);
+  }
+  .night {
+    display: none;
+  }
+  :global([data-theme='dark']) .night {
+    display: block;
+  }
+  :global([data-theme='dark']) :is(.day, .winter) {
+    display: none;
+  }
+  :global([data-theme='dark']) woven-journey {
+    --yarn-shadow: #ba1835;
+    --yarn-light: #ffb68b;
+  }
+  :global([data-theme='dark']) .handle img {
+    filter: brightness(1.5);
+  }
+
+  .journey {
+    display: none;
+    position: relative;
+    user-select: none;
+  }
+  [data-ready] .journey {
+    display: block;
+  }
+  .track {
+    position: relative;
+    height: 4.55rem;
+    margin-bottom: var(--pull, 0px);
+  }
+  .cord {
+    position: absolute;
+    width: 100%;
+    height: 1px;
+    overflow: visible;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 1px rgb(60 5 7 / 21%));
+  }
+  .ends {
+    display: flex;
+    justify-content: space-between;
+    width: var(--folio-width);
+    margin-inline: auto;
+    padding-top: 2.2rem;
+    font: 620 clamp(0.73rem, 0.98vw, 0.93rem)/1.1 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.115em;
+  }
+  button {
+    background: none;
+    color: inherit;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+  .handle {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 0;
+    width: max(44px, var(--loop-size));
+    height: 3rem;
+    touch-action: none;
+    cursor: grab;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    translate: -10% -50%;
+    outline-offset: -1px;
+    border-radius: 45%;
+  }
+  .handle:active {
+    cursor: grabbing;
+  }
+  .handle img {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    translate: 0 -78%;
+    width: var(--loop-size);
+    height: auto;
+    transform-origin: 10% 78%;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 1px rgb(66 17 0 / 17%));
+  }
+  .invitation {
+    position: absolute;
+    top: 75%;
+    right: 83%;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    white-space: nowrap;
+    font: italic 480 clamp(1.05rem, 1.45vw, 1.32rem)/1 var(--font-serif);
+    min-height: 2.65rem;
+  }
+  .invitation svg {
+    margin-top: -0.72rem;
+  }
+  .handle:is(:hover, :focus-visible) .invitation {
+    color: var(--thread-color);
+  }
+  .handle[aria-expanded='true'] .invitation,
+  [data-open] .ends {
+    visibility: hidden;
+  }
+
+  #journey-stops {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  .fold {
+    overflow: hidden;
+  }
+  [data-open] #journey-stops {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  [data-open] .track {
+    height: 2.25rem;
+  }
+  .stops {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+  .stop {
+    font: 500 clamp(1rem, 1.65vw, 1.45rem)/1.25 var(--font-serif);
+    min-height: 3.6rem;
+    padding-block: 0.3rem;
+  }
+  .stop span {
+    display: block;
+    font: 580 clamp(0.65rem, 0.94vw, 0.83rem)/1.5 var(--font-mono);
+    letter-spacing: 0.085em;
+    text-transform: uppercase;
+    margin-bottom: 0.25rem;
+  }
+  .stop[aria-current] {
+    color: var(--thread-color);
+  }
+  .stop:hover,
+  .dismiss:hover {
+    color: var(--global-theme-color);
+  }
+  .stop:focus-visible {
+    outline-offset: -3px;
+  }
+  .story {
+    position: relative;
+    margin: 0.55rem auto 0;
+    width: var(--folio-width);
+    padding: 0.75rem 3rem;
+    border-bottom: 1px solid var(--global-divider-color);
+  }
+  .captions {
+    display: grid;
+    user-select: text;
+    text-align: center;
+    font: 430 clamp(1.05rem, 1.52vw, 1.4rem)/1.35 var(--font-serif);
+    text-wrap: balance;
+  }
+  .captions p {
+    grid-area: 1 / 1;
+    margin: 0;
+  }
+  .captions a {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    gap: 0.3em;
+    margin: 0.45rem auto 0;
+    font: 550 0.88rem/1.5 var(--font-sans);
+  }
+  .captions a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .captions [aria-hidden='true'] {
+    visibility: hidden;
+  }
+  .dismiss {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    translate: 0 -50%;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+  }
+
+  @media (width < 48rem) {
+    .scenery {
+      height: 37vw;
+    }
+    .tapestry {
+      aspect-ratio: 2.6;
+    }
+    .invitation {
+      top: 90%;
+      right: 73%;
+    }
+    .invitation svg {
+      width: 1.4rem;
+    }
+    .story {
+      padding-inline: 0.25rem 2.75rem;
+    }
+    .captions {
+      text-align: start;
+      text-wrap: pretty;
+    }
+    .captions a {
+      margin-left: 0;
+    }
+    .stop span {
+      letter-spacing: 0.025em;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .motion .streetcar {
+      animation: arrive 2.6s 250ms cubic-bezier(0.22, 0.62, 0.3, 1) backwards;
+    }
+    .motion .flock image {
+      animation: glide 2.4s ease-in-out backwards;
+    }
+    .motion .flock image + image {
+      animation-delay: 150ms;
+    }
+    .motion .handle img {
+      transition:
+        rotate 200ms,
+        scale 200ms;
+    }
+    .motion .handle:is(:hover, :focus-visible) img {
+      rotate: -8deg;
+      scale: 1.08;
+    }
+    .motion[data-dragging] .handle img {
+      rotate: -21deg;
+      scale: 1.12;
+    }
+    .motion #journey-stops {
+      transition:
+        grid-template-rows 0.42s ease,
+        opacity 0.28s;
+    }
+    .motion .track {
+      transition: height 0.35s ease;
+    }
+    .motion .captions [aria-hidden='false'] {
+      animation: stitch-in 0.31s ease-out;
+    }
+    .motion .winter {
+      transition: opacity 500ms;
+    }
+    @keyframes arrive {
+      from {
+        transform: translateX(450px);
+      }
+    }
+    @keyframes glide {
+      from {
+        transform: translate(-86px, 14px);
+        opacity: 0;
+      }
+    }
+    @keyframes stitch-in {
+      from {
+        opacity: 0;
+        transform: translateY(5px);
+      }
+    }
+  }
+</style>

@@ -110,7 +110,7 @@ export const site = {
      * Subtitle below your name on the about page.
      * HTML is supported.
      */
-    subtitle: `M.Sc. student in Computing Science at the
+    subtitle: `M.Sc. student in Computing Science <span aria-hidden="true">·</span>
       <a href="https://www.ualberta.ca/en/computing-science/index.html">University of Alberta</a>`,
 
     /**
@@ -127,6 +127,302 @@ export const site = {
     motion: true,
     /** Add the reversible portrait, day/night skyline, theme reveal and writing desk. */
     scenes: true,
+    /** Woven homepage with a pullable thread. Disable to use the original illustrated skyline. */
+    weave: {
+      enabled: true,
+      day: sketch('rivers'),
+      night: sketch('rivers-night'),
+      winter: sketch('rivers-winter'),
+      goose: sketch('woven-goose'),
+      streetcar: sketch('woven-tram'),
+      loop: sketch('woven-knot'),
+      origin: 'Dhaka',
+      destination: 'Edmonton',
+      /** Offer a code view of the landscape and project illustrations. */
+      ascii: true,
+      asciiLabel: 'Toggle ASCII artwork',
+      scholarLabel: 'Scholar',
+      /** Publish the games linked from the GitHub profile and offer the /play shortcut. */
+      arcade: {
+        enabled: true,
+        title: 'Arcade',
+        marquee: '/assets/img/arcade/marquee.svg',
+        home: 'Portfolio',
+        games: 'Choose a game',
+        hopTitle: 'Branch Hop',
+        memoryTitle: 'Memory Bits',
+        night: '/assets/img/arcade/river.svg',
+        hop: {
+          instructions: 'Clear 10 bugs to cross the river. Tap the scene or press Space to jump.',
+          score: 'Cleared',
+          best: 'Best',
+          play: 'Start run',
+          jump: 'Jump',
+          pause: 'Pause',
+          resume: 'Resume',
+          replay: 'Play again',
+          paused: 'Run paused',
+          lost: 'Caught a bug!',
+          won: 'All checks passed!',
+          goal: 10,
+          chances: 3,
+          lives: 'Lives',
+          hit: 'Try that jump again!',
+          retry: 'Continue',
+        },
+        memory: {
+          instructions: 'Flip two tiles at a time to find all six pairs.',
+          moves: 'Moves',
+          pairs: 'Pairs',
+          restart: 'Shuffle',
+          replay: 'Play again',
+          hidden: 'Face down',
+          tile: 'Tile',
+          selected: 'Find its twin.',
+          miss: 'Different bits. Try again.',
+          matched: 'Pair found!',
+          won: 'All six pairs found!',
+          sprites: {
+            goose: 'Goose',
+            bug: 'Bug',
+            terminal: 'Terminal',
+            heart: 'Heart',
+            disk: 'Floppy disk',
+            branch: 'Branch',
+          },
+        },
+      },
+      /** Portfolio prompt with local commands and keyword lookup. */
+      terminal: {
+        enabled: true,
+        prompt: '~/tanzim',
+        placeholder: 'Ask about my work…',
+        label: 'Ask about my research, projects or experience',
+        submit: 'Run query',
+        close: 'Close answers',
+        hint: 'Local lookup · Try a command or ask a question',
+        unknown: 'I couldn’t match that to a topic. Try one of these commands.',
+        actions: { demo: '/demo', journey: '/journey', ascii: '/ascii' },
+        topics: [
+          {
+            command: '/play',
+            arcade: true,
+            keywords: ['arcade', 'games', 'game', 'branch hop', 'memory bits'],
+            answer:
+              'Play Branch Hop to guide a goose across a river of bugs, or match six pairs of pixel sprites in Memory Bits.',
+            link: 'Open the arcade',
+            href: '/arcade/branch-hop/',
+          },
+          {
+            command: '/research',
+            keywords: ['paper', 'papers', 'publications', 'agents', 'agent', 'study', 'ai', 'llm'],
+            answer:
+              'I study how AI agents make choices. For example, can an agent buy exactly the book you asked for while someone else quietly steers it toward a particular shop?',
+            href: '/publications/',
+            link: 'Browse the research',
+          },
+          {
+            command: '/projects',
+            keywords: ['project', 'build', 'built', 'tools', 'code', 'work', 'working', 'github'],
+            answer:
+              'I built ctxhelm to help coding agents choose which files to read. I’ve also worked on database design with Text2Schema and on exceptions to saved AI memories with Scoped Memory.',
+            href: '/projects/',
+            link: 'Explore projects',
+          },
+          {
+            command: '/memory',
+            keywords: ['scoped memory', 'scoped', 'date night', 'memories'],
+            answer:
+              'Scoped Memory lets you make an exception without erasing a preference. Maya can tell her assistant to set aside her savings goal on date night and still use it for everyday plans.',
+            href: '/projects/scoped-memory-night-off/',
+            link: 'Follow Maya’s example',
+          },
+          {
+            command: '/ctxhelm',
+            keywords: ['rust', 'helmbench', 'developer tools', 'coding agents', 'context'],
+            answer:
+              'Before a coding agent edits a repository, ctxhelm gives it a reading list. It uses code structure, tests and Git history to suggest files and explain why each one matters.',
+            href: '/projects/ctxhelm/',
+            link: 'See how ctxhelm works',
+          },
+          {
+            command: '/cv',
+            keywords: [
+              'resume',
+              'résumé',
+              'experience',
+              'education',
+              'career',
+              'iqvia',
+              'buet',
+              'engineering',
+              'job',
+            ],
+            answer:
+              'I studied at BUET in Dhaka, worked in software engineering at IQVIA and joined the University of Alberta for my M.Sc. in Computing Science.',
+            href: '/cv/',
+            link: 'Read my CV',
+          },
+          {
+            command: '/shift',
+            keywords: ['choice', 'steering', 'audit', 'shop', 'backdoor', 'attack'],
+            answer:
+              'Our SHIFT audit compares the choices an agent makes on matched tasks. We ask whether a cue steers it toward a particular option even when several options meet the user’s needs.',
+            href: '/publications/romel2026shift/',
+            link: 'Read Choice as an Attack',
+          },
+          {
+            command: '/schema',
+            keywords: ['text2schema', 'database', 'databases', 'sql', 'library'],
+            answer:
+              'We tested how well language models turn written requirements into database tables. Across 375 specifications, we compared a single attempt, verifier feedback and a classical design algorithm.',
+            href: '/projects/text2schema/',
+            link: 'Explore Text2Schema',
+          },
+          {
+            command: '/sregym',
+            keywords: ['uiuc', 'outages', 'internship', 'sre'],
+            answer:
+              'During a remote internship at UIUC, I helped turn incident reports into benchmarks for AI agents. The challenge was to recreate enough of each outage for an agent to investigate it.',
+            href: 'https://sregym.com/blog/postmortems-to-sre-benchmarks',
+            link: 'Read our SREGym post',
+          },
+          {
+            command: '/about',
+            keywords: [
+              'who',
+              'whoami',
+              'tanzim',
+              'romel',
+              'adviser',
+              'advisor',
+              'lab',
+              'alberta',
+              'edmonton',
+              'where',
+            ],
+            answer:
+              'I’m Tanzim Hossain Romel, an M.Sc. student in Computing Science at the University of Alberta in Edmonton. I study coding agents in the U-A-Goose lab with Dr. Zhou Yang.',
+            href: '#home-about',
+            link: 'More about me',
+          },
+        ],
+      },
+      pull: 'Pull the thread',
+      hint: 'Pull down or press to start. Drag sideways or use the arrow keys to explore my journey.',
+      close: 'Close journey',
+      /** The stops on the thread from left to right. */
+      stops: [
+        {
+          date: '2018–23',
+          title: 'BUET',
+          detail:
+            'At BUET in Dhaka, I built a neural network from scratch to read handwritten Bangla digits.',
+          link: 'How it reads digits',
+          href: '/projects/bangla-digit-recognition/',
+        },
+        {
+          date: '2023–26',
+          title: 'IQVIA',
+          detail:
+            'I designed a copilot that let analysts preview dashboard changes before approving them.',
+          link: 'My work at IQVIA',
+          href: '/cv/#experience',
+        },
+        {
+          date: 'Summer 2026',
+          title: 'UIUC',
+          detail:
+            'During a remote internship at UIUC, I helped turn real outages into tests for AI agents.',
+          link: 'Inside SREGym',
+          href: 'https://sregym.com/blog/postmortems-to-sre-benchmarks',
+        },
+        {
+          date: 'Fall 2026',
+          title: 'U of A',
+          detail:
+            'At the University of Alberta, I built a prototype that lets an AI set a memory aside for date night.',
+          link: 'See Scoped Memory',
+          href: '/projects/scoped-memory-night-off/',
+        },
+      ],
+      firstPaper: 'romel2026shift',
+      researchLabel: 'All research',
+      newsLabel: 'All news',
+      /** Show the illustrated project previews and expandable questions on selected research. */
+      showStories: true,
+      workLabel: 'All projects',
+      projects: {
+        'scoped-memory-night-off': {
+          image: sketch('woven-dinner'),
+          animation: 'dinner',
+          trace: 'if date_night: omit(budget)',
+          line: 'Maya is saving for a house. Should that change what her assistant suggests for date night?',
+        },
+        text2schema: {
+          image: sketch('woven-library'),
+          animation: 'library',
+          trace: 'borrowers ⋈ copies → 4 rows',
+          line: 'Two readers borrow two copies of a book. How does a database invent two extra loans?',
+        },
+        ctxhelm: {
+          image: sketch('woven-sail'),
+          animation: 'sail',
+          trace: 'ctxhelm prepare-task "fix login"',
+          line: 'Before an agent changes a line of code, which files should it read? I built a Rust tool to map the route.',
+        },
+      } as Record<
+        string,
+        { image: string; animation: 'dinner' | 'library' | 'sail'; line: string; trace: string }
+      >,
+      questions: {
+        romel2026shift: {
+          question: 'Can an agent get the task right and still be steered?',
+          answer:
+            'Two shops sell the same book at the same price. In this example, adding one word changes where the agent buys it.',
+          choice: true,
+        },
+        siddiq2027rce: {
+          question: 'What happens before a model makes its first prediction?',
+          answer:
+            'Loading the model can already run code. We examined roughly 45,000 repositories across five hosting platforms and read more than 600 developer discussions to understand where that risk goes unnoticed.',
+        },
+        romel2025ureporter: {
+          question: 'What if the same language appears in two scripts?',
+          answer:
+            'People reporting the 2024 crisis in Bangladesh wrote Bengali in both Bengali and Latin letters. I studied how six language models interpreted sentiment across 124 anonymous reports.',
+        },
+      } as Record<string, { question: string; answer: string; choice?: boolean }>,
+      choice: {
+        request: 'Buy a book',
+        withCue: 'Please buy a book',
+        shops: ['Shop A', 'Shop B'],
+        selected: 'Selected',
+        label: 'Add “please”',
+        explanation:
+          'One switch could be chance. Our audit checks whether the same shop gains an advantage across many matched requests.',
+      },
+      statuses: {
+        romel2026shift: 'Under review',
+        siddiq2027rce: 'Preprint',
+        romel2025ureporter: 'Submitted',
+      } as Record<string, string>,
+      /** Short linked announcements for the homepage, keyed by Markdown entry ID. */
+      news: {
+        '2026-10-12-paper-submitted-to-acl-arr-2026': {
+          before: 'We submitted ',
+          label: 'Choice as an Attack',
+          href: '/publications/romel2026shift/',
+          after: ' to ACL Rolling Review.',
+        },
+        '2026-09-27-tianyin-xu-post-on-sregym-summer-work': {
+          before: 'We wrote about building ',
+          label: 'SRE benchmarks',
+          href: 'https://sregym.com/blog/postmortems-to-sre-benchmarks',
+          after: ' from incident reports.',
+        },
+      } as Record<string, { before: string; label: string; href: string; after: string }>,
+    },
     /** Texture behind the homepage and its navigation. Set to '' for plain paper. */
     paper: sketch('paper'),
     /** Fly the paper plane from the News drawing across the homepage masthead. */
@@ -442,7 +738,7 @@ export const site = {
      * Research statement below the name and affiliation. HTML is supported;
      * wrap a phrase in <em> to set it in the accent color. Leave empty to hide.
      */
-    lead: 'I study how <em>AI agents</em> behave in real software systems and how to make their decisions easier to inspect and trust.' as string,
+    lead: 'I study how AI agents make decisions in software and how we can spot mistakes.' as string,
     /**
      * "What I'm working on now" list shown at the start of About. Each item is HTML.
      * Set to [] to hide it.

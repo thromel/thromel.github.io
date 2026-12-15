@@ -1,0 +1,174 @@
+---
+import { site } from '@config/site';
+import { withBase } from '@utils/base';
+const { arcade } = site.artwork.weave;
+const { hop } = arcade;
+---
+
+<branch-hop
+  data-state="ready"
+  data-goal={hop.goal}
+  data-motion={site.artwork.motion ? '' : undefined}
+>
+  <div class="score">
+    <span>{hop.score} <b data-count>0</b> / {hop.goal}</span>
+    <span class="sr-only">{hop.lives} <b data-lives>{hop.chances}</b></span>
+    <span>{hop.best} <b data-best>0</b></span>
+  </div>
+  <button class="board" type="button" aria-label={hop.jump} aria-describedby="how-to">
+    <img src={withBase(arcade.night)} width="1440" height="432" alt="" draggable="false" />
+    <canvas width="320" height="158" aria-hidden="true"></canvas>
+    <span role="status">
+      <strong data-for="hit">{hop.hit}</strong>
+      <strong data-for="lost">{hop.lost}</strong>
+      <strong data-for="won">{hop.won}</strong>
+      <strong data-for="paused">{hop.paused}</strong>
+    </span>
+  </button>
+  <div class="controls">
+    <button class="primary" type="button">
+      <span data-for="ready">{hop.play}</span>
+      <span data-for="playing">{hop.jump}</span>
+      <span data-for="paused">{hop.resume}</span>
+      <span data-for="hit">{hop.retry}</span>
+      <span data-for="end">{hop.replay}</span>
+    </button>
+    <button class="pause" type="button" hidden>{hop.pause}</button>
+  </div>
+  <p id="how-to">{hop.instructions}</p>
+</branch-hop>
+<script>
+  import { connectRunner } from './runner';
+  class BranchHop extends HTMLElement {
+    disconnect?: () => void;
+    connectedCallback() {
+      this.disconnect = connectRunner(this);
+    }
+    disconnectedCallback() {
+      this.disconnect?.();
+    }
+  }
+  if (!customElements.get('branch-hop')) customElements.define('branch-hop', BranchHop);
+</script>
+<style>
+  branch-hop {
+    display: block;
+  }
+  .score {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.25rem 0.6rem 0.85rem;
+    font-size: clamp(0.86rem, 2vw, 1.08rem);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--arc-dim);
+  }
+  b {
+    color: var(--arc-gold);
+  }
+  .board {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 320/158;
+    overflow: hidden;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .board img,
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    pointer-events: none;
+  }
+  .board img {
+    object-fit: cover;
+    width: 165%;
+    max-width: none;
+    height: 92%;
+    translate: var(--pan, 0) 0;
+  }
+  [data-for] {
+    display: none;
+  }
+  strong {
+    position: absolute;
+    top: 21%;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-size: clamp(0.95rem, 3.25vw, 1.75rem);
+    padding: 0.4em 0.85em;
+    color: var(--arc-ink);
+    background: var(--arc-night);
+    border: 2px solid var(--arc-gold);
+    box-shadow: 0 4px var(--arc-panel);
+  }
+  [data-state='ready'] [data-for='ready'],
+  [data-state='playing'] [data-for='playing'],
+  [data-state='paused'] [data-for='paused'],
+  [data-state='won'] [data-for='won'],
+  [data-state='hit'] [data-for='hit'],
+  [data-state='lost'] [data-for='lost'],
+  :is([data-state='won'], [data-state='lost']) [data-for='end'] {
+    display: block;
+  }
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    margin: 1rem 0;
+  }
+  .controls button {
+    cursor: pointer;
+    min-height: 44px;
+    min-width: 7rem;
+    padding: 0.6rem 1rem;
+    color: var(--arc-night);
+    background: var(--arc-mint);
+    box-shadow: 0 4px var(--arc-line);
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .controls .pause[hidden] {
+    display: none;
+  }
+  .controls .pause {
+    color: var(--arc-ink);
+    background: var(--arc-panel);
+  }
+  .controls button:active {
+    translate: 0 3px;
+    box-shadow: none;
+  }
+  .controls button:hover {
+    color: var(--arc-night);
+    background: var(--arc-gold);
+  }
+  p {
+    text-align: center;
+    color: var(--arc-dim);
+    font-size: clamp(0.8rem, 1.85vw, 0.96rem);
+    margin: 0.7rem auto 0.3rem;
+    text-wrap: balance;
+  }
+  @media (max-width: 540px) {
+    .board {
+      aspect-ratio: 1.65;
+    }
+    .board img {
+      object-fit: cover;
+    }
+    .controls {
+      gap: 0.7rem;
+    }
+    .controls button {
+      min-width: 6rem;
+    }
+  }
+</style>

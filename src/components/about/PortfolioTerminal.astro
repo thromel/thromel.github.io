@@ -1,0 +1,406 @@
+---
+import { site } from '@config/site';
+import { withBase } from '@utils/base';
+
+import Arrow from './Arrow.astro';
+
+const { terminal } = site.artwork.weave;
+const topics = terminal.topics.filter(
+  (topic) => !('arcade' in topic) || site.artwork.weave.arcade.enabled,
+);
+---
+
+<portfolio-terminal hidden class:list={{ motion: site.artwork.motion }}>
+  <form aria-label={terminal.label} autocomplete="off">
+    <label>
+      <svg class="goose" aria-hidden="true" viewBox="0 0 30 24" fill="currentColor">
+        <path d="M16 2h8v2h2v6h-6v8h-2v2H6v-2H4v-2H2v-4H0v-2h6v2h8V4h2z"></path>
+        <path d="M16 8h4v2h-4zM6 14h6v2h4v2H8v-2H6zM22 4h2v2h-2z" fill="var(--global-bg-color)"
+        ></path>
+        <path d="M26 6h4v3h-4zM8 20h2v2h2v2H8zM14 20h2v2h2v2h-4z" fill="var(--thread-color)"></path>
+      </svg>
+      <span class="prompt" aria-hidden="true">{terminal.prompt}</span>
+      <svg
+        class="chevron"
+        viewBox="0 0 10 16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        aria-hidden="true"
+      >
+        <path d="m2 2 6 6-6 6"></path>
+      </svg>
+      <input
+        type="text"
+        aria-label={terminal.label}
+        placeholder={terminal.placeholder}
+        maxlength="240"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="go"
+        aria-controls="terminal-reply"
+      />
+    </label>
+    <button type="submit" aria-label={terminal.submit} title={terminal.submit}>
+      <svg
+        viewBox="0 0 22 18"
+        width="21"
+        height="17"
+        stroke="currentColor"
+        stroke-width="1.7"
+        fill="none"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M19 2v10H3m5-5-5 5 5 5"></path>
+      </svg>
+    </button>
+  </form>
+  <div class="panel" id="terminal-reply" hidden>
+    <button type="button" class="close" aria-label={terminal.close}>
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 16 16"
+        stroke="currentColor"
+        stroke-width="1.5"
+        aria-hidden="true"
+      >
+        <path d="m2 2 12 12M2 14 14 2"></path>
+      </svg>
+    </button>
+    <div role="status" aria-live="polite" aria-atomic="true">
+      <p class="hint">{terminal.hint}</p>
+      <p class="unknown" hidden>{terminal.unknown}</p>
+      {
+        topics.map(({ answer, href, link }) => (
+          <div class="reply" hidden>
+            <p>{answer}</p>
+            <a href={withBase(href)}>
+              {link} <Arrow diagonal />
+            </a>
+          </div>
+        ))
+      }
+    </div>
+    <div class="commands">
+      {
+        topics.map(({ command, keywords }) => (
+          <button type="button" data-terms={[command.slice(1), ...keywords].join('|')}>
+            {command}
+          </button>
+        ))
+      }
+      {
+        Object.entries(terminal.actions).map(([action, command]) => (
+          <button type="button" data-action={action} hidden>
+            {command}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+</portfolio-terminal>
+
+<script>
+  class PortfolioTerminal extends HTMLElement {
+    controller?: AbortController;
+
+    connectedCallback() {
+      this.controller = new AbortController();
+      const { signal } = this.controller;
+      const form = this.querySelector('form')!;
+      const input = this.querySelector('input')!;
+      const panel = this.querySelector<HTMLElement>('.panel')!;
+      const hint = panel.querySelector<HTMLElement>('.hint')!;
+      const unknown = panel.querySelector<HTMLElement>('.unknown')!;
+      const replies = panel.querySelectorAll<HTMLElement>('.reply');
+      const commands = Array.from(panel.querySelectorAll<HTMLButtonElement>('[data-terms]'));
+      const actions = new Map<string, () => void>();
+
+      const show = (index?: number) => {
+        panel.hidden = false;
+        hint.hidden = index !== undefined;
+        unknown.hidden = index !== -1;
+        replies.forEach((reply, i) => (reply.hidden = i !== index));
+      };
+      const close = () => {
+        panel.hidden = true;
+      };
+      const dismiss = () => {
+        input.value = '';
+        input.focus({ preventScroll: true });
+        close();
+      };
+      // Only an exact command can invoke a page control.
+      const demo = document.querySelector<HTMLDetailsElement>('.research-question:has(.choice)');
+      const thread = document.querySelector<HTMLButtonElement>('woven-journey .handle');
+      const ascii = document.querySelector<HTMLButtonElement>('[data-ascii-toggle]');
+      const controls: Record<string, (() => void) | null> = {
+        demo:
+          demo &&
+          (() => {
+            demo.open = true;
+            demo.querySelector('input')!.focus({ preventScroll: true });
+            demo.scrollIntoView({ block: 'center' });
+          }),
+        journey:
+          thread &&
+          (() => {
+            thread.focus();
+            if (thread.getAttribute('aria-expanded') !== 'true') thread.click();
+            thread.scrollIntoView({ block: 'center' });
+          }),
+        ascii: ascii && (() => ascii.click()),
+      };
+      for (const button of panel.querySelectorAll<HTMLButtonElement>('[data-action]')) {
+        const action = controls[button.dataset.action!];
+        if (!action) continue;
+        button.hidden = false;
+        const invoke = () => {
+          dismiss();
+          action();
+        };
+        button.onclick = invoke;
+        actions.set(button.textContent.trim().toLowerCase(), invoke);
+      }
+      const run = () => {
+        const action = actions.get(input.value.toLowerCase().trim());
+        if (action) return action();
+        const query = input.value
+          .toLowerCase()
+          .replace(/[^\p{L}\d]+/gu, ' ')
+          .trim();
+        if (!query || query === 'help') return show();
+        // Prefer a specific phrase like "scoped memory" over a general topic like "AI".
+        let match = -1;
+        let longest = 0;
+        commands.forEach((command, index) => {
+          for (const term of command.dataset.terms!.split('|')) {
+            if (term.length > longest && (' ' + query + ' ').includes(' ' + term + ' ')) {
+              match = index;
+              longest = term.length;
+            }
+          }
+        });
+        show(match);
+      };
+      form.onsubmit = (event) => {
+        event.preventDefault();
+        run();
+      };
+      for (const command of commands) {
+        command.onclick = () => {
+          input.value = command.textContent.trim();
+          input.focus({ preventScroll: true });
+          input.select();
+          run();
+        };
+      }
+      input.onfocus = input.onclick = () => {
+        if (panel.hidden) show();
+      };
+      input.oninput = () => show();
+      panel.querySelector<HTMLButtonElement>('.close')!.onclick = dismiss;
+      this.onkeydown = (event) => {
+        if (event.key === 'Escape' && !panel.hidden) dismiss();
+      };
+      // Some browsers blur the text field without focusing the button that was tapped.
+      this.addEventListener(
+        'focusout',
+        (event) => {
+          if (event.relatedTarget instanceof Node && !this.contains(event.relatedTarget)) close();
+        },
+        { signal },
+      );
+      document.addEventListener(
+        'pointerdown',
+        (event) => {
+          if (!this.contains(event.target as Node)) close();
+        },
+        { signal },
+      );
+      this.hidden = false;
+    }
+
+    disconnectedCallback() {
+      this.controller?.abort();
+    }
+  }
+  if (!customElements.get('portfolio-terminal'))
+    customElements.define('portfolio-terminal', PortfolioTerminal);
+</script>
+
+<style>
+  portfolio-terminal:not([hidden]) {
+    display: block;
+    position: relative;
+    z-index: 3;
+    --edge: color-mix(in srgb, var(--global-theme-color) 40%, var(--global-bg-color));
+    width: min(90%, 32rem, 51vw);
+    margin: 0.6rem auto max(-2.6vw, -2.75rem);
+    font: 500 0.94rem/1.4 var(--font-mono);
+    color: var(--global-text-color);
+  }
+  form,
+  .panel {
+    background: var(--global-bg-color);
+    border: 1px solid var(--edge);
+    border-radius: 0.3rem;
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--edge) 38%, transparent);
+  }
+  form,
+  label,
+  button:not([hidden]),
+  .reply a {
+    display: flex;
+    align-items: center;
+  }
+  form:focus-within,
+  form:hover {
+    border-color: var(--global-theme-color);
+  }
+  label {
+    flex: 1;
+    gap: 0.65em;
+    min-width: 0;
+    padding-left: 0.9em;
+    cursor: text;
+  }
+  .prompt,
+  .goose {
+    flex: none;
+    color: var(--global-theme-color);
+    font-weight: 600;
+  }
+  .goose {
+    width: 1.65em;
+  }
+  .chevron {
+    width: 0.64em;
+    flex: none;
+    color: var(--thread-color);
+  }
+  input {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    caret-color: var(--thread-color);
+    height: 2.75rem;
+  }
+  input::placeholder {
+    color: color-mix(in srgb, currentColor 74%, transparent);
+    opacity: 1;
+  }
+  button {
+    color: var(--global-theme-color);
+    background: none;
+    padding: 0;
+    justify-content: center;
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+  }
+  button:hover,
+  button:focus-visible,
+  .reply a:hover {
+    color: var(--thread-color);
+  }
+  button[type='submit'],
+  .close {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .panel {
+    position: absolute;
+    top: calc(100% + 0.45rem);
+    left: 0;
+    width: 100%;
+    padding: 0.85rem 1.05rem 0.65rem;
+    font-size: 0.88rem;
+    box-shadow: 0 0.75rem 2rem color-mix(in srgb, var(--global-text-color) 14%, transparent);
+  }
+  .panel p {
+    margin: 0;
+    padding-right: 1.2rem;
+  }
+  .reply p {
+    font: 450 1.07rem/1.4 var(--font-serif);
+  }
+  .reply a {
+    gap: 0.35rem;
+    width: fit-content;
+    margin-top: 0.5rem;
+    font-weight: 600;
+  }
+  .commands {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    margin-top: 0.65rem;
+    padding-top: 0.35rem;
+    border-top: 1px dashed var(--edge);
+  }
+  .commands button {
+    min-height: 2rem;
+  }
+  .commands [data-action] {
+    color: var(--thread-color);
+  }
+  .commands button:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2rem;
+  }
+  .close {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+  @media (width < 48rem) {
+    portfolio-terminal:not([hidden]) {
+      width: min(92%, 29rem);
+      margin: 0.4rem auto 0;
+    }
+    input {
+      font-size: 1rem;
+    }
+    .commands {
+      gap: 0 0.85rem;
+    }
+  }
+  @media (width < 29rem) {
+    .prompt {
+      display: none;
+    }
+    input::placeholder {
+      font-size: 0.88rem;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .motion :is(form:focus-within, form:hover) .goose {
+      animation: hop 420ms steps(4);
+    }
+    .motion .reply:not([hidden]) {
+      animation: print 210ms steps(8);
+    }
+    @keyframes hop {
+      45% {
+        transform: translateY(-4px) rotate(-8deg);
+      }
+    }
+    @keyframes print {
+      from {
+        clip-path: inset(0 0 100% 0);
+      }
+      to {
+        clip-path: inset(0);
+      }
+    }
+  }
+</style>

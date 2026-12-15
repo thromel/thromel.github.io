@@ -1,9 +1,12 @@
 ---
 import Arrow from '@components/about/Arrow.astro';
 import HomeHero from '@components/about/HomeHero.astro';
+import PortfolioTerminal from '@components/about/PortfolioTerminal.astro';
 import ProjectSketch from '@components/about/ProjectSketch.astro';
+import ResearchQuestion from '@components/about/ResearchQuestion.astro';
 import SectionHeading from '@components/about/SectionHeading.astro';
 import WorkIndex from '@components/about/WorkIndex.astro';
+import WovenJourney from '@components/about/WovenJourney.astro';
 import { site } from '@config/site';
 import Base from '@layouts/Base.astro';
 import { linkAuthors } from '@utils/authors';
@@ -52,12 +55,24 @@ const { labels } = site.publications;
 const showPapers = selectedPapers.length > 0;
 const showNews = renderedAnnouncements.length > 0;
 const { artwork } = site;
+const woven = artwork.enabled && artwork.scenes && artwork.weave.enabled;
 const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
+
+if (woven && artwork.weave.firstPaper) {
+  const { firstPaper } = artwork.weave;
+  selectedPapers.sort((a, b) => Number(b.key === firstPaper) - Number(a.key === firstPaper));
+}
 ---
 
 <Base isHome={true}>
-  <div class:list={['home', { animated: artwork.enabled && artwork.scenes && artwork.motion }]}>
-    <HomeHero />
+  <div
+    class:list={['home', { woven, animated: artwork.enabled && artwork.scenes && artwork.motion }]}
+  >
+    <div class:list={{ masthead: woven }}>
+      <HomeHero />
+      {woven && artwork.weave.terminal.enabled && <PortfolioTerminal />}
+      {woven && <WovenJourney />}
+    </div>
 
     {
       (showPapers || showNews) && (
@@ -68,10 +83,14 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
                 id="home-papers"
                 section={site.selectedPapers}
                 href="/publications/"
+                wovenLabel={woven ? artwork.weave.researchLabel : undefined}
               />
               <ol class="paper-list">
                 {selectedPapers.map((entry) => {
-                  const illustration = artwork.enabled && artwork.papers[entry.key];
+                  const illustration = !woven && artwork.enabled && artwork.papers[entry.key];
+                  const status = woven && artwork.weave.statuses[entry.key];
+                  const story =
+                    woven && artwork.weave.showStories && artwork.weave.questions[entry.key];
                   const authors = linkAuthors(getAuthors(entry).split(', '), {}, authorLastName);
                   const year = getYear(entry);
                   const { abbr, note, award, arxiv, pdf } = entry.fields;
@@ -94,6 +113,7 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
                         <div class="paper-meta">
                           {abbr && <em>{abbr}</em>}
                           {year > 0 && <span>{year}</span>}
+                          {status && <span>{status}</span>}
                           {award && (
                             <span class="award">{entry.fields.award_name ?? labels.award}</span>
                           )}
@@ -109,38 +129,43 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
                             </>
                           ))}
                         </p>
-                        {venue && <p>{venue}</p>}
-                        <div class="paper-links">
-                          {arxiv && (
-                            <a
-                              aria-describedby={entry.key}
-                              href={`https://arxiv.org/abs/${arxiv}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M10 5H4v15h15v-7M12 12 21 3m-7 0h7v7" />
-                              </svg>
-                              {labels.arxiv}
-                            </a>
-                          )}
-                          {pdfHref && (
-                            <a
-                              aria-describedby={entry.key}
-                              href={pdfHref}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M14 2H5v20h14V7l-5-5Zm0 0v6h5M9 12h6m-6 4h5" />
-                              </svg>
-                              {labels.pdf}
-                            </a>
-                          )}
-                          <a aria-describedby={entry.key} href={href}>
-                            {labels.details} <Arrow />
-                          </a>
-                        </div>
+                        {!status && venue && <p>{venue}</p>}
+                        {story && <ResearchQuestion story={story} />}
+                        {(!woven || arxiv || pdfHref) && (
+                          <div class="paper-links">
+                            {arxiv && (
+                              <a
+                                aria-describedby={entry.key}
+                                href={`https://arxiv.org/abs/${arxiv}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                  <path d="M10 5H4v15h15v-7M12 12 21 3m-7 0h7v7" />
+                                </svg>
+                                {labels.arxiv}
+                              </a>
+                            )}
+                            {pdfHref && (
+                              <a
+                                aria-describedby={entry.key}
+                                href={pdfHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                  <path d="M14 2H5v20h14V7l-5-5Zm0 0v6h5M9 12h6m-6 4h5" />
+                                </svg>
+                                {labels.pdf}
+                              </a>
+                            )}
+                            {!woven && (
+                              <a aria-describedby={entry.key} href={href}>
+                                {labels.details} <Arrow />
+                              </a>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </li>
                   );
@@ -151,18 +176,48 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
 
           {showNews && (
             <section class="news" aria-labelledby="home-news">
-              <SectionHeading id="home-news" section={site.announcements} href="/news/" />
+              <SectionHeading
+                id="home-news"
+                section={site.announcements}
+                href="/news/"
+                wovenLabel={woven ? artwork.weave.newsLabel : undefined}
+              />
               <ul class:list={['dated-list', { 'scrollable-list': site.announcements.scrollable }]}>
-                {renderedAnnouncements.map(({ item, rendered: { Content } }) => (
-                  <li>
-                    <time datetime={isoDate(item.data.date).slice(0, 10)}>
-                      {formatDate(item.data.date, dateOptions)}
-                    </time>
-                    <div class="news-body">
-                      <Content />
-                    </div>
-                  </li>
-                ))}
+                {renderedAnnouncements.map(({ item, rendered: { Content } }) => {
+                  const summary = woven && artwork.weave.news[item.id];
+                  return (
+                    <li>
+                      {woven && (
+                        <svg
+                          class="diamond"
+                          aria-hidden="true"
+                          viewBox="0 0 20 20"
+                          fill="currentColor"
+                        >
+                          <path
+                            fill-rule="evenodd"
+                            d="M10 0 20 10 10 20 0 10ZM8 5h4v3h3v4h-3v3H8v-3H5V8h3Z"
+                          />
+                          <path d="m10 8 2 2-2 2-2-2Z" />
+                        </svg>
+                      )}
+                      <time datetime={isoDate(item.data.date).slice(0, 10)}>
+                        {formatDate(item.data.date, dateOptions)}
+                      </time>
+                      <div class="news-body">
+                        {summary ? (
+                          [
+                            summary.before,
+                            <a href={withBase(summary.href)}>{summary.label}</a>,
+                            summary.after,
+                          ]
+                        ) : (
+                          <Content />
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           )}
@@ -235,6 +290,58 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
 
   :global(main:has(.home)) {
     overflow-x: clip;
+  }
+
+  :global(body:has(.home.woven)),
+  :global(body:has(.home.woven) #site-navbar) {
+    --folio-width: min(92%, 88rem);
+    --global-bg-color: #fcf9f5;
+    --global-text-color: #0c1034;
+    --global-theme-color: #103cc7;
+    --thread-color: #c60c27;
+    background: var(--global-bg-color);
+  }
+
+  :global(html[data-theme='dark'] body:has(.home.woven)),
+  :global(html[data-theme='dark'] body:has(.home.woven) #site-navbar) {
+    --global-bg-color: #070e20;
+    --global-text-color: #f8f4eb;
+    --global-theme-color: #a4caff;
+    --thread-color: #ff6473;
+    background: var(--global-bg-color);
+  }
+
+  .masthead {
+    position: relative;
+    isolation: isolate;
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+  }
+
+  .home :global(.ascii-print) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    clip-path: inset(0 100% 0 0);
+  }
+  .home[data-ascii] :global(.ascii-print[data-printed]) {
+    clip-path: inset(0);
+  }
+  .home[data-ascii] :global(img:has(+ .ascii-print[data-printed])) {
+    clip-path: inset(0 0 0 100%);
+  }
+  :global([data-theme='dark'] project-sketch .ascii-print) {
+    filter: invert(1) hue-rotate(180deg);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .animated :global(img:has(+ .ascii-print)) {
+      clip-path: inset(0);
+    }
+    .animated :global(:is(.ascii-print, img:has(+ .ascii-print))) {
+      transition: clip-path 760ms steps(56, end);
+    }
   }
 
   .home {
@@ -335,7 +442,8 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
     font-style: normal;
   }
 
-  .paper-meta em + span::before {
+  .paper-meta em + span::before,
+  .woven .paper-meta span + span::before {
     content: '';
     display: inline-block;
     width: 0.19em;
@@ -445,6 +553,73 @@ const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
   }
   .news-body :global(p + p) {
     margin-left: 0.4em;
+  }
+
+  .woven .updates {
+    border-top: 0;
+    --reading-size: clamp(1.0625rem, 1.28vw, 1.22rem);
+    --entry-font: 550 clamp(1.2rem, 1.04rem + 0.5vw, 1.52rem)/1.18 var(--font-serif);
+  }
+
+  @media (width >= 62rem) {
+    .woven .updates.columns {
+      column-gap: 4.8%;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    }
+    .woven .updates .news {
+      border-left: 0;
+      padding-left: 0;
+    }
+  }
+
+  .woven .updates :is(.paper-meta, time) {
+    margin-bottom: 0.32rem;
+    flex-wrap: wrap;
+    row-gap: 0;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+  }
+
+  .woven .paper-body p {
+    color: var(--global-text-color);
+    font: 430 clamp(1rem, 1.1vw, 1.06rem)/1.35 var(--font-serif);
+  }
+
+  .woven .news .dated-list {
+    padding: 0;
+  }
+
+  .woven .news li:not(:last-child) {
+    padding-bottom: var(--space-4);
+  }
+
+  .woven .news li + li {
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--global-divider-color);
+  }
+
+  .woven .news li::before,
+  .woven .news li::after {
+    display: none;
+  }
+
+  .diamond {
+    position: absolute;
+    left: 0;
+    width: clamp(0.95rem, 1.25vw, 1.2rem);
+    margin-top: 0.06rem;
+    color: var(--thread-color);
+  }
+
+  .woven .news-body {
+    line-height: 1.32;
+  }
+
+  .woven .news-body :global(a) {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.16em;
   }
 
   .about {

@@ -89,11 +89,161 @@ test('homepage news has readable dates and research titles open the matching pap
   await expect(page.locator('main h1')).toHaveText(titles[0]);
 });
 
+test('the thread opens, advances and closes from the keyboard with reduced motion', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const journey = page.locator('woven-journey');
+  const handle = journey.locator('button.handle');
+  const stops = journey.locator('#journey-stops');
+  const current = stops.locator('button.stop[aria-current="step"]');
+
+  await expect(handle).toHaveAttribute('aria-expanded', 'false');
+  await handle.press('Enter');
+  await expect(handle).toHaveAttribute('aria-expanded', 'true');
+  await expect(stops).toBeVisible();
+  await expect(stops.locator('button.stop')).toHaveCount(4);
+  await expect(current).toContainText('BUET');
+  await expect(stops.getByRole('link')).toHaveAttribute(
+    'href',
+    '/projects/bangla-digit-recognition/',
+  );
+  await handle.press('ArrowRight');
+  await expect(current).toContainText('IQVIA');
+  await expect(stops.getByRole('link')).toHaveAttribute('href', '/cv/#experience');
+  await page.keyboard.press('Escape');
+  await expect(handle).toHaveAttribute('aria-expanded', 'false');
+  await expect(stops).toBeHidden();
+});
+
+test('dragging the thread toward Edmonton selects the last stop', async ({ page }) => {
+  const width = 1280;
+  await page.setViewportSize({ width, height: 850 });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  const journey = page.locator('woven-journey');
+  const handle = journey.locator('button.handle');
+  await handle.scrollIntoViewIfNeeded();
+  const box = await handle.boundingBox();
+  if (!box) throw new Error('The thread handle is not visible');
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(width * 0.88, y, { steps: 18 });
+  await page.mouse.up();
+  await expect(handle).toHaveAttribute('aria-expanded', 'true');
+  await expect(journey.locator('button.stop[aria-current="step"]')).toContainText('U of A');
+  await expect(journey.getByRole('link')).toHaveAttribute(
+    'href',
+    '/projects/scoped-memory-night-off/',
+  );
+});
+
+test('the mobile thread works without dragging or horizontal overflow', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const journey = page.locator('woven-journey');
+  const handle = journey.locator('button.handle');
+  const current = journey.locator('button.stop[aria-current="step"]');
+  await handle.click();
+  await expect(current).toContainText('BUET');
+  await handle.click();
+  await expect(current).toContainText('IQVIA');
+  await journey.locator('button.stop').last().click();
+  await expect(current).toContainText('U of A');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await journey.locator('button.dismiss').click();
+  await expect(handle).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('the code view prints the illustrations on demand and preserves the journey', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const button = page.getByRole('button', { name: 'Toggle ASCII artwork' });
+  const prints = page.locator('.ascii-print[data-printed]');
+  await expect(prints).toHaveCount(0);
+  await button.press('Enter');
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await expect(prints).toHaveCount(6);
+  await page.locator('woven-journey .handle').press('End');
+  await expect(page.locator('.winter')).toHaveCSS('opacity', '1');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.home')).not.toHaveAttribute('data-ascii', '');
+  await expect(page.locator('.stop[aria-current]')).toContainText('U of A');
+});
+
+test('the portfolio prompt handles a specific topic, unknown input and dismissal', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const terminal = page.locator('portfolio-terminal');
+  const query = terminal.locator('input');
+  await query.fill('How does scoped memory work?');
+  await query.press('Enter');
+  await expect(terminal.getByRole('link')).toHaveAttribute(
+    'href',
+    '/projects/scoped-memory-night-off/',
+  );
+  await query.fill('zzz');
+  await query.press('Enter');
+  await expect(terminal.locator('.unknown')).toBeVisible();
+  await terminal.getByRole('button', { name: '/ctxhelm' }).click();
+  await expect(terminal.getByRole('link')).toHaveAttribute('href', '/projects/ctxhelm/');
+  await query.press('Escape');
+  await expect(terminal.locator('#terminal-reply')).toBeHidden();
+});
+
+test('the terminal can run page actions using the mobile layout', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const terminal = page.locator('portfolio-terminal');
+  const query = terminal.locator('input');
+  await query.fill('/ascii');
+  await query.press('Enter');
+  await expect(page.locator('[data-ascii-toggle]')).toHaveAttribute('aria-pressed', 'true');
+  await query.click();
+  await terminal.getByRole('button', { name: '/journey' }).click();
+  await expect(page.locator('.stop[aria-current]')).toContainText('BUET');
+  await query.fill('/demo');
+  await query.press('Enter');
+  await expect(page.locator('.choice input')).toBeFocused();
+  await expect(terminal.locator('#terminal-reply')).toBeHidden();
+});
+
+test('the research example changes the selected shop by keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto('/');
+  const questions = page.locator('.research-question');
+  await expect(questions).toHaveCount(3);
+  const first = questions.first();
+  await first.locator('summary').press('Enter');
+  const cue = first.getByRole('checkbox', { name: /please/i });
+  const selected = first.locator('.shop:has(.check:visible)');
+  await expect(selected).toContainText('Shop A');
+  await expect(first.locator('.request:visible')).toHaveText('Buy a book');
+  await cue.press('Space');
+  await expect(cue).toBeChecked();
+  await expect(selected).toContainText('Shop B');
+  await expect(first.locator('.request:visible')).toHaveText('Please buy a book');
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
+  await first.locator('summary').click();
+  await expect(cue).toBeHidden();
+  await questions.nth(1).locator('summary').click();
+  await expect(questions.nth(1).locator('p')).toBeVisible();
+});
+
 test('portrait works by pointer and keyboard with and without motion', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
   await page.goto('/');
   const portrait = page.locator('button[data-flip-portrait]');
-  const streetcar = page.locator('.hero .streetcar');
+  const streetcar = page.locator('woven-journey .streetcar');
+  const night = page.locator('woven-journey .night');
+  await expect(night).toBeHidden();
   await expect(portrait).toBeVisible();
   await expect(portrait).toHaveAttribute('aria-pressed', 'false');
   await expect(streetcar).not.toHaveCSS('animation-name', 'none');
@@ -110,8 +260,7 @@ test('portrait works by pointer and keyboard with and without motion', async ({ 
   await page.locator('[data-light-toggle]:visible').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   expect(await page.locator('html[data-theme-spread]').count()).toBe(0);
-  await expect(page.locator('.hero .aurora')).toBeVisible();
-  await expect(page.locator('.hero .sun')).toBeHidden();
+  await expect(night).toBeVisible();
   await portrait.press('Space');
   await expect(portrait).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.hero .reverse')).toBeVisible();

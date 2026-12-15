@@ -147,6 +147,37 @@ const { artwork } = site;
 
     <div class="nav-actions">
       {
+        isActive('/') &&
+          artwork.enabled &&
+          artwork.scenes &&
+          artwork.weave.enabled &&
+          artwork.weave.ascii && (
+            <button
+              type="button"
+              data-ascii-toggle
+              aria-label={artwork.weave.asciiLabel}
+              title={artwork.weave.asciiLabel}
+              aria-pressed="false"
+              hidden
+            >
+              <svg
+                width="26"
+                height="24"
+                viewBox="0 0 26 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m7 7-5 5 5 5m12-10 5 5-5 5" />
+                <path d="m15.5 3-5 18" stroke="var(--thread-color)" />
+              </svg>
+            </button>
+          )
+      }
+      {
         site.features.search && (
           <button
             data-search-toggle
@@ -393,7 +424,53 @@ const { artwork } = site;
     color: var(--global-theme-color);
   }
 
+  .nav-actions [data-ascii-toggle][hidden] {
+    display: none;
+  }
+
+  .nav-actions [data-ascii-toggle][aria-pressed='true'] {
+    color: var(--global-theme-color);
+    background: color-mix(in srgb, currentColor 9%, transparent);
+    border-radius: 50%;
+  }
+
+  :global(body:has(.home.woven)) {
+    --navbar-height: 3.75rem;
+  }
+
+  :global(body:has(.home.woven)) .nav-links :is(.nav-link, .nav-dropdown-trigger) {
+    font: 540 clamp(1.02rem, 1.26vw, 1.2rem)/1 var(--font-serif);
+  }
+
+  :global(body:has(.home.woven)) .nav-links .is-active {
+    color: var(--global-text-color);
+  }
+
+  /* Cross-stitch the active page against the fabric. */
+  :global(body:has(.home.woven)) .nav-links .is-active::after {
+    inset-inline: 0.4rem;
+    bottom: 0.3rem;
+    height: 0.375rem;
+    border: 0;
+    border-radius: 0;
+    transform: none;
+    background:
+      linear-gradient(36deg, transparent 40%, var(--thread-color) 43% 57%, transparent 60%),
+      linear-gradient(-36deg, transparent 40%, var(--thread-color) 43% 57%, transparent 60%);
+    background-size: 0.5rem 100%;
+    background-repeat: round no-repeat;
+  }
+
   @media (min-width: 58rem) {
+    :global(body:has(.home.woven)) .navbar-inner {
+      width: min(98%, 100rem);
+      padding-inline: 2.5vw;
+    }
+
+    :global(body:has(.home.woven)) .signature {
+      height: 3.15rem;
+    }
+
     .nav-actions .navbar-toggler,
     .mobile-collapse {
       display: none;

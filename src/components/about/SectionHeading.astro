@@ -8,17 +8,37 @@ interface Props {
   id: string;
   section: { title: string; viewAllLabel: string };
   href: string;
+  wovenLabel?: string;
 }
 
-const { id, section, href } = Astro.props;
+const { id, section, href, wovenLabel } = Astro.props;
 ---
 
-<header>
-  <h2 id={id}>{section.title}</h2>
+<header class:list={{ stitched: wovenLabel }}>
+  <h2 id={id}>
+    {
+      wovenLabel && (
+        <svg class="flower" viewBox="-18 -18 36 36" aria-hidden="true" fill="currentColor">
+          {[0, 90, 180, 270].map((angle) => (
+            <g transform={`rotate(${angle})`}>
+              <path d="M-2-17h4v3h3v4H2v3h-4v-3h-3v-4h3zM-1.5-13.5v3h3v-3z" fill-rule="evenodd" />
+              <path d="M3-5l2-2 2 2-2 2z" />
+            </g>
+          ))}
+          <path
+            d="M-2-5h4v3h3v4H2v3h-4V2h-3v-4h3zM-1.5-1.5v3h3v-3z"
+            fill-rule="evenodd"
+            fill="var(--thread-color)"
+          />
+        </svg>
+      )
+    }
+    {section.title}
+  </h2>
   <a href={withBase(href)} aria-label={section.viewAllLabel}>
-    <span class="full">{section.viewAllLabel}</span>
+    <span class="full">{wovenLabel ?? section.viewAllLabel}</span>
     <span class="short">{site.viewAllLabel}</span>
-    <Arrow />
+    <Arrow diagonal={!!wovenLabel} />
   </a>
 </header>
 
@@ -50,6 +70,31 @@ const { id, section, href } = Astro.props;
 
   .short {
     display: none;
+  }
+
+  .stitched h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.44em;
+    font-weight: 550;
+    letter-spacing: -0.026em;
+  }
+
+  .flower {
+    width: 0.9em;
+    flex: none;
+    margin-top: -0.1em;
+  }
+
+  .stitched a {
+    gap: 0.25em;
+    font: 500 clamp(1rem, 1.27vw, 1.22rem)/1.25 var(--font-serif);
+  }
+
+  .stitched a :global(svg) {
+    width: 1em;
+    height: 1em;
+    margin-top: -0.2em;
   }
 
   @media (width < 38rem) {

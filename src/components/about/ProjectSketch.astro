@@ -2,10 +2,14 @@
 import { site } from '@config/site';
 import { withBase } from '@utils/base';
 
-type Props = (typeof site.artwork.projects)[string] | { image: string; animation: 'steam' };
+type Props =
+  | (typeof site.artwork.projects)[string]
+  | (typeof site.artwork.weave.projects)[string]
+  | { image: string; animation: 'steam' };
 const { image, animation } = Astro.props;
 const desk = animation === 'steam';
-const [width, height] = desk ? [828, 414] : [860, 493];
+const woven = animation === 'dinner' || animation === 'library' || animation === 'sail';
+const [width, height] = woven ? [1024, 512] : desk ? [828, 414] : [860, 493];
 
 // Delay (ms) and pen path, in the original illustrations' coordinate system.
 const strokes = {
@@ -36,19 +40,47 @@ const strokes = {
     [555, 'M453 379Q493 297 527 334'],
     [635, 'M436 381Q402 305 376 343'],
   ],
+  // Follow the embroidery, breaking at objects that pass in front of the yarn.
+  dinner: [
+    [0, 'M5 267C55 233 72 319 133 281'],
+    [190, 'M299 111C372 119 377 177 469 167'],
+    [
+      330,
+      'M510 307C554 332 575 321 587 281S650 286 687 272C747 247 686 203 715 178Q739 162 777 189',
+    ],
+    [880, 'M894 271C938 238 990 327 1011 255'],
+  ],
+  library: [
+    [0, 'M0 340C32 359 41 299 100 335'],
+    [200, 'M219 359Q257 345 296 391'],
+    [400, 'M332 392C470 386 478 360 568 311'],
+    [470, 'M451 312Q480 321 502 339M519 353Q573 390 646 390'],
+    [710, 'M714 393Q767 342 808 355'],
+    [930, 'M926 335C954 309 989 371 1012 319'],
+  ],
+  sail: [
+    [0, 'M0 314C43 266 96 321 131 339'],
+    [
+      180,
+      'M153 342C213 341 231 427 333 359S446 342 525 377C691 411 577 259 701 239Q742 232 779 256',
+    ],
+    [640, 'M789 262A61 61 0 0 1 911 262'],
+    [910, 'M922 277C961 273 982 317 1024 270'],
+  ],
 } as const;
 const paths = site.artwork.enabled && site.artwork.motion && animation && strokes[animation];
 ---
 
-<project-sketch class:list={{ desk }}>
+<project-sketch class:list={{ desk, woven }}>
   <img
-    class="ink-sketch"
+    class:list={{ 'ink-sketch': !woven }}
     src={withBase(image)}
     width={width}
     height={height}
     loading={desk ? 'lazy' : undefined}
     alt=""
   />
+  {woven && site.artwork.weave.ascii && <canvas class="ascii-print" aria-hidden="true" />}
   {
     paths && (
       <svg class={animation} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
@@ -100,6 +132,13 @@ const paths = site.artwork.enabled && site.artwork.motion && animation && stroke
     --dash: 0.22;
   }
 
+  .woven svg {
+    --dash: 0.13;
+    stroke: color-mix(in srgb, var(--glint) 40%, white);
+    stroke-width: 5;
+    filter: drop-shadow(0 0 4px var(--glint));
+  }
+
   .steam path {
     stroke-width: 4;
     stroke-dasharray: 0.65 1;
@@ -119,6 +158,11 @@ const paths = site.artwork.enabled && site.artwork.motion && animation && stroke
     :global(.work-link:is(:hover, :focus-visible)) :is(.waves, .flow) path,
     project-sketch.playing :is(.waves, .flow) path {
       animation: trace 620ms ease-in-out var(--delay);
+    }
+
+    :global(.work-link:is(:hover, :focus-visible)) .woven path,
+    .woven.playing path {
+      animation: trace 840ms ease-in-out var(--delay);
     }
   }
 

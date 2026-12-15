@@ -175,12 +175,12 @@ Set `scrollable: true` on `announcements` / `latestPosts` to cap the list in a s
 
 ### Hero, lead, and links
 
-The homepage displays `site.title` with the last word on a separate line in italic, followed by
+The homepage displays `site.title` with the last word in italic, followed by
 `site.author.subtitle`, the research statement in `site.hero.lead` and the profile links.
 Wrap a phrase in `<em>` to set it in the accent color. The list in `site.hero.currently`
 appears at the start of About. An empty array hides it.
-Keys for `primaryLinks` match `socials` field names. Unset platforms are skipped. The first
-link is the primary action. Adjust button and icon labels in `site.socialLabels` and
+Keys for `primaryLinks` match `socials` field names. Unset platforms are skipped. The skyline
+layout emphasizes the first link. Adjust button and icon labels in `site.socialLabels` and
 `site.navbar.labels`.
 
 ```typescript
@@ -191,9 +191,53 @@ hero: {
 },
 ```
 
-`<SocialLinks />` accepts the same keys elsewhere. Use `variant="buttons"` for the primary
-action and responsive labels, or `"icons"` for icons alone. Use `include={[...]}` to pick
-and order the platforms.
+`<SocialLinks />` accepts the same keys elsewhere. Use `variant="inline"` for the woven
+homepage links, `"buttons"` to emphasize the first action or `"icons"` for icons alone.
+Use `include={[...]}` to pick and order the platforms.
+
+### Woven homepage
+
+In `src/config/site.ts`, enable `site.artwork.enabled`, `site.artwork.scenes` and
+`site.artwork.weave.enabled` together. Turn off just `weave.enabled` to restore the skyline.
+The following settings live under `site.artwork.weave`.
+
+- Set `origin` and `destination` for the ends of the **thread**. List `stops` from
+  left to right, each with `date`, `title`, `detail`, `link` (link text) and `href`.
+  An empty array hides the thread. Edit `pull`, `hint` and `close` for the controls.
+  Pull down or press the loop to advance. Drag sideways, select a stop or use the arrow
+  keys to explore. Escape closes the journey. With reduced motion or `site.artwork.motion`
+  set to `false`, the controls still work and the thread settles instantly.
+- Keep the **panoramas** `day`, `winter` and `night` aligned on the same 2172 × 724 canvas.
+  The transparent overlays are `goose` (240 × 127), `streetcar` (340 × 119) and `loop`
+  (264 × 115). If you move the bridge or sun, adjust the paths in
+  `src/components/about/thread-motion.ts`.
+- Enable `ascii` for the **code view** button in the navbar. `asciiLabel` sets its
+  accessible name and tooltip. The browser converts the panoramas and project illustrations
+  into colored characters on the first press. Use local images for canvas access.
+- Set `terminal.enabled` to show the **portfolio terminal** below the contact links.
+  Customize `terminal.prompt`, `placeholder` and the other labels beside them.
+  Each entry in `terminal.topics` has a `command`, lowercase `keywords`, an `answer`,
+  a `link` label and an `href`. The longest matching phrase selects the local reply.
+  Questions stay in the browser. The exact commands in `terminal.actions` open the
+  research demo, pull the thread or toggle ASCII mode when those features are enabled.
+- Enable `arcade.enabled` to build **Branch Hop** at `/arcade/branch-hop/` and **Memory Bits**
+  at `/arcade/memory-bits/`. The `/play` prompt links to the first game. The two direct
+  links also work without the homepage prompt. Disabling this flag removes the game routes
+  and that prompt topic, so update any links in your GitHub profile at the same time.
+  Set the artwork in `arcade.marquee` and `arcade.night`. Keep the instructions in sync
+  with `arcade.hop.goal` and set `arcade.hop.chances` to the number of lives. Branch Hop
+  saves only the best score in local storage. Space or Up jumps, and P or Escape pauses.
+  Memory Bits supports the arrow keys, Enter, Space and touch. Its six sprite names
+  and controls live under `arcade.memory`.
+- Enable `showStories` for **woven project previews** and **expandable research questions**.
+  Match `projects[id]` to `site.selectedWork.projects` and set `image` (1024 × 512 with
+  transparency), `line`, a short `trace` of illustrative code and `animation` (`dinner`,
+  `library` or `sail`). Use BibTeX keys
+  for `firstPaper`, `statuses` and `questions`. Each question has `question` and `answer`.
+  Add `choice: true` to include the example configured in `weave.choice`.
+- To shorten **news** on the homepage, key `news` by announcement ID and supply `before`,
+  `label`, `href` and `after`. The archive keeps the original text.
+  Edit `researchLabel`, `newsLabel` and `workLabel` for archive links.
 
 ### Illustrations and motion
 

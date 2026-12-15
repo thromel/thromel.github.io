@@ -8,46 +8,68 @@ import ProjectSketch from './ProjectSketch.astro';
 import SectionHeading from './SectionHeading.astro';
 
 const { artwork, selectedWork } = site;
+const { weave } = artwork;
+const woven = artwork.enabled && artwork.scenes && weave.enabled && weave.showStories;
 const projects = await getCollection('projects');
 const entries = selectedWork.projects
   .map((id) => projects.find((entry) => entry.id === id))
-  .filter((entry) => entry !== undefined);
-const preview =
-  selectedWork.interactivePreview &&
-  artwork.enabled &&
-  entries.every(({ id }) => artwork.projects[id]?.image);
+  .filter((entry) => entry !== undefined)
+  .map(({ id, data }) => {
+    const story = woven ? weave.projects[id] : undefined;
+    return {
+      id,
+      data,
+      sketch: artwork.enabled ? (story ?? artwork.projects[id]) : undefined,
+      description: story?.line ?? selectedWork.summaries[id] ?? data.description,
+      trace: story?.trace,
+    };
+  });
+const preview = selectedWork.interactivePreview && entries.every(({ sketch }) => sketch?.image);
 ---
 
 {
   entries.length > 0 && (
     <section class="band" aria-labelledby="home-work">
-      <SectionHeading id="home-work" section={selectedWork} href="/projects/" />
-      <work-index class:list={{ preview, motion: artwork.enabled && artwork.motion }}>
+      <SectionHeading
+        id="home-work"
+        section={selectedWork}
+        href="/projects/"
+        wovenLabel={woven ? weave.workLabel : undefined}
+      />
+      <work-index class:list={{ woven, preview, motion: artwork.enabled && artwork.motion }}>
         <ol>
-          {entries.map(({ id, data }, index) => {
-            const sketch = artwork.enabled && artwork.projects[id];
-            const description = selectedWork.summaries[id] ?? data.description;
-            return (
-              <li>
-                <a
-                  class="work-link"
-                  href={data.redirect ?? withBase(`/projects/${id}/`)}
-                  data-current={index === 0 ? '' : undefined}
-                >
-                  {sketch && sketch.image && <ProjectSketch {...sketch} />}
-                  <span class="number" aria-hidden="true">
-                    <i>{String(index + 1).padStart(2, '0')}</i>
+          {entries.map(({ id, data, sketch, description, trace }, index) => (
+            <li>
+              <a
+                class="work-link"
+                href={data.redirect ?? withBase(`/projects/${id}/`)}
+                data-current={index === 0 ? '' : undefined}
+              >
+                {sketch?.image && (
+                  <span class="illustration">
+                    <ProjectSketch {...sketch} />
+                    {trace && (
+                      <code>
+                        <svg viewBox="0 0 16 16" aria-hidden="true">
+                          <path d="m5 3 5 5-5 5" />
+                        </svg>
+                        {trace}
+                      </code>
+                    )}
                   </span>
-                  <div>
-                    <h3>
-                      {data.title} <Arrow diagonal />
-                    </h3>
-                    {description && <p>{description}</p>}
-                  </div>
-                </a>
-              </li>
-            );
-          })}
+                )}
+                <span class="number" aria-hidden="true">
+                  <i>{String(index + 1).padStart(2, '0')}</i>
+                </span>
+                <div>
+                  <h3>
+                    {data.title} <Arrow diagonal />
+                  </h3>
+                  {description && <p>{description}</p>}
+                </div>
+              </a>
+            </li>
+          ))}
         </ol>
       </work-index>
     </section>
@@ -113,8 +135,42 @@ const preview =
     padding-bottom: 0;
   }
 
-  .work-link:has(project-sketch) {
+  .work-link:has(.illustration) {
     grid-template-columns: min(26%, 15rem) minmax(0, 1fr);
+  }
+
+  /* Inline drawings put their code below the description. The desktop preview
+     groups the drawing and its caption into one clickable illustration. */
+  .illustration {
+    display: contents;
+  }
+
+  .woven .work-link {
+    row-gap: 0.5rem;
+  }
+
+  .woven code {
+    grid-area: 2 / 2;
+    display: flex;
+    gap: 0.3em;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--global-theme-color);
+    font: 500 clamp(0.8rem, 1.04vw, 0.92rem)/1.45 var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+
+  code svg {
+    flex: none;
+    width: 1.05em;
+    height: 1.05em;
+    fill: none;
+    stroke: var(--thread-color);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
   .number {
@@ -183,6 +239,14 @@ const preview =
       grid-template-columns: 10% minmax(0, 1fr);
     }
 
+    .woven.preview:defined ol {
+      min-height: min(24vw + 1.5rem, 22rem);
+    }
+
+    .woven.preview:defined code {
+      justify-content: center;
+    }
+
     .preview:defined .number {
       display: block;
     }
@@ -195,7 +259,8 @@ const preview =
       transform: rotate(-9deg);
     }
 
-    .preview:defined :global(project-sketch) {
+    .preview:defined .illustration {
+      display: block;
       position: absolute;
       inset: 0 auto 0 0;
       height: fit-content;
@@ -203,19 +268,19 @@ const preview =
       margin-block: auto;
     }
 
-    .preview:defined .work-link:not([data-current]) :global(project-sketch) {
+    .preview:defined .work-link:not([data-current]) .illustration {
       visibility: hidden;
       opacity: 0;
     }
 
     @media (prefers-reduced-motion: no-preference) {
-      .motion.preview:defined :global(project-sketch) {
+      .motion.preview:defined .illustration {
         transition:
           opacity 300ms ease,
           visibility 300ms;
       }
 
-      .motion.preview:defined .work-link:not([data-current]) :global(project-sketch) {
+      .motion.preview:defined .work-link:not([data-current]) .illustration {
         pointer-events: none;
       }
 
@@ -233,6 +298,10 @@ const preview =
   }
 
   @media (width < 38rem) {
+    .woven code {
+      grid-column: 1 / -1;
+    }
+
     p {
       margin-right: 0;
     }

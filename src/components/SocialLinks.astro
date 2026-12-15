@@ -25,8 +25,8 @@ interface Props {
   class?: string;
   /** Icon size in pixels */
   size?: number;
-  /** 'icons' renders icon-only links; 'buttons' renders a primary action and labelled links. */
-  variant?: 'icons' | 'buttons';
+  /** 'inline' keeps labels without a primary button in the woven masthead. */
+  variant?: 'icons' | 'buttons' | 'inline';
   /** Only render these platforms, in this order. Defaults to every configured platform. */
   include?: readonly SocialKey[];
 }
@@ -147,10 +147,10 @@ if (s.rss_icon) {
 }
 
 const shown = include ? include.flatMap((key) => links.filter((link) => link.key === key)) : links;
-const isButtons = variant === 'buttons';
+const labelled = variant !== 'icons';
 ---
 
-<div class={`social-links ${isButtons ? 'social-links--buttons' : ''} ${className}`}>
+<div class={`social-links social-links--${variant} ${className}`}>
   {
     shown.map((link) => (
       <a
@@ -161,7 +161,7 @@ const isButtons = variant === 'buttons';
         rel={link.href.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
         class="social-link"
       >
-        {isButtons && ['cv_pdf', 'scholar_userid', 'email'].includes(link.key) ? (
+        {labelled && ['cv_pdf', 'scholar_userid', 'email'].includes(link.key) ? (
           <svg
             width={size + 2}
             height={size + 2}
@@ -187,7 +187,13 @@ const isButtons = variant === 'buttons';
         ) : (
           <link.Icon width={size} height={size} aria-hidden="true" />
         )}
-        {isButtons && <span>{site.socialLabels[link.key]}</span>}
+        {labelled && (
+          <span>
+            {variant === 'inline' && link.key === 'scholar_userid'
+              ? site.artwork.weave.scholarLabel
+              : site.socialLabels[link.key]}
+          </span>
+        )}
       </a>
     ))
   }
@@ -217,6 +223,35 @@ const isButtons = variant === 'buttons';
 
   .social-link:hover {
     color: var(--global-theme-color);
+  }
+
+  .social-links--inline {
+    container-type: inline-size;
+    justify-content: space-between;
+    gap: 0;
+  }
+
+  .social-links--inline .social-link {
+    gap: 0.45em;
+    min-height: 2.75rem;
+    color: var(--global-theme-color);
+    font: 530 clamp(1rem, 2.65cqi, 1.2rem)/1 var(--font-serif);
+    letter-spacing: -0.015em;
+  }
+
+  .social-links--inline .social-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  @container (width < 34rem) {
+    .social-links--inline .social-link {
+      min-width: 2.75rem;
+    }
+
+    .social-links--inline .social-link:not(:first-child) span {
+      display: none;
+    }
   }
 
   .social-links--buttons {
@@ -249,12 +284,12 @@ const isButtons = variant === 'buttons';
   }
 
   @container (width >= 22rem) {
-    .hero-links .social-link:first-child {
+    .social-links--buttons .social-link:first-child {
       margin-right: var(--separator-gap, 1.25rem);
       position: relative;
     }
 
-    .hero-links .social-link:first-child:not(:only-child)::after {
+    .social-links--buttons .social-link:first-child:not(:only-child)::after {
       content: '';
       position: absolute;
       left: calc(100% + var(--separator-gap, 1.25rem));
@@ -264,7 +299,7 @@ const isButtons = variant === 'buttons';
   }
 
   @container (34rem <= width < 40rem) {
-    .hero-links {
+    .social-links--buttons {
       --separator-gap: 0.85rem;
       justify-content: space-between;
       column-gap: 0.5rem;
