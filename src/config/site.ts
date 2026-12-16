@@ -143,6 +143,24 @@ export const site = {
         enabled: true,
         /** Turn the painted sky and notebook into shortcuts for the theme and research. */
         shortcuts: true,
+        /** Highlight the opening sentence and link it to the research questions. */
+        researchLead: true,
+        lead: {
+          before: 'I study how ',
+          topic: 'coding agents',
+          after: ' make decisions and how to spot mistakes.',
+        },
+        /** Pair the thread stops with CV logos and a streetcar ticket. */
+        tickets: true,
+        /** Compare local times at the two ends of the thread in the closing panorama. */
+        riverClock: {
+          enabled: true,
+          originZone: 'Asia/Dhaka',
+          destinationZone: 'America/Edmonton',
+          label: 'Compare local times',
+          hint: 'Drag to compare times',
+          reset: 'Back to now',
+        },
         /** Frame paper illustrations as stamps and postmark them when the citation is copied. */
         paperStamps: true,
         /** Offer clean BibTeX on the homepage for entries marked bibtex_show. */
@@ -153,7 +171,7 @@ export const site = {
         day: sketch('coding-day'),
         night: sketch('coding-night'),
         bio: [
-          'I study how coding agents make decisions and how to spot mistakes. I’m an M.Sc. student in Computing Science at the <a href="https://www.ualberta.ca/en/computing-science/index.html">University of Alberta</a>, advised by <a href="https://homepage.zhouyang.me/">Dr. Zhou Yang</a> in the <a href="https://u-a-goose.github.io/">U-A-Goose lab</a>.',
+          'I’m an M.Sc. student in Computing Science at the <a href="https://www.ualberta.ca/en/computing-science/index.html">University of Alberta</a>, advised by <a href="https://homepage.zhouyang.me/">Dr. Zhou Yang</a> in the <a href="https://u-a-goose.github.io/">U-A-Goose lab</a>.',
           'I built healthcare analytics tools at <a href="https://www.iqvia.com/">IQVIA</a> and studied systems reliability at UIUC.',
         ],
         links: ['email', 'github_username', 'scholar_userid', 'cv_pdf'] as SocialKey[],
@@ -422,6 +440,7 @@ export const site = {
         {
           date: '2018–23',
           title: 'BUET',
+          organization: 'Bangladesh University of Engineering and Technology',
           detail: 'I studied Computer Science and Engineering at BUET in Dhaka.',
           link: 'My education',
           href: '/cv/#education',
@@ -429,6 +448,7 @@ export const site = {
         {
           date: '2023–26',
           title: 'IQVIA',
+          organization: 'IQVIA',
           detail:
             'I designed a copilot that let analysts preview dashboard changes before approving them.',
           link: 'My work at IQVIA',
@@ -437,6 +457,7 @@ export const site = {
         {
           date: 'Summer 2026',
           title: 'UIUC',
+          organization: 'UIUC',
           detail:
             'During a remote internship at UIUC, I helped turn real outages into tests for AI agents.',
           link: 'Inside SREGym',
@@ -445,6 +466,7 @@ export const site = {
         {
           date: 'Fall 2026',
           title: 'U of A',
+          organization: 'University of Alberta',
           detail:
             'I started my master’s in Edmonton, where I study how coding agents decide what to do next.',
           link: 'Explore my research',

@@ -9,6 +9,10 @@ import PaperPlane from './PaperPlane.astro';
 import ProfilePhoto from './ProfilePhoto.astro';
 
 const { artwork, author, hero } = site;
+const { desk } = artwork.weave;
+const { lead } = desk;
+const linkResearch =
+  desk.researchLead && site.selectedPapers.enabled && desk.research.entries.length > 0;
 const illustrated = artwork.enabled && !woven;
 const reversible = artwork.enabled && artwork.scenes && artwork.portraitBack;
 const name = (site.title as string) === 'blank' ? author.name : site.title;
@@ -37,7 +41,26 @@ const last = words.pop();
   <div class="intro">
     {
       illustratedHome ? (
-        artwork.weave.desk.bio.map((line) => <p class="desk-bio" set:html={line} />)
+        <>
+          {linkResearch && (
+            <p class="desk-bio research-lead">
+              <a href="#home-questions" aria-describedby="home-questions">
+                {lead.before}
+                <span>{lead.topic}</span>
+                {lead.after}
+                <svg viewBox="0 0 20 23" fill="none" aria-hidden="true">
+                  <path d="M5 2Q12 6 10 20M4 13l6 7 7-6" />
+                </svg>
+              </a>
+            </p>
+          )}
+          {desk.bio.map((line, index) => (
+            <p class="desk-bio">
+              {!linkResearch && index === 0 && lead.before + lead.topic + lead.after + ' '}
+              <span set:html={line} />
+            </p>
+          ))}
+        </>
       ) : (
         <>
           {author.subtitle && <p class="affiliation" set:html={author.subtitle} />}
@@ -621,6 +644,55 @@ const last = words.pop();
     text-decoration-color: var(--thread-color);
   }
 
+  .desk-intro:where(:has(.research-lead)) {
+    row-gap: 0.85cqw;
+    padding-block: 1.3cqw 7.8cqw;
+  }
+  .research-lead {
+    font-size: clamp(1.08rem, 1.58cqw, 1.5rem);
+    font-weight: 580;
+    line-height: 1.21;
+    text-wrap: balance;
+  }
+  .research-lead a {
+    color: inherit;
+    white-space: normal;
+    text-decoration: none;
+  }
+  .research-lead span {
+    position: relative;
+    isolation: isolate;
+    white-space: nowrap;
+    color: var(--global-theme-color);
+  }
+  .research-lead span::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 46% -0.08em 4%;
+    clip-path: polygon(1% 15%, 54% 6%, 100% 0, 99% 80%, 57% 87%, 0 100%, 2% 47%);
+    background: color-mix(in srgb, var(--glint) 46%, transparent);
+    transform-origin: left;
+  }
+  :global([data-theme='dark']) .research-lead span::before {
+    background: color-mix(in srgb, var(--glint) 26%, transparent);
+  }
+  .research-lead svg {
+    display: inline;
+    margin-left: 0.28em;
+    vertical-align: -0.1em;
+    width: 0.82em;
+    stroke: var(--global-theme-color);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .research-lead a:is(:focus-visible, :hover) span {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.14em;
+  }
+
   .desk-intro :global(.hero-links) {
     grid-area: auto / 1 / auto / -1;
     width: 100%;
@@ -641,7 +713,7 @@ const last = words.pop();
   @media (60rem <= width < 72rem) {
     .desk-intro {
       padding-top: 1.25cqw;
-      padding-bottom: 7.5cqw;
+      padding-bottom: 6.25cqw;
       row-gap: 0.7cqw;
     }
     .desk-intro h1 {
@@ -652,6 +724,9 @@ const last = words.pop();
       font-size: 0.96rem;
       line-height: 1.28;
     }
+    .research-lead {
+      font-size: 1.06rem;
+    }
     .desk-intro :global(.hero-links .social-link) {
       font-size: 0.84rem;
     }
@@ -661,25 +736,28 @@ const last = words.pop();
     .desk-intro {
       grid-area: auto;
       justify-self: center;
-      width: min(89%, 35rem);
+      width: min(89%, 38rem);
       margin: 0;
-      padding: clamp(1rem, 5vw, 2rem) 0 0.35rem;
-      row-gap: 0.88rem;
+      padding: 1.1rem 0 0.14rem;
+      row-gap: 0.67rem;
     }
     .desk-intro h1 {
-      font-size: clamp(1.12rem, 6.56vw, 2.45rem);
+      font-size: clamp(1.12rem, 6.56vw, 2.1rem);
       width: 100%;
     }
     .desk-intro .medallion {
       margin-right: 2.6vw;
     }
     .desk-intro .medallion figure {
-      width: min(18.6vw, 5.7rem);
+      width: min(18.6vw, 4.65rem);
       padding: 0.15rem;
     }
     .desk-bio {
       max-width: none;
-      font-size: clamp(1.065rem, 4.4vw, 1.3rem);
+      font-size: clamp(1.02rem, 4.35vw, 1.15rem);
+    }
+    .research-lead {
+      font-size: clamp(1.1rem, 4.85vw, 1.31rem);
     }
     .desk-intro :global(.hero-links .social-link) {
       font-size: clamp(0.77rem, 3.9vw, 1.12rem);
@@ -687,6 +765,21 @@ const last = words.pop();
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    .animated .research-lead span::before {
+      animation: mark-lead 540ms 320ms ease-out backwards;
+    }
+    .animated .research-lead svg {
+      transition: translate 230ms ease-out;
+    }
+    .animated .research-lead a:is(:hover, :focus-visible) svg {
+      translate: 0 0.14em;
+    }
+    @keyframes mark-lead {
+      from {
+        scale: 0 1;
+      }
+    }
+
     .animated .medallion figure::before {
       transition: rotate 560ms cubic-bezier(0.25, 0.75, 0.33, 1);
     }

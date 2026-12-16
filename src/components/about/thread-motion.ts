@@ -19,6 +19,8 @@ export function connectJourney(root: HTMLElement) {
   const panel = root.querySelector<HTMLElement>('#journey-stops')!;
   const fold = panel.querySelector<HTMLElement>('.fold')!;
   const stops = Array.from(panel.querySelectorAll<HTMLButtonElement>('.stop'));
+  const cities = root.querySelectorAll<HTMLButtonElement>('.city');
+  let opener: HTMLButtonElement | undefined;
   const captions = panel.querySelectorAll('p');
   const flock = root.querySelector<SVGGElement>('.flock')!;
   const leader = flock.querySelector<SVGImageElement>('image:last-child')!;
@@ -149,9 +151,23 @@ export function connectJourney(root: HTMLElement) {
   }
 
   function close() {
-    handle!.focus({ preventScroll: true });
     release(-1);
+    (opener ?? handle!).focus({ preventScroll: true });
+    opener = undefined;
   }
+
+  cities.forEach((city, i) => {
+    city.addEventListener(
+      'click',
+      () => {
+        opener = city;
+        const index = i === 0 ? 0 : stops.length - 1;
+        release(index);
+        stops[index].focus({ preventScroll: true });
+      },
+      options,
+    );
+  });
 
   handle.addEventListener(
     'pointerdown',
@@ -221,6 +237,7 @@ export function connectJourney(root: HTMLElement) {
   root.querySelector<HTMLElement>('.journey')!.addEventListener(
     'keydown',
     (event) => {
+      if ((event.target as Element).closest('.city')) return;
       if (event.key === 'Escape' && current >= 0) {
         close();
         return;

@@ -173,6 +173,25 @@ test('Ask links to the complete biography and its project and profile links', as
   );
 });
 
+test('the opening sentence links keyboard users to the research questions on mobile', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  const lead = page.locator('.hero a[href="#home-questions"]');
+  await expect(lead).toHaveAccessibleName(/coding agents/i);
+  await lead.press('Enter');
+  await expect(page).toHaveURL(/#home-questions$/);
+  const heading = page.locator('#home-questions');
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  const header = await page.locator('#site-navbar').boundingBox();
+  expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
+});
+
 test('the notebook opens each research question below the fixed navigation', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
@@ -233,7 +252,16 @@ test('the thread opens, advances and closes from the keyboard with reduced motio
   await expect(handle).toHaveAttribute('aria-expanded', 'true');
   await expect(stops).toBeVisible();
   await expect(stops.locator('button.stop')).toHaveCount(4);
+  const logos = stops.locator('.stop img');
+  await expect(logos).toHaveCount(4);
+  for (const logo of await logos.all()) {
+    await expect(logo).toBeVisible();
+    await expect
+      .poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+  }
   await expect(current).toContainText('BUET');
+  await expect(stops.locator('.story .stub:visible')).toHaveText(/01\s*\/\s*04/);
   await expect(stops.getByRole('link')).toHaveAttribute('href', '/cv/#education');
   const startX = await flock.evaluate((birds) => birds.getBoundingClientRect().left);
   await handle.press('ArrowRight');
@@ -245,6 +273,25 @@ test('the thread opens, advances and closes from the keyboard with reduced motio
   await page.keyboard.press('Escape');
   await expect(handle).toHaveAttribute('aria-expanded', 'false');
   await expect(stops).toBeHidden();
+});
+
+test('the two city pins go to opposite stops and regain focus on close', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  for (const [place, school] of [
+    ['Dhaka', 'BUET'],
+    ['Edmonton', 'U of A'],
+  ]) {
+    const pin = page.getByRole('button', { name: new RegExp(place) });
+    await pin.press('Enter');
+    const stop = page.locator('.stop[aria-current="step"]');
+    await expect(stop).toHaveText(new RegExp(school));
+    await expect(pin).toBeHidden();
+    await expect(stop).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(pin).toBeFocused();
+  }
 });
 
 test('dragging the thread toward Edmonton selects the last stop', async ({ page }) => {
@@ -264,6 +311,7 @@ test('dragging the thread toward Edmonton selects the last stop', async ({ page 
   await page.mouse.up();
   await expect(handle).toHaveAttribute('aria-expanded', 'true');
   await expect(journey.locator('button.stop[aria-current="step"]')).toContainText('U of A');
+  await expect(journey.locator('.story .stub:visible')).toHaveText(/04\s*\/\s*04/);
   await expect(journey.locator('#journey-stops').getByRole('link')).toHaveAttribute(
     'href',
     '/publications/',
@@ -285,8 +333,70 @@ test('the mobile thread works without dragging or horizontal overflow', async ({
   await journey.locator('button.stop').last().click();
   await expect(current).toContainText('U of A');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await page.setViewportSize({ width: 320, height: 740 });
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
+  for (const stop of await journey.locator('button.stop').all()) {
+    await expect(stop).toBeInViewport({ ratio: 1 });
+    expect(await stop.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true);
+  }
   await journey.locator('button.dismiss').click();
   await expect(handle).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('the river clocks compare elapsed hours across daylight saving and return to now', async ({
+  page,
+}) => {
+  // Edmonton jumps from 1:59 to 3:00 while Dhaka keeps the same UTC offset.
+  await page.clock.setFixedTime(new Date('2026-03-08T08:30:00Z'));
+  await page.goto('/');
+  const clock = page.locator('river-clock');
+  const slider = clock.getByRole('slider');
+  const times = clock.locator('time');
+  const live = [/Sun, Mar 8\D+2:30\s*PM/i, /Sun, Mar 8\D+1:30\s*AM/i];
+  await expect(times).toHaveText(live);
+  await expect(clock).toHaveAttribute('data-right-night', '');
+  await expect(slider).toHaveAccessibleName(/\S/);
+  await slider.press('ArrowRight');
+  await expect(times).toHaveText([/3:00\s*PM/i, /3:00\s*AM/i]);
+  await slider.press('End');
+  await expect(times).toHaveText([/Mon, Mar 9\D+2:30\s*AM/i, /Sun, Mar 8\D+2:30\s*PM/i]);
+  await expect(clock).toHaveAttribute('data-left-night', '');
+  await expect(clock).not.toHaveAttribute('data-right-night', '');
+  await clock.getByRole('button').click();
+  await expect(slider).toHaveValue('0');
+  await expect(slider).toBeFocused();
+  await expect(times).toHaveText(live);
+});
+
+test('the river clock keeps Edmonton on Alberta Time after the 2026 change', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-01T07:30:00Z'));
+  await page.goto('/#river-clock');
+  const clock = page.locator('river-clock');
+  const slider = clock.getByRole('slider');
+  const edmonton = clock.locator('time').last();
+  await expect(edmonton).toHaveText(/1:30\s*AM/i);
+  await slider.press('ArrowRight');
+  await expect(edmonton).toHaveText(/2:00\s*AM/i);
+  await slider.press('Escape');
+  await expect(edmonton).toHaveText(/1:30\s*AM/i);
+});
+
+test('both river clocks and controls fit on a narrow screen with reduced motion', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  const clock = page.locator('river-clock');
+  const slider = clock.getByRole('slider');
+  await slider.press('Home');
+  await expect(slider).toHaveValue('-12');
+  await clock.scrollIntoViewIfNeeded();
+  for (const item of await clock.locator('time, input, button').all()) {
+    await expect(item).toBeInViewport({ ratio: 1 });
+  }
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
 });
 
 test('the code view prints the illustrations on demand and preserves the journey', async ({

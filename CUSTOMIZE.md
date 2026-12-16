@@ -205,10 +205,14 @@ The following settings live under `site.artwork.weave`.
 
 - Set **`desk.enabled`** to lead with the illustrated introduction, research questions
   and selected tools. Turn it off to use the original woven project list. Both layouts
-  keep the thread, selected papers, news, About and latest posts. Edit `desk.bio`
+  keep the thread, selected papers, news, About and latest posts. Edit `desk.lead`
+  (the opening sentence, split around the highlighted `topic`), `desk.bio`
   (trusted HTML paragraphs), `desk.links` (social keys), `desk.location` and `desk.back`
   to customize the introduction and footer. The longer biography comes from
   `src/data/about.mdx`. Set `desk.aboutLinks` to choose which social links follow it.
+- **`desk.researchLead`** highlights the opening sentence and links it to the research
+  questions. With this off, or without research questions, the sentence is part of the
+  first biography paragraph.
 - The **coding desk** uses matching 2060 × 763 WebP illustrations in `desk.day` and
   `desk.night`. Keep the left third clear for the introduction. The mobile layout
   places the bio above the right side of this scene. Edit `desk.code` for the short
@@ -248,6 +252,20 @@ The following settings live under `site.artwork.weave`.
   Pull down or press the loop to advance. Drag sideways, select a stop or use the arrow
   keys to explore. Escape closes the journey. With reduced motion or `site.artwork.motion`
   set to `false`, the controls still work and the thread settles instantly.
+- **`desk.tickets`** displays the active stop on a numbered streetcar ticket and adds
+  a logo to each stop with an `organization` matching a key in `site.cv.logos`.
+  The number follows the order of `stops`. Select either city to open the first or
+  last ticket directly. Turn this setting off for text-only stops and city labels.
+- **`desk.riverClock.enabled`** ends the illustrated homepage with a time comparison.
+  Match `originZone` and `destinationZone` to the two city labels using IANA time zone
+  names. The browser calculates both dates from the same instant, including daylight
+  saving changes. On browsers with time zone data from before IANA 2026c, the
+  Edmonton clock accounts for [Alberta's move to permanent UTC−6](https://www.alberta.ca/albertas-new-time-system-abt).
+  Drag or use arrow keys to move up to 12 hours either way in 30-minute
+  steps. The reset button or Escape returns to live time. Edit `label`, `hint` and
+  `reset` for the controls. The skies use 6 a.m. to 6 p.m. as daytime for each city,
+  independent of the page theme. The winter drawing is used from December to February
+  at the destination. These are illustrations, not local weather or sunrise data.
 - Keep the **panoramas** `day`, `winter` and `night` aligned on the same 2172 × 724 canvas.
   The transparent overlays are `goose` (240 × 127), `streetcar` (340 × 119) and `loop`
   (264 × 115). If you move the bridge or sun, adjust the paths in

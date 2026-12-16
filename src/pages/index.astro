@@ -8,6 +8,7 @@ import PaperStamp from '@components/about/PaperStamp.astro';
 import PortfolioTerminal from '@components/about/PortfolioTerminal.astro';
 import ProjectSketch from '@components/about/ProjectSketch.astro';
 import ResearchQuestion from '@components/about/ResearchQuestion.astro';
+import RiverClock from '@components/about/RiverClock.astro';
 import SectionHeading from '@components/about/SectionHeading.astro';
 import WorkIndex from '@components/about/WorkIndex.astro';
 import WovenJourney from '@components/about/WovenJourney.astro';
@@ -342,6 +343,13 @@ if (woven && artwork.weave.firstPaper) {
         )
       }
     </div>
+    {
+      illustratedHome && deskConfig.riverClock.enabled && (
+        <div class="river">
+          <RiverClock />
+        </div>
+      )
+    }
   </div>
 </Base>
 
@@ -363,7 +371,8 @@ if (woven && artwork.weave.firstPaper) {
     overflow-x: clip;
   }
 
-  .masthead {
+  .masthead,
+  .river {
     position: relative;
     isolation: isolate;
     width: 100vw;
@@ -389,7 +398,7 @@ if (woven && artwork.weave.firstPaper) {
   :global(main:has(.desk-home)) {
     scroll-margin-top: var(--navbar-height);
   }
-  .desk-home .masthead {
+  .desk-home :is(.masthead, .river) {
     max-width: 106rem;
     margin-inline: calc(50% - min(50vw, 53rem));
     container-type: inline-size;
