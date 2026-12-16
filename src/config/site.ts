@@ -573,6 +573,7 @@ export const site = {
     /** Project previews. Original figures stay available in the full case studies. */
     projectPreviews: {
       patchsmith: sketch('tools'),
+      'chiaki-ng': sketch('gamepad'),
       contextledger: sketch('ledger'),
       '1brc-csharp': sketch('stopwatch'),
       'deep-learning-framework-capstone': sketch('network'),
