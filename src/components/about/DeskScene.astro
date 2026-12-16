@@ -1,6 +1,9 @@
 ---
+import ThemeToggle from '@components/ThemeToggle.astro';
 import { site } from '@config/site';
 import { withBase } from '@utils/base';
+
+import DeskNotebook from './DeskNotebook.astro';
 
 const { weave, motion } = site.artwork;
 const { desk, terminal } = weave;
@@ -50,6 +53,30 @@ const Screen = terminal.enabled ? 'button' : 'div';
         <path d="M1074 544C1043 496 1128 488 1080 432" pathLength="100" stroke-width="5"></path>
       </g>
     </svg>
+    {
+      desk.shortcuts && site.features.darkmode && (
+        <ThemeToggle class="sky-switch">
+          <svg class="sunlight" viewBox="-80 -80 160 160" fill="none" aria-hidden="true">
+            {Array.from({ length: 16 }, (_, i) => (
+              <path transform={`rotate(${i * 22.5})`} d={i % 2 ? 'M0 -55l-1 -9' : 'M0 -54l1 -18'} />
+            ))}
+          </svg>
+          <svg class="starlight" viewBox="-80 -80 160 160" aria-hidden="true">
+            {[
+              [57, -34, 1],
+              [-60, 19, 0.65],
+              [-38, -51, 0.85],
+              [47, 43, 0.7],
+            ].map(([x, y, s]) => (
+              <path
+                transform={`translate(${x} ${y}) scale(${s})`}
+                d="M0 -12Q1 -1 9 0Q1 1 0 12Q-1 1 -9 0Q-1 -1 0 -12"
+              />
+            ))}
+          </svg>
+        </ThemeToggle>
+      )
+    }
     <Screen
       class="laptop"
       aria-label={terminal.enabled ? terminal.label : undefined}
@@ -57,7 +84,7 @@ const Screen = terminal.enabled ? 'button' : 'div';
       aria-controls={terminal.enabled ? 'portfolio-ask' : undefined}
       title={terminal.enabled ? terminal.label : undefined}
     >
-      <span class="code" aria-hidden="true">
+      <span class="code" aria-hidden="true" style={{ '--lines': desk.code.length }}>
         {
           desk.code.map((line, i) => (
             <span class="line" style={{ '--line': i, '--chars': line.length }}>
@@ -68,6 +95,7 @@ const Screen = terminal.enabled ? 'button' : 'div';
         <span class="prompt">&gt; {terminal.enabled && <span>{terminal.ask}</span>}<i></i></span>
       </span>
     </Screen>
+    {desk.shortcuts && site.selectedPapers.enabled && <DeskNotebook />}
   </div>
 </div>
 
@@ -123,6 +151,54 @@ const Screen = terminal.enabled ? 'button' : 'div';
   .flock image {
     transform-box: fill-box;
     transform-origin: center;
+  }
+
+  /* Both skies share a center at (1456, 112) on the original print. */
+  .print :global(.sky-switch) {
+    position: absolute;
+    left: 70.68%;
+    top: 14.68%;
+    translate: -50% -50%;
+    width: max(44px, 6%);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .print :global(.sky-switch:focus-visible) {
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--foam);
+  }
+  .sunlight,
+  .starlight {
+    position: absolute;
+    width: 7.77cqw;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .sunlight {
+    stroke: var(--thread-color);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+  .starlight {
+    display: none;
+    fill: var(--prompt);
+  }
+  :global([data-theme='dark']) .sunlight {
+    display: none;
+  }
+  :global([data-theme='dark']) .starlight {
+    display: block;
+  }
+  :global(.sky-switch:is(:hover, :focus-visible)) :is(.sunlight, .starlight) {
+    opacity: 1;
   }
 
   /* Register the terminal with the painted screen, including its perspective. */
@@ -187,10 +263,12 @@ const Screen = terminal.enabled ? 'button' : 'div';
     background: var(--syntax);
   }
   .prompt span {
-    display: none;
+    display: inline-block;
+    margin-right: 0.32em;
   }
   .laptop:is(:hover, :focus-visible) .prompt span {
-    display: inline;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
   }
 
   @media (width > 106rem) {
@@ -223,11 +301,35 @@ const Screen = terminal.enabled ? 'button' : 'div';
         0.4em no-repeat;
     }
     .prompt {
-      font-size: 1.25em;
+      font-size: 1.8em;
+      line-height: 1;
     }
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    .motion :is(.sunlight, .starlight) {
+      scale: 0.74;
+      rotate: -15deg;
+      transition:
+        opacity 180ms,
+        scale 350ms cubic-bezier(0.2, 1.6, 0.45, 1),
+        rotate 500ms;
+    }
+    .motion :global(.sky-switch:is(:hover, :focus-visible)) :is(.sunlight, .starlight) {
+      scale: 1;
+      rotate: 0deg;
+    }
+    .motion .prompt {
+      animation: prompt-in 220ms ease-out calc(350ms + var(--lines) * 640ms) backwards;
+    }
+    .motion .laptop:is(:hover, :focus-visible) .prompt {
+      --prompt-start: 1;
+    }
+    @keyframes prompt-in {
+      from {
+        opacity: var(--prompt-start, 0);
+      }
+    }
     .motion .line {
       animation: type-line 0.62s steps(var(--chars)) calc(350ms + var(--line) * 640ms) backwards;
     }

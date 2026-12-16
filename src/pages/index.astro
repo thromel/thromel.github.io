@@ -1,7 +1,10 @@
 ---
+import AirMail from '@components/about/AirMail.astro';
 import Arrow from '@components/about/Arrow.astro';
+import CitationCopy from '@components/about/CitationCopy.astro';
 import DeskIndex from '@components/about/DeskIndex.astro';
 import HomeHero from '@components/about/HomeHero.astro';
+import PaperStamp from '@components/about/PaperStamp.astro';
 import PortfolioTerminal from '@components/about/PortfolioTerminal.astro';
 import ProjectSketch from '@components/about/ProjectSketch.astro';
 import ResearchQuestion from '@components/about/ResearchQuestion.astro';
@@ -60,6 +63,7 @@ const { labels } = site.publications;
 const showPapers = selectedPapers.length > 0;
 const showNews = renderedAnnouncements.length > 0;
 const { artwork } = site;
+const { desk: deskConfig } = artwork.weave;
 const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
 const paperSection = illustratedHome
   ? { ...site.selectedPapers, title: artwork.weave.desk.papersTitle }
@@ -103,7 +107,11 @@ if (woven && artwork.weave.firstPaper) {
               />
               <ol class="paper-list">
                 {selectedPapers.map((entry) => {
-                  const illustration = !woven && artwork.enabled && artwork.papers[entry.key];
+                  const illustration = artwork.enabled && artwork.papers[entry.key];
+                  const showCitation =
+                    illustratedHome &&
+                    deskConfig.copyCitations &&
+                    getBoolField(entry, 'bibtex_show');
                   const status = woven && artwork.weave.statuses[entry.key];
                   const story =
                     woven && artwork.weave.showStories && artwork.weave.questions[entry.key];
@@ -112,14 +120,10 @@ if (woven && artwork.weave.firstPaper) {
                   const { abbr, note, award, arxiv, pdf } = entry.fields;
                   const venue = getVenue(entry) || note;
                   const pdfHref = pdf && (pdf.startsWith('http') ? pdf : `${pdfDir}${pdf}`);
-                  const path = `/publications/${entry.key}/`;
-                  const href = withBase(path);
-                  const coveredAbove =
-                    illustratedHome &&
-                    artwork.weave.desk.research.entries.some((question) => question.href === path);
+                  const href = withBase(`/publications/${entry.key}/`);
                   return (
                     <li>
-                      {illustration && (
+                      {!woven && illustration && (
                         <img
                           class="ink-sketch"
                           src={withBase(illustration)}
@@ -139,7 +143,15 @@ if (woven && artwork.weave.firstPaper) {
                           )}
                         </div>
                         <h3 id={entry.key}>
-                          <a href={href}>{getTitle(entry)}</a>
+                          <a href={href}>
+                            {illustratedHome && deskConfig.paperStamps && illustration && (
+                              <PaperStamp src={illustration} year={year} />
+                            )}
+                            <span class="paper-title">
+                              {getTitle(entry)}
+                              {illustratedHome && <Arrow diagonal />}
+                            </span>
+                          </a>
                         </h3>
                         <p>
                           {authors.map((a, i) => (
@@ -151,13 +163,12 @@ if (woven && artwork.weave.firstPaper) {
                         </p>
                         {!status && venue && <p>{venue}</p>}
                         {story &&
-                          !coveredAbove &&
                           (illustratedHome ? (
-                            <p class="takeaway">{story.answer}</p>
+                            <p class="takeaway">{story.takeaway ?? story.answer}</p>
                           ) : (
                             <ResearchQuestion story={story} />
                           ))}
-                        {(!woven || arxiv || pdfHref) && (
+                        {(!woven || arxiv || pdfHref || showCitation) && (
                           <div class="paper-links">
                             {arxiv && (
                               <a
@@ -185,6 +196,7 @@ if (woven && artwork.weave.firstPaper) {
                                 {labels.pdf}
                               </a>
                             )}
+                            {showCitation && <CitationCopy entry={entry} />}
                             {!woven && (
                               <a aria-describedby={entry.key} href={href}>
                                 {labels.details} <Arrow />
@@ -245,16 +257,20 @@ if (woven && artwork.weave.firstPaper) {
                   );
                 })}
               </ul>
-              {illustratedHome && artwork.sections.news && (
-                <img
-                  class="news-sketch ink-sketch"
-                  width="860"
-                  height="418"
-                  loading="lazy"
-                  alt=""
-                  src={withBase(artwork.sections.news)}
-                />
-              )}
+              {illustratedHome &&
+                artwork.sections.news &&
+                (deskConfig.airMail && site.author.email ? (
+                  <AirMail />
+                ) : (
+                  <img
+                    class="news-sketch ink-sketch"
+                    width="860"
+                    height="418"
+                    loading="lazy"
+                    alt=""
+                    src={withBase(artwork.sections.news)}
+                  />
+                ))}
             </section>
           )}
         </div>
@@ -754,12 +770,12 @@ if (woven && artwork.weave.firstPaper) {
   }
 
   @media (width < 38rem) {
-    .paper-list > li:has(img) {
+    .paper-list > li:has(> img) {
       display: grid;
       grid-template-columns: 28% minmax(0, 1fr);
       gap: 0 0.7rem;
     }
-    .paper-list li:has(img) .paper-body {
+    .paper-list li:has(> img) .paper-body {
       display: contents;
     }
     .paper-list img {
@@ -801,8 +817,28 @@ if (woven && artwork.weave.firstPaper) {
   .desk-home .about-heading {
     align-items: center;
   }
+  .desk-home .news {
+    display: flex;
+    flex-direction: column;
+  }
+  .desk-home .paper-body {
+    width: 100%;
+    min-width: 0;
+  }
   .desk-home .paper-body p:not(.takeaway) {
     color: var(--global-text-color-light);
+  }
+  .desk-home .paper-title {
+    display: flow-root;
+    text-wrap: balance;
+  }
+  .desk-home .paper-title :global(svg) {
+    display: inline;
+    width: 0.88em;
+    height: 0.88em;
+    margin-left: 0.26em;
+    vertical-align: -0.03em;
+    color: var(--global-theme-color);
   }
   .desk-home .paper-body .takeaway {
     margin-top: 0.5rem;

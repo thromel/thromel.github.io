@@ -1,0 +1,156 @@
+---
+import { site } from '@config/site';
+import { withBase } from '@utils/base';
+
+interface Props {
+  src: string;
+  year: number;
+}
+const { src, year } = Astro.props;
+---
+
+<span class="stamp" aria-hidden="true">
+  <span class="sheet">
+    <span class="picture">
+      <img class="ink-sketch" src={withBase(src)} width="456" height="304" alt="" />
+      {site.artwork.weave.ascii && <canvas class="ascii-print ink-sketch" />}
+    </span>
+  </span>
+  <svg
+    class="postmark"
+    viewBox="0 0 120 68"
+    fill="none"
+    stroke="currentColor"
+    stroke-linecap="round"
+  >
+    <circle cx="83" cy="34" r="30" stroke-width="2.4"></circle>
+    <circle cx="83" cy="34" r="26"></circle>
+    <path d="M56 40h54M56 21h54" stroke-width="1.4"></path>
+    <path d="m72 29 7 7 16-13" stroke-width="4" stroke-linejoin="round"></path>
+    {
+      year > 0 && (
+        <text x="83" y="52" fill="currentColor" stroke="none" text-anchor="middle">
+          {year}
+        </text>
+      )
+    }
+    {
+      [20, 28, 36, 44].map((y) => (
+        <path transform={`translate(1 ${y})`} d="M0 0c17-10 27 10 47 0" stroke-width="2" />
+      ))
+    }
+  </svg>
+</span>
+
+<style>
+  .stamp {
+    --tilt: 5deg;
+    --dye: #3894c4;
+    --edge: color-mix(in srgb, var(--dye) 70%, var(--global-text-color));
+    --paper: color-mix(in srgb, var(--global-bg-color) 92%, var(--dye));
+    --gum: rgb(12 24 64 / 26%);
+    float: right;
+    position: relative;
+    width: clamp(5.35rem, 8.6vw, 8.35rem);
+    margin: -0.5em 0.35em 0.55em 1em;
+    rotate: var(--tilt);
+    line-height: 1;
+    filter: drop-shadow(0 1px 1px var(--gum));
+  }
+  :global(li:nth-child(3n + 2)) .stamp {
+    --tilt: -4deg;
+    --dye: #d89122;
+  }
+  :global(li:nth-child(3n)) .stamp {
+    --tilt: 3deg;
+    --dye: #de5d51;
+  }
+  .sheet {
+    display: block;
+    padding: 6.5%;
+    background: var(--paper);
+    /* Offset the perforations so the holes always meet at a corner. */
+    --punch: transparent 1.65px, black 2px;
+    mask:
+      radial-gradient(circle at 50% 0, var(--punch)) -4px 0 / 8px 100% round,
+      radial-gradient(circle at 50% 100%, var(--punch)) -4px 0 / 8px 100% round,
+      radial-gradient(circle at 0 50%, var(--punch)) 0 -4px / 100% 8px round,
+      radial-gradient(circle at 100% 50%, var(--punch)) 0 -4px / 100% 8px round;
+    mask-composite: intersect;
+  }
+  .picture {
+    position: relative;
+    display: block;
+    background: color-mix(in srgb, var(--paper) 86%, var(--dye));
+    border: 1px solid var(--edge);
+    outline: 1px solid var(--edge);
+    outline-offset: 1px;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .postmark {
+    display: none;
+    position: absolute;
+    width: 100%;
+    right: -10%;
+    bottom: -16%;
+    rotate: -18deg;
+    color: var(--thread-color);
+    pointer-events: none;
+  }
+  text {
+    font: 700 12px var(--font-mono);
+    letter-spacing: 0.05em;
+  }
+  :global(li:has(citation-copy[data-stamped])) .postmark {
+    display: block;
+  }
+  @media (width < 34rem) {
+    .stamp {
+      width: clamp(4.4rem, 22vw, 6.3rem);
+      margin: 0 0.2em 0.4em 0.75em;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.animated) .stamp {
+      transition:
+        rotate 300ms ease,
+        translate 300ms ease;
+    }
+    :global(
+        .animated
+          li:has(a:is(:hover, :focus-visible), citation-copy button:is(:hover, :focus-visible))
+      )
+      .stamp {
+      rotate: 0deg;
+      translate: 0 -4px;
+    }
+    :global(.animated) .postmark {
+      animation: stamp 260ms ease-out;
+    }
+    :global(.animated li:has(citation-copy[data-stamped])) .sheet {
+      animation: press 300ms ease-out;
+    }
+    @keyframes stamp {
+      from {
+        scale: 1.65;
+        opacity: 0;
+      }
+      55% {
+        scale: 0.92;
+        opacity: 1;
+      }
+    }
+    @keyframes press {
+      48% {
+        scale: 1;
+      }
+      56% {
+        scale: 0.945;
+      }
+    }
+  }
+</style>

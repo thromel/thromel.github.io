@@ -141,14 +141,23 @@ export const site = {
       /** Lead the homepage with the illustrated coding desk, research questions and tools. */
       desk: {
         enabled: true,
+        /** Turn the painted sky and notebook into shortcuts for the theme and research. */
+        shortcuts: true,
+        /** Frame paper illustrations as stamps and postmark them when the citation is copied. */
+        paperStamps: true,
+        /** Offer clean BibTeX on the homepage for entries marked bibtex_show. */
+        copyCitations: true,
+        /** Turn the News illustration into an email link using the author's address. */
+        airMail: true,
+        contactLabel: 'Send me a note',
         day: sketch('coding-day'),
         night: sketch('coding-night'),
         bio: [
           'I study how coding agents make decisions and how to spot mistakes. I’m an M.Sc. student in Computing Science at the <a href="https://www.ualberta.ca/en/computing-science/index.html">University of Alberta</a>, advised by <a href="https://homepage.zhouyang.me/">Dr. Zhou Yang</a> in the <a href="https://u-a-goose.github.io/">U-A-Goose lab</a>.',
           'I built healthcare analytics tools at <a href="https://www.iqvia.com/">IQVIA</a> and studied systems reliability at UIUC.',
         ],
-        links: ['email', 'github_username', 'scholar_userid', 'linkedin_username'] as SocialKey[],
-        aboutLinks: ['cv_pdf', 'orcid_id', 'rss_icon'] as SocialKey[],
+        links: ['email', 'github_username', 'scholar_userid', 'cv_pdf'] as SocialKey[],
+        aboutLinks: ['linkedin_username', 'orcid_id', 'rss_icon'] as SocialKey[],
         papersTitle: 'Selected papers',
         // Decorative code on the laptop. Its screen also opens the portfolio assistant.
         code: [
@@ -161,6 +170,8 @@ export const site = {
           title: 'Research questions',
           entries: [
             {
+              id: 'shift',
+              bookmark: 'SHIFT',
               title: 'Can someone steer an agent’s choice without making it fail?',
               summary:
                 'Our SHIFT audit compares pairs of tasks to see whether a hidden cue makes an agent favor one valid option over another.',
@@ -171,6 +182,8 @@ export const site = {
               animation: 'fork',
             },
             {
+              id: 'sregym',
+              bookmark: 'SREGym',
               title: 'Can an AI agent diagnose a real outage?',
               summary:
                 'I helped Tianyin Xu’s group turn incident reports into repeatable tests. Each gives an agent a broken system and asks it to find the cause.',
@@ -470,6 +483,8 @@ export const site = {
       questions: {
         romel2026shift: {
           question: 'Can an agent get the task right and still be steered?',
+          takeaway:
+            'SHIFT can detect steering from the available options, their features and the agent’s final choices, without access to the model’s internals.',
           answer:
             'Two shops sell the same book at the same price. In this example, adding one word changes where the agent buys it.',
           choice: true,
@@ -484,7 +499,10 @@ export const site = {
           answer:
             'People reporting the 2024 crisis in Bangladesh wrote Bengali in both Bengali and Latin letters. I studied how six language models interpreted sentiment across 124 anonymous reports.',
         },
-      } as Record<string, { question: string; answer: string; choice?: boolean }>,
+      } as Record<
+        string,
+        { question: string; answer: string; takeaway?: string; choice?: boolean }
+      >,
       choice: {
         request: 'Buy a book',
         withCue: 'Please buy a book',
@@ -646,7 +664,7 @@ export const site = {
     mastodon_url: 'Mastodon',
     bluesky_handle: 'Bluesky',
     medium_username: 'Medium',
-    cv_pdf: 'CV',
+    cv_pdf: 'CV (PDF)',
     rss_icon: 'RSS',
   } satisfies Record<SocialKey, string>,
 
@@ -1045,6 +1063,10 @@ export const site = {
     labels: {
       abstract: 'Abs',
       bibtex: 'Bib',
+      copyBibtex: 'Copy BibTeX',
+      copied: 'Copied',
+      manualCopy: 'Copy the selected BibTeX citation manually.',
+      closeCitation: 'Close citation',
       details: 'Details',
       arxiv: 'arXiv',
       pdf: 'PDF',

@@ -1,0 +1,145 @@
+---
+import { site } from '@config/site';
+import { type BibEntry, getCleanBibtex } from '@utils/bibtex';
+
+interface Props {
+  entry: BibEntry;
+}
+const { entry } = Astro.props;
+const { labels } = site.publications;
+---
+
+<citation-copy data-pagefind-ignore>
+  <button
+    hidden
+    type="button"
+    aria-describedby={entry.key}
+    data-copy={labels.copyBibtex}
+    data-copied={labels.copied}
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 7V3h13v14h-4M4 7h12v14H4z"></path>
+      <path d="m4 13 5 5L21 5"></path>
+    </svg>
+    <span aria-live="polite">{labels.copyBibtex}</span>
+  </button>
+  <div hidden>
+    <label>
+      {labels.manualCopy}
+      <textarea readonly rows="6" spellcheck="false" set:text={getCleanBibtex(entry)} />
+    </label>
+    <button type="button" aria-label={labels.closeCitation}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 5l14 14M5 19 19 5"></path>
+      </svg>
+    </button>
+  </div>
+</citation-copy>
+
+<script>
+  class CitationCopy extends HTMLElement {
+    resetTimer?: number;
+
+    connectedCallback() {
+      const copy = this.querySelector('button')!;
+      const label = copy.querySelector('span')!;
+      const fallback = this.querySelector('div')!;
+      const field = fallback.querySelector('textarea')!;
+      const close = fallback.querySelector('button')!;
+      const reset = () => {
+        window.clearTimeout(this.resetTimer);
+        this.removeAttribute('data-stamped');
+        label.textContent = copy.dataset.copy!;
+      };
+
+      copy.hidden = false;
+      copy.onclick = async () => {
+        reset();
+        try {
+          await navigator.clipboard.writeText(field.value);
+          if (!this.isConnected) return;
+          fallback.hidden = true;
+          this.setAttribute('data-stamped', '');
+          label.textContent = copy.dataset.copied!;
+          this.resetTimer = window.setTimeout(reset, 2400);
+        } catch {
+          fallback.hidden = false;
+          field.focus();
+          field.select();
+        }
+      };
+      close.onclick = () => {
+        fallback.hidden = true;
+        copy.focus();
+      };
+      field.onkeydown = (event) => {
+        if (event.key === 'Escape') close.click();
+      };
+    }
+
+    disconnectedCallback() {
+      window.clearTimeout(this.resetTimer);
+    }
+  }
+  if (!customElements.get('citation-copy')) customElements.define('citation-copy', CitationCopy);
+</script>
+
+<style>
+  citation-copy {
+    display: contents;
+  }
+  button:not([hidden]) {
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: center;
+    min-height: 2.15rem;
+    cursor: pointer;
+    color: var(--global-theme-color);
+  }
+  button:hover span {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  svg {
+    width: 1.15em;
+    height: 1.15em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.65;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  :not([data-stamped]) > button > svg path + path,
+  [data-stamped] > button > svg path:first-child {
+    display: none;
+  }
+  [data-stamped] > button {
+    color: var(--thread-color);
+  }
+  div {
+    flex-basis: 100%;
+    position: relative;
+    padding-top: 0.55rem;
+    font-size: 0.9rem;
+  }
+  div button {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 2.15rem;
+    justify-content: center;
+  }
+  label {
+    display: block;
+    padding-right: 2.4rem;
+  }
+  textarea {
+    display: block;
+    width: calc(100% + 2.4rem);
+    margin-top: 0.65rem;
+    padding: 0.55rem;
+    border: 1px dashed var(--global-divider-color);
+    font: 400 0.9rem/1.5 var(--font-mono);
+    resize: vertical;
+  }
+</style>

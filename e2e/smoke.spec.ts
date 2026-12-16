@@ -89,11 +89,19 @@ test('homepage shows paper credits, status, full texts and dated news and posts'
   await expect(papers.locator('.paper-body strong')).toHaveText(
     Array(3).fill(configuredAuthorName),
   );
+  await expect(papers.locator('.takeaway')).toHaveCount(3);
+  await expect(papers.locator('.takeaway').first()).toContainText('SHIFT');
   await expect(papers.getByRole('link', { name: 'PDF' })).toHaveCount(2);
   await expect(papers.getByRole('link', { name: 'arXiv' })).toHaveAttribute(
     'href',
     /arxiv\.org\/abs\//,
   );
+  const email = await page.locator('.hero-links a[href^="mailto:"]').getAttribute('href');
+  const note = page
+    .locator('[aria-labelledby="home-news"]')
+    .getByRole('link', { name: /Send me a note/ });
+  await expect(note).toBeVisible();
+  await expect(note).toHaveAttribute('href', email!);
   for (const section of ['home-news', 'home-posts']) {
     const entries = page.locator(`[aria-labelledby="${section}"] li`);
     await expect(entries).toHaveCount(3);
@@ -102,6 +110,41 @@ test('homepage shows paper credits, status, full texts and dated news and posts'
       await expect(item.locator('a').first()).toBeVisible();
     }
   }
+});
+
+test('selected papers copy clean BibTeX including the SHIFT review note', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  const papers = page.locator('.paper-list li');
+  await expect(papers.getByRole('button', { name: 'Copy BibTeX' })).toHaveCount(3);
+  const shift = papers.filter({ hasText: 'Choice as an Attack' });
+  await shift.getByRole('button', { name: 'Copy BibTeX' }).click();
+  await expect(shift.getByRole('button', { name: 'Copied' })).toBeVisible();
+  const bibtex = await page.evaluate(() => navigator.clipboard.readText());
+  expect(bibtex).toMatch(/^@misc\{romel2026shift,/);
+  expect(bibtex).toMatch(/note\s*=\s*\{In review at ACL ARR[^}]*manuscript not public\}/);
+  expect(bibtex).not.toMatch(/^\s*(abbr|abstract|preview|tldr|selected|bibtex_show)\s*=/m);
+});
+
+test('a blocked clipboard leaves a readable citation for manual copying on mobile', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = async () => {
+      throw new DOMException('Clipboard blocked', 'NotAllowedError');
+    };
+  });
+  await page.goto('/');
+  const shift = page.locator('.paper-list li').filter({ hasText: 'Choice as an Attack' });
+  await shift.getByRole('button', { name: 'Copy BibTeX' }).click();
+  const citation = shift.locator('textarea[readonly]');
+  await expect(citation).toBeVisible();
+  await expect(citation).toHaveValue(/^@misc\{romel2026shift,/);
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
 });
 
 test('Ask links to the complete biography and its project and profile links', async ({ page }) => {
@@ -117,18 +160,38 @@ test('Ask links to the complete biography and its project and profile links', as
   await expect(page.locator('#home-about')).toBeInViewport();
   const about = page.locator('[aria-labelledby="home-about"]');
   await expect(about).toContainText('three years');
-  for (const href of [
-    '/projects/scoped-memory-night-off/',
-    '/projects/text2schema/',
-    '/assets/pdf/cv.pdf',
-    '/rss.xml',
-  ]) {
+  for (const href of ['/projects/scoped-memory-night-off/', '/projects/text2schema/', '/rss.xml']) {
     await expect(about.locator(`a[href="${href}"]`)).toBeVisible();
   }
   await expect(about.getByRole('link', { name: 'ORCID' })).toHaveAttribute(
     'href',
     /^https:\/\/orcid.org\//,
   );
+  await expect(about.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute(
+    'href',
+    /^https:\/\/www.linkedin.com\/in\//,
+  );
+});
+
+test('the notebook opens each research question below the fixed navigation', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, id] of [
+    [1280, 'shift'],
+    [320, 'sregym'],
+  ] as const) {
+    await page.setViewportSize({ width, height: 740 });
+    const target = `#question-${id}`;
+    const tab = page.locator(`.notes a[href="${target}"]`);
+    if (width === 1280) await tab.press('Enter');
+    else await tab.locator('span').click();
+    const question = page.locator(target);
+    await expect(question).toBeFocused();
+    await expect(question).toBeInViewport({ ratio: 1 });
+    const header = await page.locator('#site-navbar').boundingBox();
+    expect((await question.boundingBox())!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+  }
 });
 
 test('homepage questions link to SHIFT and SREGym and keep the demo on the paper page', async ({
@@ -208,13 +271,15 @@ test('dragging the thread toward Edmonton selects the last stop', async ({ page 
 });
 
 test('the mobile thread works without dragging or horizontal overflow', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 390, height: 680 });
   await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
   const journey = page.locator('woven-journey');
   const handle = journey.locator('button.handle');
   const current = journey.locator('button.stop[aria-current="step"]');
   await handle.click();
   await expect(current).toContainText('BUET');
+  await expect(journey.locator('.story')).toBeInViewport({ ratio: 1 });
   await handle.click();
   await expect(current).toContainText('IQVIA');
   await journey.locator('button.stop').last().click();
@@ -235,6 +300,7 @@ test('the code view prints the illustrations on demand and preserves the journey
   await button.press('Enter');
   await expect(button).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.catalogue .ascii-print[data-printed]')).toHaveCount(5);
+  await expect(page.locator('.paper-list .ascii-print[data-printed]')).toHaveCount(3);
   await expect(page.locator('.posts .ascii-print[data-printed]')).toHaveCount(3);
   await expect(page.locator('woven-journey .ascii-print[data-printed]')).toHaveCount(2);
   await page.locator('woven-journey .handle').press('End');
@@ -429,8 +495,9 @@ test('the illustrated desk follows the motion preference and the footer returns 
   await page.setViewportSize({ width: 390, height: 740 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
-  const details = ['.code .line', '.steam path', '.ripples path'].map((selector) =>
-    page.locator('woven-journey').locator(selector).first(),
+  await page.locator('.notes a').first().hover();
+  const details = ['.code .line', '.steam path', '.ripples path', '.notes .ink path'].map(
+    (selector) => page.locator('woven-journey').locator(selector).first(),
   );
   for (const detail of details) await expect(detail).not.toHaveCSS('animation-name', 'none');
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -466,7 +533,7 @@ test('portrait works by pointer and keyboard with and without motion', async ({ 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(streetcar).toHaveCSS('animation-name', 'none');
   await expect(goose).toHaveCSS('animation-name', 'none');
-  await page.locator('[data-light-toggle]:visible').click();
+  await page.locator('#site-navbar [data-light-toggle]').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   expect(await page.locator('html[data-theme-spread]').count()).toBe(0);
   await expect(night).toBeVisible();
@@ -529,7 +596,8 @@ test('profile links fit one row at phone, tablet and laptop widths', async ({ pa
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
   const profileLinks = page.locator('.hero-links a');
-  await expect(profileLinks).toHaveText(['Email', 'GitHub', 'Scholar', 'LinkedIn']);
+  await expect(profileLinks).toHaveText(['Email', 'GitHub', 'Scholar', 'CV (PDF)']);
+  await expect(profileLinks.last()).toHaveAttribute('href', '/assets/pdf/cv.pdf');
   for (const width of [320, 390, 510, 768, 1024, 1170, 1280, 1437, 1440]) {
     await page.setViewportSize({ width, height: 850 });
     const rows = await profileLinks.evaluateAll(
@@ -651,11 +719,31 @@ for (const vp of [
 
 // ── Dark mode & theme-color meta ──────────────────────────────────────────────
 
+test('the illustrated sky and navigation stay in sync when either changes the theme', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const sky = page.locator('.sky-switch');
+  const nav = page.locator('#site-navbar [data-light-toggle]');
+  await expect(sky).toHaveAccessibleName('Switch to dark mode');
+  await sky.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(sky).toHaveAccessibleName('Switch to light mode');
+  await expect(nav).toHaveAccessibleName('Switch to light mode');
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme-spread');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await nav.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(sky).toHaveAccessibleName('Switch to dark mode');
+  await expect(nav).toHaveAccessibleName('Switch to dark mode');
+});
+
 test('rapid theme changes persist and the portrait works on return', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
   await page.goto('/');
   const html = page.locator('html');
-  await page.locator('[data-light-toggle]:visible').dblclick();
+  await page.locator('#site-navbar [data-light-toggle]').dblclick();
   await expect(html).not.toHaveAttribute('data-theme-spread');
   await expect(html).toHaveAttribute('data-theme', 'light');
   expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('light');
@@ -681,7 +769,7 @@ test('clicking theme toggle switches data-theme, updates theme-color, and persis
   const expectedNextTheme = initialTheme === 'dark' ? 'light' : 'dark';
   const expectedMetaColor = expectedNextTheme === 'dark' ? '#111317' : '#faf9f6';
 
-  await page.locator('[data-light-toggle]:visible').first().click();
+  await page.locator('#site-navbar [data-light-toggle]').click();
 
   await expect(html).toHaveAttribute('data-theme', expectedNextTheme);
   await expect(page.locator('meta#theme-color')).toHaveAttribute('content', expectedMetaColor);

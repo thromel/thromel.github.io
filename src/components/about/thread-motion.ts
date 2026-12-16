@@ -17,6 +17,7 @@ export function connectJourney(root: HTMLElement) {
   if (!handle) return;
   const cord = root.querySelector<SVGPathElement>('#red-thread')!;
   const panel = root.querySelector<HTMLElement>('#journey-stops')!;
+  const fold = panel.querySelector<HTMLElement>('.fold')!;
   const stops = Array.from(panel.querySelectorAll<HTMLButtonElement>('.stop'));
   const captions = panel.querySelectorAll('p');
   const flock = root.querySelector<SVGGElement>('.flock')!;
@@ -134,6 +135,17 @@ export function connectJourney(root: HTMLElement) {
     lastFrame = performance.now();
     if (Math.abs(pull) < 1) vy = 180;
     settle(lastFrame);
+    // Measure the expanding grid only on release. Discount the temporary
+    // margin below the stretched cord so it doesn't cause extra scrolling.
+    if (index >= 0) {
+      const bottom = panel.getBoundingClientRect().top + fold.scrollHeight - Math.max(0, pull);
+      if (bottom > innerHeight) {
+        window.scrollBy({
+          top: bottom - innerHeight + 16,
+          behavior: canAnimate() ? 'smooth' : 'instant',
+        });
+      }
+    }
   }
 
   function close() {

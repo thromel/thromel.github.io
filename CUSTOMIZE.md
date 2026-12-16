@@ -215,10 +215,25 @@ The following settings live under `site.artwork.weave`.
   decorative lines on the laptop. Screen, steam and ripple positions are in
   `src/components/about/DeskScene.astro`. The geese and streetcar follow the thread
   in `thread-motion.ts`. Set `site.artwork.motion` to `false` to disable motion.
-- The **research questions** in `desk.research.entries` each have a `title`, `summary`,
+- Set **`desk.shortcuts`** to let the sun and moon change themes and turn the open notebook
+  into links to the first two research questions. The tabs use each entry’s `bookmark`
+  for the short label and `id` for the link to `#question-<id>`. Keep IDs unique and stable.
+  The sky button follows `site.features.darkmode`. Edit `DeskNotebook.astro` to align the
+  two animated ink paths if the artwork changes. A pencil circle marks the linked
+  question until the URL fragment changes.
+- Set **`desk.paperStamps`** to frame the corresponding `site.artwork.papers` drawings
+  beside the selected paper titles. **`desk.copyCitations`** adds a BibTeX copy button
+  for entries with `bibtex_show = {true}`. A successful copy adds a temporary postmark.
+  If the clipboard is blocked, readers can select the citation manually.
+  The button and fallback use `site.publications.labels`.
+- Set **`desk.airMail`** to link the News drawing and `desk.contactLabel` to
+  `site.author.email`. The plane follows its trail when `site.artwork.paperPlane`
+  and motion are enabled. The layers in `AirMail.astro` use coordinates from the
+  original 860 × 418 sketch. Turn off `desk.airMail` for a plain replacement image.
+- The **research questions** in `desk.research.entries` also have a `title`, `summary`,
   `detail` (source or status), `image` and `href`. The heading `desk.papersTitle` introduces
-  the bibliography below. With `showStories` enabled, the list includes the answer from
-  `questions` for each paper that has one, skipping papers already explained above.
+  the bibliography below. With `showStories` enabled, each listed paper uses its
+  `questions` entry’s optional `takeaway` or falls back to the entry’s `answer`.
   Interactive examples open on their publication pages.
   For `desk.tools.entries`, set a project `id`, a short `detail` and an `image`.
   The title comes from the project name up to the first colon. Switch each column

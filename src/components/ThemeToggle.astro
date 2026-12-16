@@ -1,6 +1,10 @@
 ---
 import { site } from '@config/site';
 
+interface Props {
+  class?: string;
+}
+
 const { theme } = site.navbar.labels;
 const { enabled, motion, scenes } = site.artwork;
 ---
@@ -10,54 +14,56 @@ const { enabled, motion, scenes } = site.artwork;
   data-theme-motion={enabled && motion && scenes ? '' : undefined}
   data-label-light={theme.light}
   data-label-dark={theme.dark}
-  class="theme-toggle-btn"
+  class:list={['theme-toggle-btn', Astro.props.class]}
   type="button"
   title={theme.dark}
   aria-label={theme.dark}
 >
-  <!-- Moon icon: shown in light mode (click to go dark) -->
-  <span data-light-toggle-icon="moon">
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      width="24"
-      height="24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.5"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M22.5 14A10.5 10.5 0 1 1 10 1.5 8.5 8.5 0 0 0 22.5 14Z"></path>
-    </svg>
-  </span>
+  <slot>
+    <!-- Moon icon: shown in light mode (click to go dark) -->
+    <span data-light-toggle-icon="moon">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        width="24"
+        height="24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M22.5 14A10.5 10.5 0 1 1 10 1.5 8.5 8.5 0 0 0 22.5 14Z"></path>
+      </svg>
+    </span>
 
-  <!-- Sun icon: shown in dark mode (click to go light) -->
-  <span data-light-toggle-icon="sun">
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      width="24"
-      height="24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.5"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="5"></circle>
-      <line x1="12" y1="1" x2="12" y2="3"></line>
-      <line x1="12" y1="21" x2="12" y2="23"></line>
-      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-      <line x1="1" y1="12" x2="3" y2="12"></line>
-      <line x1="21" y1="12" x2="23" y2="12"></line>
-      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-    </svg>
-  </span>
+    <!-- Sun icon: shown in dark mode (click to go light) -->
+    <span data-light-toggle-icon="sun">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        width="24"
+        height="24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="5"></circle>
+        <line x1="12" y1="1" x2="12" y2="3"></line>
+        <line x1="12" y1="21" x2="12" y2="23"></line>
+        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+        <line x1="1" y1="12" x2="3" y2="12"></line>
+        <line x1="21" y1="12" x2="23" y2="12"></line>
+        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+      </svg>
+    </span>
+  </slot>
 </button>
 
 <style>
@@ -113,9 +119,8 @@ const { enabled, motion, scenes } = site.artwork;
 <script>
   // Base applies the initial theme before paint and restores it on navigation.
   function syncToggle() {
-    const button = document.querySelector<HTMLButtonElement>('[data-light-toggle]');
     const isDark = document.documentElement.dataset.theme === 'dark';
-    if (button) {
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-light-toggle]')) {
       const label = isDark ? button.dataset.labelLight : button.dataset.labelDark;
       if (label) {
         button.title = label;
@@ -198,9 +203,9 @@ const { enabled, motion, scenes } = site.artwork;
   }
 
   function initToggle() {
-    document
-      .querySelector<HTMLButtonElement>('[data-light-toggle]')
-      ?.addEventListener('click', toggleTheme);
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-light-toggle]')) {
+      button.addEventListener('click', toggleTheme);
+    }
     syncToggle();
   }
 
