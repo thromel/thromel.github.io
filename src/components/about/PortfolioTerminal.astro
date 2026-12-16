@@ -5,12 +5,18 @@ import { withBase } from '@utils/base';
 import Arrow from './Arrow.astro';
 
 const { terminal } = site.artwork.weave;
+const { ai } = terminal;
+const endpoint = ai.enabled && ai.endpoint;
 const topics = terminal.topics.filter(
   (topic) => !('arcade' in topic) || site.artwork.weave.arcade.enabled,
 );
 ---
 
-<portfolio-terminal hidden class:list={{ motion: site.artwork.motion }}>
+<portfolio-terminal
+  hidden
+  class:list={{ motion: site.artwork.motion }}
+  data-endpoint={endpoint || undefined}
+>
   <form aria-label={terminal.label} autocomplete="off">
     <label>
       <svg class="goose" aria-hidden="true" viewBox="0 0 30 24" fill="currentColor">
@@ -70,8 +76,28 @@ const topics = terminal.topics.filter(
       </svg>
     </button>
     <div role="status" aria-live="polite" aria-atomic="true">
-      <p class="hint">{terminal.hint}</p>
+      <p class="hint">{endpoint ? ai.hint : terminal.hint}</p>
       <p class="unknown" hidden>{terminal.unknown}</p>
+      {
+        endpoint && (
+          <div class="answer" hidden data-follow-up={ai.followUp}>
+            <p data-state="thinking">{ai.thinking}</p>
+            <p data-state="limited">{ai.limited}</p>
+            <p data-state="unavailable">{ai.unavailable}</p>
+            <p data-state="missing">{ai.missing}</p>
+            <div class="reply" data-state="ready">
+              <p />
+              <a>
+                <>
+                  <span>{ai.source}</span>
+                  <strong />
+                  <Arrow diagonal />
+                </>
+              </a>
+            </div>
+          </div>
+        )
+      }
       {
         topics.map(({ answer, href, link }) => (
           <div class="reply" hidden>
@@ -103,6 +129,7 @@ const topics = terminal.topics.filter(
 </portfolio-terminal>
 
 <script>
+  // Only submitted, free-form questions use the server. Commands always run locally.
   class PortfolioTerminal extends HTMLElement {
     controller?: AbortController;
 
@@ -114,17 +141,27 @@ const topics = terminal.topics.filter(
       const panel = this.querySelector<HTMLElement>('.panel')!;
       const hint = panel.querySelector<HTMLElement>('.hint')!;
       const unknown = panel.querySelector<HTMLElement>('.unknown')!;
-      const replies = panel.querySelectorAll<HTMLElement>('.reply');
+      const replies = panel.querySelectorAll<HTMLElement>('.reply:not([data-state])');
+      const answer = panel.querySelector<HTMLElement>('.answer');
+      const endpoint = this.dataset.endpoint;
+      const placeholder = input.placeholder;
+      let previous: string | undefined;
+      let pending: AbortController | undefined;
       const commands = Array.from(panel.querySelectorAll<HTMLButtonElement>('[data-terms]'));
       const actions = new Map<string, () => void>();
 
       const show = (index?: number) => {
+        pending?.abort();
+        if (answer) answer.hidden = true;
         panel.hidden = false;
         hint.hidden = index !== undefined;
         unknown.hidden = index !== -1;
         replies.forEach((reply, i) => (reply.hidden = i !== index));
       };
       const close = () => {
+        pending?.abort();
+        previous = undefined;
+        input.placeholder = placeholder;
         panel.hidden = true;
       };
       const dismiss = () => {
@@ -132,7 +169,7 @@ const topics = terminal.topics.filter(
         input.focus({ preventScroll: true });
         close();
       };
-      // Only an exact command can invoke a page control.
+      // Only an exact command can invoke a page control. Model output is plain text.
       const demo = document.querySelector<HTMLDetailsElement>('.research-question:has(.choice)');
       const thread = document.querySelector<HTMLButtonElement>('woven-journey .handle');
       const ascii = document.querySelector<HTMLButtonElement>('[data-ascii-toggle]');
@@ -164,6 +201,44 @@ const topics = terminal.topics.filter(
         button.onclick = invoke;
         actions.set(button.textContent.trim().toLowerCase(), invoke);
       }
+      const ask = async (url: string, output: HTMLElement) => {
+        show();
+        hint.hidden = true;
+        output.hidden = false;
+        const status = (state: string) => {
+          output.querySelectorAll<HTMLElement>('[data-state]').forEach((el) => {
+            el.hidden = el.dataset.state !== state;
+          });
+        };
+        status('thinking');
+        const turn = (pending = new AbortController());
+        try {
+          const response = await fetch(url, {
+            method: 'POST',
+            credentials: 'omit',
+            redirect: 'error',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ question: input.value.trim(), previous }),
+            signal: AbortSignal.any([signal, turn.signal, AbortSignal.timeout(27000)]),
+          });
+          if (turn.signal.aborted) return;
+          if (!response.ok) return status(response.status === 429 ? 'limited' : 'unavailable');
+          const result = await response.json();
+          if (turn.signal.aborted) return;
+          if (!result.answer) return status('missing');
+          const source = new URL(result.source.url, location.origin);
+          if (source.origin !== location.origin && source.protocol !== 'https:') throw new Error();
+          output.querySelector('.reply p')!.textContent = result.answer;
+          output.querySelector('a')!.href = source.href;
+          output.querySelector('strong')!.textContent = result.source.title;
+          previous = result.source.url;
+          input.value = '';
+          input.placeholder = output.dataset.followUp!;
+          status('ready');
+        } catch {
+          if (!turn.signal.aborted && !signal.aborted) status('unavailable');
+        }
+      };
       const run = () => {
         const action = actions.get(input.value.toLowerCase().trim());
         if (action) return action();
@@ -172,6 +247,10 @@ const topics = terminal.topics.filter(
           .replace(/[^\p{L}\d]+/gu, ' ')
           .trim();
         if (!query || query === 'help') return show();
+        if (endpoint && answer && !input.value.trim().startsWith('/')) {
+          void ask(endpoint, answer);
+          return;
+        }
         // Prefer a specific phrase like "scoped memory" over a general topic like "AI".
         let match = -1;
         let longest = 0;
@@ -325,6 +404,21 @@ const topics = terminal.topics.filter(
     padding: 0.85rem 1.05rem 0.65rem;
     font-size: 0.88rem;
     box-shadow: 0 0.75rem 2rem color-mix(in srgb, var(--global-text-color) 14%, transparent);
+  }
+  .answer [data-state='thinking'] {
+    color: var(--global-theme-color);
+  }
+  .answer a span {
+    text-transform: uppercase;
+    color: var(--global-text-color);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+  }
+  .answer strong {
+    font-weight: inherit;
+  }
+  .answer {
+    overflow-wrap: anywhere;
   }
   .panel p {
     margin: 0;

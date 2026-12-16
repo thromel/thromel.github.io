@@ -29,6 +29,7 @@ jobs:
       - run: yarn build
         env:
           ASTRO_SITE: https://tanzimhromel.com
+          PUBLIC_PORTFOLIO_API: ${{ vars.PUBLIC_PORTFOLIO_API || 'https://thromel-portfolio-api.thromel.workers.dev/ask' }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

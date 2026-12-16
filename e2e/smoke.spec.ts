@@ -182,19 +182,63 @@ test('the portfolio prompt handles a specific topic, unknown input and dismissal
   await page.goto('/');
   const terminal = page.locator('portfolio-terminal');
   const query = terminal.locator('input');
-  await query.fill('How does scoped memory work?');
+  await query.fill('/memory');
   await query.press('Enter');
   await expect(terminal.getByRole('link')).toHaveAttribute(
     'href',
     '/projects/scoped-memory-night-off/',
   );
-  await query.fill('zzz');
+  await query.fill('/zzz');
   await query.press('Enter');
   await expect(terminal.locator('.unknown')).toBeVisible();
   await terminal.getByRole('button', { name: '/ctxhelm' }).click();
   await expect(terminal.getByRole('link')).toHaveAttribute('href', '/projects/ctxhelm/');
   await query.press('Escape');
   await expect(terminal.locator('#terminal-reply')).toBeHidden();
+});
+
+test('the portfolio prompt answers free-form questions using the configured mode', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const terminal = page.locator('portfolio-terminal');
+  const query = terminal.locator('input');
+  const endpoint = await terminal.getAttribute('data-endpoint');
+  if (!endpoint) {
+    await query.fill('How does scoped memory work?');
+    await query.press('Enter');
+    await expect(terminal.getByRole('link')).toHaveAttribute(
+      'href',
+      '/projects/scoped-memory-night-off/',
+    );
+    return;
+  }
+
+  const requests: unknown[] = [];
+  const source = { title: 'ctxhelm', url: '/projects/ctxhelm/' };
+  const answer = 'It is written in <em>Rust</em>.';
+  await page.route(new URL(endpoint, page.url()).href, (route) => {
+    requests.push(route.request().postDataJSON());
+    return requests.length === 1
+      ? route.fulfill({ json: { answer, source } })
+      : route.fulfill({ status: 429 });
+  });
+
+  const question = 'What language does ctxhelm use?';
+  await query.fill(question);
+  await query.press('Enter');
+  await expect(terminal.locator('.answer .reply p')).toHaveText(answer);
+  await expect(terminal.getByRole('link', { name: /ctxhelm/ })).toHaveAttribute(
+    'href',
+    new URL(source.url, page.url()).href,
+  );
+  const followUp = 'Why was it built?';
+  await query.fill(followUp);
+  await query.press('Enter');
+  await expect(terminal.locator('[data-state="limited"]')).toBeVisible();
+  await terminal.getByRole('button', { name: '/cv' }).click();
+  await expect(terminal.getByRole('link')).toHaveAttribute('href', '/cv/');
+  expect(requests).toEqual([{ question }, { question: followUp, previous: source.url }]);
 });
 
 test('the terminal can run page actions using the mobile layout', async ({ page }) => {

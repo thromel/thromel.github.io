@@ -218,8 +218,8 @@ The following settings live under `site.artwork.weave`.
   Customize `terminal.prompt`, `placeholder` and the other labels beside them.
   Each entry in `terminal.topics` has a `command`, lowercase `keywords`, an `answer`,
   a `link` label and an `href`. The longest matching phrase selects the local reply.
-  Questions stay in the browser. The exact commands in `terminal.actions` open the
-  research demo, pull the thread or toggle ASCII mode when those features are enabled.
+  With no hosted endpoint, questions stay in the browser. The exact commands in
+  `terminal.actions` open the research demo, pull the thread or toggle ASCII mode.
 - Enable `arcade.enabled` to build **Branch Hop** at `/arcade/branch-hop/` and **Memory Bits**
   at `/arcade/memory-bits/`. The `/play` prompt links to the first game. The two direct
   links also work without the homepage prompt. Disabling this flag removes the game routes
@@ -238,6 +238,42 @@ The following settings live under `site.artwork.weave`.
 - To shorten **news** on the homepage, key `news` by announcement ID and supply `before`,
   `label`, `href` and `after`. The archive keeps the original text.
   Edit `researchLabel`, `newsLabel` and `workLabel` for archive links.
+
+### Hosted portfolio questions
+
+The GitHub Pages workflow sets `PUBLIC_PORTFOLIO_API` to the portfolio Worker's
+`/ask` URL. To use a different Worker, set the Actions repository variable
+`PUBLIC_PORTFOLIO_API` to its full HTTPS URL ending in `/ask` and rebuild the site.
+Local builds use browser-only topic matching unless you supply an endpoint.
+Set `site.artwork.weave.terminal.ai.enabled` to `false` to use local matching everywhere.
+Slash commands always run in the browser. Edit the hint and response labels in
+`terminal.ai` if you change providers. Only the endpoint URL belongs in the site build.
+
+1. Run `yarn build` at the site root. The Worker bundles the generated
+   `dist/portfolio-context.json` containing public project descriptions, selected papers,
+   CV entries and homepage topics. Rebuild and redeploy the Worker to refresh this snapshot.
+2. In `agent/`, use Node 24.22 or newer on the Node 24 line and run
+   `yarn install --frozen-lockfile`. Set `PORTFOLIO_ORIGIN` in `cloudflare.config.ts`
+   to the site's exact origin, without a trailing slash. Run `cf auth login` if needed,
+   then `cf deploy --dry-run` to check the bundle.
+3. For the first deploy or a key rotation, run
+   `cf deploy --prebuilt --secrets-file /path/to/private.env` with a file outside the
+   checkout containing only `ALEPH_API_KEY`. Keep this key in the Worker secret binding.
+   Subsequent deployments can use `cf deploy --prebuilt` after a fresh dry run.
+   Check that `/health` returns `{"ok":true}` and submit a question from the allowed site.
+
+For a local preview, build the site first, supply `ALEPH_API_KEY` only to
+`node agent/server.mjs`, then run
+`PUBLIC_PORTFOLIO_API=http://127.0.0.1:4372/ask yarn dev --host 127.0.0.1`
+in a separate shell. Open `http://127.0.0.1:4321`. Set `PORTFOLIO_ORIGIN` on the API
+process if you use another preview origin. Run `node --test agent/aleph.test.mjs`
+to test the API without credentials.
+
+The Worker sends the submitted question and relevant public excerpts to Vulcan Aleph.
+A follow-up also provides the previous source path to the Worker. The SQLite Durable
+Object stores usage counters keyed by a daily hash of the visitor's IP address.
+It stores no questions or answers. Limits in `agent/handler.mjs` allow four requests
+per minute and 20 per UTC day per IP, with a shared cap of 100 per UTC day.
 
 ### Illustrations and motion
 

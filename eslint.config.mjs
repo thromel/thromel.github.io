@@ -27,7 +27,14 @@ const sharedRules = {
 
 export default tseslint.config(
   {
-    ignores: ['node_modules/**', 'dist/**', '.astro/**', 'scripts/**', 'public/assets/js/**'],
+    ignores: [
+      'node_modules/**',
+      'dist/**',
+      '.astro/**',
+      'agent/.cloudflare/**',
+      'scripts/**',
+      'public/assets/js/**',
+    ],
   },
 
   eslint.configs.recommended,
@@ -77,13 +84,30 @@ export default tseslint.config(
 
   // Config files and e2e specs
   {
-    files: ['e2e/**/*.ts', '*.config.ts', 'vitest.setup.ts'],
+    files: ['e2e/**/*.ts', '*.config.ts', 'agent/*.config.ts', 'vitest.setup.ts'],
     extends: [...tseslint.configs.recommended, tseslint.configs.disableTypeChecked],
     plugins: sharedPlugins,
     languageOptions: { parser: tseslint.parser },
     rules: {
       ...sharedRules,
       '@typescript-eslint/consistent-type-imports': 'off',
+    },
+  },
+
+  // Web platform APIs shared by Workers and the local Node preview.
+  {
+    files: ['agent/*.mjs'],
+    languageOptions: {
+      globals: {
+        AbortController: 'readonly',
+        AbortSignal: 'readonly',
+        Headers: 'readonly',
+        Response: 'readonly',
+        TextDecoder: 'readonly',
+        URL: 'readonly',
+        console: 'readonly',
+        process: 'readonly',
+      },
     },
   },
 

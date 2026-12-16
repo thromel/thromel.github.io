@@ -192,9 +192,23 @@ export const site = {
           },
         },
       },
-      /** Portfolio prompt with local commands and keyword lookup. */
+      /** Portfolio prompt with local commands and optional hosted question answering. */
       terminal: {
         enabled: true,
+        /** Set PUBLIC_PORTFOLIO_API to the public URL of the private-key backend. */
+        ai: {
+          enabled: true,
+          endpoint: import.meta.env.PUBLIC_PORTFOLIO_API || '',
+          hint: 'Ask about my work. Questions go to Vulcan Aleph. Keep private details out.',
+          thinking: 'Looking through my research and projects…',
+          source: 'Source',
+          followUp: 'Ask a follow-up…',
+          missing:
+            'I couldn’t find that in the portfolio. Try a paper, a project or a question about my background.',
+          unavailable: 'Aleph is unavailable right now. The commands below still work.',
+          limited:
+            'The question limit has been reached. Try again later or use the local commands.',
+        },
         prompt: '~/tanzim',
         placeholder: 'Ask about my work…',
         label: 'Ask about my research, projects or experience',
