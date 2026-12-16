@@ -1,0 +1,321 @@
+---
+import { site } from '@config/site';
+import { withBase } from '@utils/base';
+
+const { weave, motion } = site.artwork;
+const { desk, terminal } = weave;
+const Screen = terminal.enabled ? 'button' : 'div';
+---
+
+<div class:list={['riverside', { motion }]}>
+  <div class="print">
+    {
+      (['day', 'night'] as const).map((time) => (
+        <div class={time} aria-hidden="true">
+          <img
+            class:list={{ landscape: time === 'day' }}
+            src={withBase(desk[time])}
+            alt=""
+            width="2060"
+            height="763"
+            fetchpriority={time === 'day' ? 'high' : 'auto'}
+          />
+          {weave.ascii && <canvas class="ascii-print" />}
+        </div>
+      ))
+    }
+    <svg class="details" aria-hidden="true" viewBox="0 0 2060 763">
+      <g class="flock" transform="translate(1239 87.5)">
+        <image href={withBase(weave.goose)} width="105" height="56" x="-53" y="-28" />
+        <image href={withBase(weave.goose)} width="84" height="45" x="52" y="17.5" />
+      </g>
+      <g class="crossing" transform="translate(1825 278) rotate(-8.5)">
+        <image
+          class="streetcar"
+          href={withBase(weave.streetcar)}
+          width="146"
+          height="51"
+          x="-73"
+          y="-47"
+        />
+      </g>
+      <g class="ripples" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">
+        <path d="M957 457q14 4 29-1t29 0 42-1m74 14q24-7 50-1t67-4"></path>
+        <path d="M854 512q40 5 81-2t72 3m182-17q40-12 88-5"></path>
+        <path d="M751 576q28 1 51-7t79 4m805-129q32 2 66-10t36 1"></path>
+      </g>
+      <g class="steam" fill="none" stroke="currentColor" stroke-linecap="round">
+        <path d="M1088 544C1061 508 1145 502 1101 451" pathLength="100" stroke-width="10"></path>
+        <path d="M1105 544C1081 505 1162 493 1123 437" pathLength="100" stroke-width="5"></path>
+        <path d="M1074 544C1043 496 1128 488 1080 432" pathLength="100" stroke-width="5"></path>
+      </g>
+    </svg>
+    <Screen
+      class="laptop"
+      aria-label={terminal.enabled ? terminal.label : undefined}
+      aria-haspopup={terminal.enabled ? 'dialog' : undefined}
+      aria-controls={terminal.enabled ? 'portfolio-ask' : undefined}
+      title={terminal.enabled ? terminal.label : undefined}
+    >
+      <span class="code" aria-hidden="true">
+        {
+          desk.code.map((line, i) => (
+            <span class="line" style={{ '--line': i, '--chars': line.length }}>
+              {line.split(/([a-zA-Z_]+)/g).map((word, index) => (index % 2 ? <b>{word}</b> : word))}
+            </span>
+          ))
+        }
+        <span class="prompt">&gt; {terminal.enabled && <span>{terminal.ask}</span>}<i></i></span>
+      </span>
+    </Screen>
+  </div>
+</div>
+
+<style>
+  .riverside {
+    grid-area: 1 / 1;
+    align-self: end;
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+    pointer-events: none;
+    --foam: #fffbeb;
+    --syntax: #f8edd9;
+    --keyword: #ff82aa;
+    --function: #82ead9;
+    --prompt: #ffe775;
+  }
+  .print {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2060 / 763;
+    container-type: inline-size;
+    mask-image: linear-gradient(to top, transparent, black 2.4%);
+  }
+  .day,
+  .night,
+  .details,
+  .print img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .night,
+  :global([data-theme='dark']) .day {
+    display: none;
+  }
+  :global([data-theme='dark']) .night {
+    display: block;
+  }
+  .steam,
+  .ripples {
+    color: var(--foam);
+    opacity: 0.8;
+  }
+  .ripples {
+    stroke-dasharray: 13 47;
+    opacity: 0.55;
+  }
+  .steam path {
+    stroke-dasharray: 58 110;
+  }
+  .flock image {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  /* Register the terminal with the painted screen, including its perspective. */
+  .laptop {
+    position: absolute;
+    left: 64.5%;
+    top: 45%;
+    width: 15.8%;
+    height: 26%;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    transform-origin: top left;
+    transform: skew(-9deg, 2deg);
+    color: var(--syntax);
+    border-radius: 0.26cqw;
+    --screen-light: rgb(106 214 255 / 22%);
+  }
+  button.laptop {
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .laptop:is(:hover, :focus-visible) {
+    box-shadow:
+      inset 0 0 2cqw var(--screen-light),
+      0 0 1.5cqw var(--screen-light);
+    outline-color: var(--prompt);
+  }
+  .code {
+    position: absolute;
+    inset: 1.3cqw 0.62cqw 0;
+    display: block;
+    font: 600 0.92cqw/1.64 var(--font-mono);
+    letter-spacing: -0.025em;
+  }
+  .line {
+    display: block;
+    width: max-content;
+    white-space: pre;
+  }
+  .line b {
+    color: var(--ink, var(--syntax));
+    font-weight: inherit;
+  }
+  .line b:nth-of-type(2),
+  .line:nth-child(4) b:last-child {
+    --ink: var(--function);
+  }
+  .line:nth-child(n + 3) b:first-child {
+    --ink: var(--keyword);
+  }
+  .prompt {
+    color: var(--prompt);
+    font-size: 1.12em;
+  }
+  .prompt i {
+    display: inline-block;
+    width: 0.55em;
+    height: 0.95em;
+    vertical-align: -0.1em;
+    background: var(--syntax);
+  }
+  .prompt span {
+    display: none;
+  }
+  .laptop:is(:hover, :focus-visible) .prompt span {
+    display: inline;
+  }
+
+  @media (width > 106rem) {
+    .riverside {
+      mask-image: linear-gradient(90deg, transparent, black 2.5% 97.5%, transparent);
+    }
+  }
+
+  @media (width < 60rem) {
+    .riverside {
+      grid-area: auto;
+    }
+    .print {
+      width: 144%;
+      margin-left: -44%;
+      mask-image: linear-gradient(to top, transparent, black 2.5% 94%, transparent);
+    }
+    .code {
+      font-size: 0.98cqw;
+    }
+  }
+  /* At phone scale the screen reads as syntax highlighting, like the notebook marks. */
+  @media (width < 34rem) {
+    .line,
+    .line b {
+      color: transparent;
+    }
+    .line b {
+      background: linear-gradient(var(--ink, var(--syntax)), var(--ink, var(--syntax))) center / 86%
+        0.4em no-repeat;
+    }
+    .prompt {
+      font-size: 1.25em;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .motion .line {
+      animation: type-line 0.62s steps(var(--chars)) calc(350ms + var(--line) * 640ms) backwards;
+    }
+    .motion .prompt i {
+      animation: blink 1.35s steps(2, jump-none) infinite;
+    }
+    .motion .steam path {
+      stroke-dasharray: 70 104;
+      animation: rise 3.9s linear infinite;
+    }
+    .motion .steam path:nth-child(2) {
+      animation-delay: -1.5s;
+    }
+    .motion .steam path:nth-child(3) {
+      animation-delay: -2.6s;
+    }
+    .motion .ripples path {
+      animation: shimmer 4.6s linear infinite;
+    }
+    .motion .ripples path:nth-child(2) {
+      animation-delay: -2s;
+    }
+    .motion .ripples path:nth-child(3) {
+      animation-delay: -3s;
+    }
+    .motion .streetcar {
+      animation: arrive 3.4s cubic-bezier(0.19, 0.5, 0.28, 1) both;
+    }
+    .motion .flock image {
+      animation: glide 6s ease-in-out infinite;
+    }
+    .motion .flock image + image {
+      animation-delay: -1s;
+    }
+    .motion button.laptop {
+      transition: box-shadow 280ms;
+    }
+    @keyframes type-line {
+      from {
+        clip-path: inset(0 100% 0 0);
+      }
+      to {
+        clip-path: inset(0);
+      }
+    }
+    @keyframes blink {
+      50% {
+        opacity: 0.08;
+      }
+    }
+    @keyframes arrive {
+      from {
+        transform: translateX(335px);
+      }
+    }
+    @keyframes glide {
+      0%,
+      100% {
+        transform: translate(-6px, 1px) rotate(2deg);
+      }
+      50% {
+        transform: translate(8px, -9px) rotate(-4deg);
+      }
+    }
+    @keyframes shimmer {
+      0%,
+      100% {
+        opacity: 0;
+      }
+      50% {
+        opacity: 0.98;
+      }
+      to {
+        stroke-dashoffset: -60;
+      }
+    }
+    @keyframes rise {
+      0% {
+        stroke-dashoffset: 70;
+        opacity: 0;
+      }
+      35% {
+        opacity: 0.92;
+      }
+      100% {
+        stroke-dashoffset: -104;
+        opacity: 0;
+      }
+    }
+  }
+</style>

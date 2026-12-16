@@ -1,49 +1,59 @@
 ---
-import { site } from '@config/site';
+import { illustratedHome, site } from '@config/site';
 import { withBase } from '@utils/base';
 
 import Arrow from './Arrow.astro';
+import DeskScene from './DeskScene.astro';
 
 const { weave, motion } = site.artwork;
 const { stops } = weave;
 ---
 
-<woven-journey class:list={{ motion }}>
-  <div class="scenery" aria-hidden="true">
-    <div class="tapestry">
-      {
-        (['day', 'winter', 'night'] as const).map((scene) => (
-          <div class={scene}>
-            <img
-              class:list={{ landscape: scene === 'day' }}
-              src={withBase(weave[scene])}
-              alt=""
-              width="2172"
-              height="724"
-              fetchpriority={scene === 'day' ? 'high' : 'auto'}
-            />
-            {weave.ascii && <canvas class="ascii-print" />}
-          </div>
-        ))
-      }
-      <svg class="life" viewBox="0 0 2172 724" preserveAspectRatio="none">
-        <g class="flock" transform="translate(914 392)">
-          <image href={withBase(weave.goose)} width="88" height="47" x="-44" y="-23" />
-          <image href={withBase(weave.goose)} width="74" height="39" x="52" y="15" />
-        </g>
-        <g class="crossing" transform="translate(1940 457) rotate(-9)">
-          <image
-            class="streetcar"
-            href={withBase(weave.streetcar)}
-            width="143"
-            height="50"
-            x="-71.5"
-            y="-46"
-          />
-        </g>
-      </svg>
-    </div>
-  </div>
+<woven-journey class:list={{ motion, desk: illustratedHome }}>
+  {
+    illustratedHome ? (
+      <div class="spread">
+        <>
+          <slot />
+          <DeskScene />
+        </>
+      </div>
+    ) : (
+      <div class="scenery" aria-hidden="true">
+        <div class="tapestry">
+          {(['day', 'winter', 'night'] as const).map((scene) => (
+            <div class={scene}>
+              <img
+                class:list={{ landscape: scene === 'day' }}
+                src={withBase(weave[scene])}
+                alt=""
+                width="2172"
+                height="724"
+                fetchpriority={scene === 'day' ? 'high' : 'auto'}
+              />
+              {weave.ascii && <canvas class="ascii-print" />}
+            </div>
+          ))}
+          <svg class="life" viewBox="0 0 2172 724" preserveAspectRatio="none">
+            <g class="flock" transform="translate(914 392)">
+              <image href={withBase(weave.goose)} width="88" height="47" x="-44" y="-23" />
+              <image href={withBase(weave.goose)} width="74" height="39" x="52" y="15" />
+            </g>
+            <g class="crossing" transform="translate(1940 457) rotate(-9)">
+              <image
+                class="streetcar"
+                href={withBase(weave.streetcar)}
+                width="143"
+                height="50"
+                x="-71.5"
+                y="-46"
+              />
+            </g>
+          </svg>
+        </div>
+      </div>
+    )
+  }
   {
     stops.length > 0 && (
       <div class="journey">
@@ -149,18 +159,12 @@ const { stops } = weave;
 </woven-journey>
 
 <script>
-  import { connectAscii } from './ascii-print';
   import { connectJourney } from './thread-motion';
 
   class WovenJourney extends HTMLElement {
     dispose?: () => void;
     connectedCallback() {
-      const journey = connectJourney(this);
-      const ascii = connectAscii();
-      this.dispose = () => {
-        journey?.();
-        ascii?.();
-      };
+      this.dispose = connectJourney(this);
     }
     disconnectedCallback() {
       this.dispose?.();
@@ -177,6 +181,38 @@ const { stops } = weave;
     --loop-size: min(11vw, clamp(3.5rem, 5.45vw, 5.4rem));
   }
 
+  .spread {
+    display: grid;
+    isolation: isolate;
+  }
+  .desk .journey {
+    margin-top: -0.82rem;
+  }
+  .desk .track {
+    height: 4.3rem;
+  }
+  .desk .ends {
+    padding-top: 2.1rem;
+  }
+  .desk[data-open] .track {
+    height: 2.35rem;
+  }
+  @media (width < 60rem) {
+    .desk .invitation {
+      top: 83%;
+      left: 10%;
+      right: auto;
+      width: max-content;
+      transform: translateX(-50%);
+    }
+    .desk .invitation svg {
+      display: none;
+    }
+    .desk .ends {
+      padding: 1.8rem 0.5rem 0;
+      font-size: 0.68rem;
+    }
+  }
   .scenery {
     position: relative;
     height: 21.4vw;
@@ -227,6 +263,13 @@ const { stops } = weave;
     display: none;
     position: relative;
     user-select: none;
+  }
+  /* JS updates these coordinates directly, including in reduced motion mode. */
+  .handle,
+  .cord,
+  woven-journey :global(.flock),
+  woven-journey :global(.crossing) {
+    transition-property: none;
   }
   [data-ready] .journey {
     display: block;

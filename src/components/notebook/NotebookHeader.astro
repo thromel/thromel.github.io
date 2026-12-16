@@ -1,5 +1,6 @@
 ---
-import { site } from '@config/site';
+import StitchFlower from '@components/StitchFlower.astro';
+import { site, wovenTheme } from '@config/site';
 import { withBase } from '@utils/base';
 
 import InkUnderline from './InkUnderline.astro';
@@ -11,6 +12,7 @@ interface Props {
 const { section } = Astro.props;
 const { artwork } = site;
 const illustrated = artwork.enabled && artwork.interiors;
+const stitched = illustrated && wovenTheme;
 const picture = illustrated && artwork.sections[section];
 const title = section === 'blog' ? site.blog.name : site.sectionTitles[section];
 
@@ -25,9 +27,12 @@ const strokes = {
 };
 ---
 
-<header class:list={['post-header', { 'section-intro': illustrated, 'with-drawing': picture }]}>
+<header
+  class:list={['post-header', { 'section-intro': illustrated, 'with-drawing': picture, stitched }]}
+>
   <h1 class="post-title">
-    <span>{title}{illustrated && <InkUnderline />}</span>
+    {stitched && <StitchFlower />}
+    <span>{title}{illustrated && !stitched && <InkUnderline />}</span>
   </h1>
   {
     Astro.slots.has('default') && (
@@ -40,6 +45,9 @@ const strokes = {
     picture && (
       <div class="vignette" aria-hidden="true">
         <img class="ink-sketch" src={withBase(picture)} alt="" width="860" height="418" />
+        {stitched && artwork.weave.ascii && (
+          <canvas class="ascii-print ink-sketch" aria-hidden="true" />
+        )}
         {artwork.motion && (
           <svg viewBox="0 0 860 418" class={section}>
             {strokes[section].map((d, index) => (
@@ -48,6 +56,16 @@ const strokes = {
           </svg>
         )}
       </div>
+    )
+  }
+  {
+    stitched && (
+      <svg class="thread" viewBox="0 0 1000 14" preserveAspectRatio="none" aria-hidden="true">
+        <path
+          vector-effect="non-scaling-stroke"
+          d="M1 7 C80 -1 114 15 194 7 S292 2 360 7 S450 12 506 7 S600 2 664 7 S740 12 806 7 S914 2 999 7"
+        />
+      </svg>
     )
   }
 </header>
@@ -245,11 +263,76 @@ const strokes = {
     }
   }
 
+  .stitched {
+    position: relative;
+    border-bottom: 0;
+    padding-bottom: 1rem;
+  }
+
+  .thread {
+    position: absolute;
+    inset: auto 0 -0.35rem;
+    width: 100%;
+    height: 0.7rem;
+    fill: none;
+    stroke: var(--thread-color);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.notebook-motion) .thread {
+      animation: stitch 820ms ease-out both;
+    }
+  }
+
+  @keyframes stitch {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  .stitched h1 {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    font: 540 clamp(2rem, 3.65vw, 3.5rem)/1.1 var(--font-serif);
+    letter-spacing: -0.026em;
+  }
+
+  .stitched .intro-copy {
+    margin-top: 0.75rem;
+  }
+
+  .stitched .intro-copy :global(.post-description) {
+    color: var(--global-text-color);
+    font: 440 clamp(1.1rem, 1.46vw, 1.35rem)/1.38 var(--font-serif);
+    text-wrap: balance;
+  }
+
+  @media (width < 44rem) {
+    .stitched {
+      row-gap: 0.7rem;
+      padding-top: 0;
+    }
+    .stitched h1 {
+      font-size: clamp(1.55rem, 8vw, 2.7rem);
+    }
+    .stitched .intro-copy {
+      margin-top: 0;
+    }
+  }
+
   @media print {
     .section-intro {
       display: block;
       padding: 0;
     }
+    .thread,
     .vignette {
       display: none;
     }

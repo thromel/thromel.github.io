@@ -293,7 +293,7 @@ function entryProps(section: SectionId, entry: RenderCVEntry) {
   }
 
   @media screen and (min-width: 82rem) {
-    .cv-page-wrapper {
+    :global(html:not([data-woven])) .cv-page-wrapper {
       margin-inline: -1.5rem;
       --margin-space: 3.2rem;
     }

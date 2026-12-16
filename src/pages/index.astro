@@ -1,5 +1,6 @@
 ---
 import Arrow from '@components/about/Arrow.astro';
+import DeskIndex from '@components/about/DeskIndex.astro';
 import HomeHero from '@components/about/HomeHero.astro';
 import PortfolioTerminal from '@components/about/PortfolioTerminal.astro';
 import ProjectSketch from '@components/about/ProjectSketch.astro';
@@ -7,7 +8,9 @@ import ResearchQuestion from '@components/about/ResearchQuestion.astro';
 import SectionHeading from '@components/about/SectionHeading.astro';
 import WorkIndex from '@components/about/WorkIndex.astro';
 import WovenJourney from '@components/about/WovenJourney.astro';
-import { site } from '@config/site';
+import MarginDrawing from '@components/notebook/MarginDrawing.astro';
+import SocialLinks from '@components/SocialLinks.astro';
+import { illustratedHome, site, wovenTheme as woven } from '@config/site';
 import Base from '@layouts/Base.astro';
 import { linkAuthors } from '@utils/authors';
 import { withBase } from '@utils/base';
@@ -41,7 +44,9 @@ const dateOptions = { year: 'numeric', month: 'short', day: 'numeric' } as const
 
 // Selected publications
 const selectedPapers = site.selectedPapers.enabled
-  ? parseBibtex(bibRaw).filter((e) => getBoolField(e, 'selected'))
+  ? parseBibtex(bibRaw).filter(
+      (e) => getBoolField(e, 'selected') && !getBoolField(e, 'draft') && !getBoolField(e, 'hidden'),
+    )
   : [];
 const authorLastName = site.publications.authorLastName ?? site.author.name.split(' ').pop() ?? '';
 
@@ -55,8 +60,10 @@ const { labels } = site.publications;
 const showPapers = selectedPapers.length > 0;
 const showNews = renderedAnnouncements.length > 0;
 const { artwork } = site;
-const woven = artwork.enabled && artwork.scenes && artwork.weave.enabled;
 const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
+const paperSection = illustratedHome
+  ? { ...site.selectedPapers, title: artwork.weave.desk.papersTitle }
+  : site.selectedPapers;
 
 if (woven && artwork.weave.firstPaper) {
   const { firstPaper } = artwork.weave;
@@ -66,13 +73,22 @@ if (woven && artwork.weave.firstPaper) {
 
 <Base isHome={true}>
   <div
-    class:list={['home', { woven, animated: artwork.enabled && artwork.scenes && artwork.motion }]}
+    class:list={[
+      'home',
+      {
+        woven,
+        'desk-home': illustratedHome,
+        animated: artwork.enabled && artwork.scenes && artwork.motion,
+      },
+    ]}
   >
     <div class:list={{ masthead: woven }}>
-      <HomeHero />
+      {!illustratedHome && <HomeHero />}
       {woven && artwork.weave.terminal.enabled && <PortfolioTerminal />}
-      {woven && <WovenJourney />}
+      {woven && <WovenJourney>{illustratedHome && <HomeHero />}</WovenJourney>}
     </div>
+
+    {illustratedHome && <DeskIndex showPapers={showPapers} />}
 
     {
       (showPapers || showNews) && (
@@ -81,7 +97,7 @@ if (woven && artwork.weave.firstPaper) {
             <section class="papers" aria-labelledby="home-papers">
               <SectionHeading
                 id="home-papers"
-                section={site.selectedPapers}
+                section={paperSection}
                 href="/publications/"
                 wovenLabel={woven ? artwork.weave.researchLabel : undefined}
               />
@@ -96,7 +112,11 @@ if (woven && artwork.weave.firstPaper) {
                   const { abbr, note, award, arxiv, pdf } = entry.fields;
                   const venue = getVenue(entry) || note;
                   const pdfHref = pdf && (pdf.startsWith('http') ? pdf : `${pdfDir}${pdf}`);
-                  const href = withBase(`/publications/${entry.key}/`);
+                  const path = `/publications/${entry.key}/`;
+                  const href = withBase(path);
+                  const coveredAbove =
+                    illustratedHome &&
+                    artwork.weave.desk.research.entries.some((question) => question.href === path);
                   return (
                     <li>
                       {illustration && (
@@ -130,7 +150,13 @@ if (woven && artwork.weave.firstPaper) {
                           ))}
                         </p>
                         {!status && venue && <p>{venue}</p>}
-                        {story && <ResearchQuestion story={story} />}
+                        {story &&
+                          !coveredAbove &&
+                          (illustratedHome ? (
+                            <p class="takeaway">{story.answer}</p>
+                          ) : (
+                            <ResearchQuestion story={story} />
+                          ))}
                         {(!woven || arxiv || pdfHref) && (
                           <div class="paper-links">
                             {arxiv && (
@@ -219,12 +245,22 @@ if (woven && artwork.weave.firstPaper) {
                   );
                 })}
               </ul>
+              {illustratedHome && artwork.sections.news && (
+                <img
+                  class="news-sketch ink-sketch"
+                  width="860"
+                  height="418"
+                  loading="lazy"
+                  alt=""
+                  src={withBase(artwork.sections.news)}
+                />
+              )}
             </section>
           )}
         </div>
       )
     }
-    {site.selectedWork.enabled && <WorkIndex />}
+    {!illustratedHome && site.selectedWork.enabled && <WorkIndex />}
 
     <div class:list={['band', 'journal', { columns: allPosts.length > 0 }]}>
       <section class="about" aria-labelledby="home-about">
@@ -244,12 +280,28 @@ if (woven && artwork.weave.firstPaper) {
             </div>
           )
         }
-        <div class="bio"><AboutContent /></div>
+        <div class="bio">
+          <AboutContent />
+        </div>
+        {
+          illustratedHome && (
+            <SocialLinks
+              variant="inline"
+              include={artwork.weave.desk.aboutLinks}
+              class="about-links"
+            />
+          )
+        }
       </section>
       {
         allPosts.length > 0 && (
           <section class="writing" aria-labelledby="home-posts">
-            <SectionHeading id="home-posts" section={site.latestPosts} href="/blog/" />
+            <SectionHeading
+              id="home-posts"
+              section={site.latestPosts}
+              href="/blog/"
+              wovenLabel={illustratedHome ? site.latestPosts.viewAllLabel : undefined}
+            />
 
             <ul
               class:list={[
@@ -263,7 +315,10 @@ if (woven && artwork.weave.firstPaper) {
                   <time datetime={isoDate(post.data.date).slice(0, 10)}>
                     {formatDate(post.data.date, dateOptions)}
                   </time>
-                  <a href={withBase(`/blog/${post.id}/`)}>{post.data.title}</a>
+                  <a href={withBase(`/blog/${post.id}/`)}>
+                    {illustratedHome && <MarginDrawing src={artwork.posts[post.id]} />}
+                    {post.data.title}
+                  </a>
                 </li>
               ))}
             </ul>
@@ -275,15 +330,15 @@ if (woven && artwork.weave.firstPaper) {
 </Base>
 
 <style>
-  :global(body:has(.home)),
-  :global(body:has(.home) #site-navbar) {
+  :global(body:has(.home:not(.woven))),
+  :global(body:has(.home:not(.woven)) #site-navbar) {
     background-image: var(--home-paper, none);
     background-size: 32rem;
     --folio-width: min(92%, 80rem);
   }
 
-  :global(html[data-theme='dark'] body:has(.home)),
-  :global(html[data-theme='dark'] body:has(.home) #site-navbar) {
+  :global(html[data-theme='dark'] body:has(.home:not(.woven))),
+  :global(html[data-theme='dark'] body:has(.home:not(.woven)) #site-navbar) {
     background-blend-mode: soft-light;
     background-color: color-mix(in srgb, var(--global-bg-color) 54%, black);
   }
@@ -292,56 +347,11 @@ if (woven && artwork.weave.firstPaper) {
     overflow-x: clip;
   }
 
-  :global(body:has(.home.woven)),
-  :global(body:has(.home.woven) #site-navbar) {
-    --folio-width: min(92%, 88rem);
-    --global-bg-color: #fcf9f5;
-    --global-text-color: #0c1034;
-    --global-theme-color: #103cc7;
-    --thread-color: #c60c27;
-    background: var(--global-bg-color);
-  }
-
-  :global(html[data-theme='dark'] body:has(.home.woven)),
-  :global(html[data-theme='dark'] body:has(.home.woven) #site-navbar) {
-    --global-bg-color: #070e20;
-    --global-text-color: #f8f4eb;
-    --global-theme-color: #a4caff;
-    --thread-color: #ff6473;
-    background: var(--global-bg-color);
-  }
-
   .masthead {
     position: relative;
     isolation: isolate;
     width: 100vw;
     margin-left: calc(50% - 50vw);
-  }
-
-  .home :global(.ascii-print) {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    clip-path: inset(0 100% 0 0);
-  }
-  .home[data-ascii] :global(.ascii-print[data-printed]) {
-    clip-path: inset(0);
-  }
-  .home[data-ascii] :global(img:has(+ .ascii-print[data-printed])) {
-    clip-path: inset(0 0 0 100%);
-  }
-  :global([data-theme='dark'] project-sketch .ascii-print) {
-    filter: invert(1) hue-rotate(180deg);
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .animated :global(img:has(+ .ascii-print)) {
-      clip-path: inset(0);
-    }
-    .animated :global(:is(.ascii-print, img:has(+ .ascii-print))) {
-      transition: clip-path 760ms steps(56, end);
-    }
   }
 
   .home {
@@ -352,6 +362,21 @@ if (woven && artwork.weave.firstPaper) {
     --band-space: clamp(1.5rem, 2.15vw, 2rem);
     --reading-size: clamp(1.0625rem, 1.24vw, 1.125rem);
     --column-space: clamp(1.5rem, 2.42vw, 2.4rem);
+  }
+
+  :global(html[data-woven]:has(.desk-home)) {
+    --folio-width: min(94%, 90rem);
+  }
+  :global(html[data-woven]:not([data-theme='dark']):has(.desk-home)) {
+    --global-bg-color: #fff9ef;
+  }
+  :global(main:has(.desk-home)) {
+    scroll-margin-top: var(--navbar-height);
+  }
+  .desk-home .masthead {
+    max-width: 106rem;
+    margin-inline: calc(50% - min(50vw, 53rem));
+    container-type: inline-size;
   }
 
   .band {
@@ -759,6 +784,75 @@ if (woven && artwork.weave.firstPaper) {
     }
     .writing .posts {
       margin-top: 1.1rem;
+    }
+  }
+
+  .desk-home {
+    --desk-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    --desk-gap: 5.6%;
+    --section-font: 600 clamp(1.55rem, 2.15vw, 2rem)/1.1 var(--font-serif);
+  }
+  .desk-home .band {
+    padding-block: clamp(1.35rem, 1.9vw, 1.85rem);
+    border-top: 1px solid var(--global-divider-color);
+    --entry-font: 550 clamp(1.12rem, 1.44vw, 1.35rem)/1.2 var(--font-serif);
+    --reading-size: clamp(1.03rem, 1.24vw, 1.15rem);
+  }
+  .desk-home .about-heading {
+    align-items: center;
+  }
+  .desk-home .paper-body p:not(.takeaway) {
+    color: var(--global-text-color-light);
+  }
+  .desk-home .paper-body .takeaway {
+    margin-top: 0.5rem;
+    text-wrap: pretty;
+  }
+  .news-sketch {
+    display: block;
+    width: min(82%, 23rem);
+    margin: 1.25rem auto 0;
+  }
+  .desk-home .about-heading :global(.desk) {
+    width: 8rem;
+    margin-block: -0.6rem;
+  }
+  .desk-home .bio :global(a) {
+    text-decoration: underline;
+    text-underline-offset: 0.16em;
+    text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+  }
+  .desk-home .bio :global(a:hover) {
+    text-decoration-color: var(--thread-color);
+  }
+  .desk-home :global(.about-links) {
+    max-width: 18rem;
+    margin-top: 0.6rem;
+  }
+  .desk-home .posts li {
+    display: flow-root;
+  }
+  .desk-home .posts :global(.margin-drawing) {
+    width: min(23%, 8.5rem);
+    margin: -1.6rem 0 0 4%;
+  }
+  @media (width >= 60rem) {
+    .desk-home .band.columns {
+      grid-template-columns: var(--desk-columns);
+      column-gap: var(--desk-gap);
+    }
+    .desk-home .columns > section + section {
+      border: none;
+      padding: 0;
+    }
+  }
+  @media (width < 60rem) {
+    .news-sketch {
+      width: min(65%, 14rem);
+    }
+    .desk-home .band {
+      max-width: 38rem;
+      margin-inline: auto;
     }
   }
 </style>

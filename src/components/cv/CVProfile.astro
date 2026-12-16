@@ -91,6 +91,9 @@ const drawing = illustrated && name === site.author.name && site.artwork.portrai
   h2 em {
     font-weight: 420;
   }
+  :global(html[data-woven]) h2 em {
+    color: var(--global-theme-color);
+  }
   figure {
     position: relative;
     float: right;

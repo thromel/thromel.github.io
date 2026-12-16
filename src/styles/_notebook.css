@@ -5,6 +5,14 @@
   padding: var(--space-4) 0 var(--space-8);
 }
 
+[data-woven] .notebook .page-container:has(.section-intro) {
+  max-width: none;
+}
+
+[data-woven] .notebook {
+  --glint: var(--thread-color);
+}
+
 .notebook h2:is(.year, .category) {
   display: flex;
   align-items: center;

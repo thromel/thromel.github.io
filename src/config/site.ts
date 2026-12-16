@@ -127,7 +127,7 @@ export const site = {
     motion: true,
     /** Add the reversible portrait, day/night skyline, theme reveal and writing desk. */
     scenes: true,
-    /** Woven homepage with a pullable thread. Disable to use the original illustrated skyline. */
+    /** Use the woven theme across the site and the pullable thread on the homepage. */
     weave: {
       enabled: true,
       day: sketch('rivers'),
@@ -138,7 +138,83 @@ export const site = {
       loop: sketch('woven-knot'),
       origin: 'Dhaka',
       destination: 'Edmonton',
-      /** Offer a code view of the landscape and project illustrations. */
+      /** Lead the homepage with the illustrated coding desk, research questions and tools. */
+      desk: {
+        enabled: true,
+        day: sketch('coding-day'),
+        night: sketch('coding-night'),
+        bio: [
+          'I study how coding agents make decisions and how to spot mistakes. I’m an M.Sc. student in Computing Science at the <a href="https://www.ualberta.ca/en/computing-science/index.html">University of Alberta</a>, advised by <a href="https://homepage.zhouyang.me/">Dr. Zhou Yang</a> in the <a href="https://u-a-goose.github.io/">U-A-Goose lab</a>.',
+          'I built healthcare analytics tools at <a href="https://www.iqvia.com/">IQVIA</a> and studied systems reliability at UIUC.',
+        ],
+        links: ['email', 'github_username', 'scholar_userid', 'linkedin_username'] as SocialKey[],
+        aboutLinks: ['cv_pdf', 'orcid_id', 'rss_icon'] as SocialKey[],
+        papersTitle: 'Selected papers',
+        // Decorative code on the laptop. Its screen also opens the portfolio assistant.
+        code: [
+          'choice = agent.act(obs)',
+          'audit.log(choice)',
+          'if task.solved():',
+          '    return audit.report()',
+        ],
+        research: {
+          title: 'Research questions',
+          entries: [
+            {
+              title: 'Can someone steer an agent’s choice without making it fail?',
+              summary:
+                'Our SHIFT audit compares pairs of tasks to see whether a hidden cue makes an agent favor one valid option over another.',
+              detail: 'Choice as an Attack · Under review at ACL ARR',
+              href: '/publications/romel2026shift/',
+              image: sketch('choice'),
+              height: 258,
+              animation: 'fork',
+            },
+            {
+              title: 'Can an AI agent diagnose a real outage?',
+              summary:
+                'I helped Tianyin Xu’s group turn incident reports into repeatable tests. Each gives an agent a broken system and asks it to find the cause.',
+              detail: 'SREGym · Summer research internship at UIUC',
+              href: 'https://sregym.com/blog/postmortems-to-sre-benchmarks',
+              image: sketch('outage'),
+              height: 260,
+              animation: 'pulse',
+            },
+          ],
+        },
+        tools: {
+          title: 'Selected tools',
+          entries: [
+            {
+              id: 'ctxhelm',
+              detail:
+                'My Rust tool uses tests, Git history and code structure to suggest which files an agent should read before editing.',
+              image: sketch('wheel'),
+              height: 281,
+              animation: 'steer',
+            },
+            {
+              id: 'contextledger',
+              detail:
+                'I use this prototype to measure which facts a coding agent keeps or loses when it summarizes a long session.',
+              image: sketch('journal'),
+              height: 231,
+              animation: 'underline',
+            },
+            {
+              id: 'patchsmith',
+              detail:
+                'This tool tests an agent’s proposed fix in a sandbox and saves the patch and test results for review.',
+              image: sketch('anvil'),
+              height: 280,
+              animation: 'strike',
+            },
+          ],
+        },
+        location: 'Edmonton, Alberta',
+        back: 'Back to top',
+      },
+      /** Offer a code view of the landscape, project illustrations and section artwork. */
       ascii: true,
       asciiLabel: 'Toggle ASCII artwork',
       scholarLabel: 'Scholar',
@@ -195,17 +271,20 @@ export const site = {
       /** Portfolio prompt with local commands and optional hosted question answering. */
       terminal: {
         enabled: true,
+        ask: 'Ask',
+        shortcut: '⌘ K',
+        controlShortcut: 'Ctrl K',
         /** Set PUBLIC_PORTFOLIO_API to the public URL of the private-key backend. */
         ai: {
           enabled: true,
           endpoint: import.meta.env.PUBLIC_PORTFOLIO_API || '',
-          hint: 'Ask about my work. Questions go to Vulcan Aleph. Keep private details out.',
+          hint: 'Questions go to an AI service. Please leave out private details.',
           thinking: 'Looking through my research and projects…',
           source: 'Source',
           followUp: 'Ask a follow-up…',
           missing:
             'I couldn’t find that in the portfolio. Try a paper, a project or a question about my background.',
-          unavailable: 'Aleph is unavailable right now. The commands below still work.',
+          unavailable: 'I couldn’t get an answer. Try again or use a command below.',
           limited:
             'The question limit has been reached. Try again later or use the local commands.',
         },
@@ -245,9 +324,9 @@ export const site = {
           },
           {
             command: '/memory',
-            keywords: ['scoped memory', 'scoped', 'date night', 'memories'],
+            keywords: ['scoped memory', 'scoped', 'memory', 'memories'],
             answer:
-              'Scoped Memory lets you make an exception without erasing a preference. Maya can tell her assistant to set aside her savings goal on date night and still use it for everyday plans.',
+              'I built Scoped Memory to show which saved details shaped an AI assistant’s answer. You can choose when the assistant should leave a detail out without deleting it.',
             href: '/projects/scoped-memory-night-off/',
             link: 'Follow Maya’s example',
           },
@@ -330,10 +409,9 @@ export const site = {
         {
           date: '2018–23',
           title: 'BUET',
-          detail:
-            'At BUET in Dhaka, I built a neural network from scratch to read handwritten Bangla digits.',
-          link: 'How it reads digits',
-          href: '/projects/bangla-digit-recognition/',
+          detail: 'I studied Computer Science and Engineering at BUET in Dhaka.',
+          link: 'My education',
+          href: '/cv/#education',
         },
         {
           date: '2023–26',
@@ -355,9 +433,9 @@ export const site = {
           date: 'Fall 2026',
           title: 'U of A',
           detail:
-            'At the University of Alberta, I built a prototype that lets an AI set a memory aside for date night.',
-          link: 'See Scoped Memory',
-          href: '/projects/scoped-memory-night-off/',
+            'I started my master’s in Edmonton, where I study how coding agents decide what to do next.',
+          link: 'Explore my research',
+          href: '/publications/',
         },
       ],
       firstPaper: 'romel2026shift',
@@ -370,8 +448,8 @@ export const site = {
         'scoped-memory-night-off': {
           image: sketch('woven-dinner'),
           animation: 'dinner',
-          trace: 'if date_night: omit(budget)',
-          line: 'Maya is saving for a house. Should that change what her assistant suggests for date night?',
+          trace: 'if rule_matches: omit(budget)',
+          line: 'How do you tell an AI assistant when a saved preference should apply?',
         },
         text2schema: {
           image: sketch('woven-library'),
@@ -399,7 +477,7 @@ export const site = {
         siddiq2027rce: {
           question: 'What happens before a model makes its first prediction?',
           answer:
-            'Loading the model can already run code. We examined roughly 45,000 repositories across five hosting platforms and read more than 600 developer discussions to understand where that risk goes unnoticed.',
+            'A model can run code as soon as it loads. We examined roughly 45,000 repositories across five hosting platforms and read more than 600 developer discussions to understand where that risk goes unnoticed.',
         },
         romel2025ureporter: {
           question: 'What if the same language appears in two scripts?',
@@ -607,7 +685,7 @@ export const site = {
      * `href` values are relative to the site root (base is prepended automatically).
      */
     items: [
-      { label: 'About', href: '/' },
+      { label: 'Home', href: '/' },
       { label: sectionTitles.publications, href: '/publications/' },
       { label: sectionTitles.projects, href: '/projects/' },
       { label: sectionTitles.cv, href: '/cv/' },
@@ -1064,12 +1142,14 @@ export const site = {
      *   Custom hover:     { light: '#0076df', dark: '#68c0d9', hoverLight: '#0a53be', hoverDark: '#9fd8ea' }
      */
     color: {
-      light: '#003dad' as string,
-      dark: '#95bcff' as string,
+      light: '#103cc7' as string,
+      dark: '#a4caff' as string,
       hoverLight: 'auto' as string,
       hoverDark: 'auto' as string,
     },
   },
 } as const;
 
+export const wovenTheme = site.artwork.enabled && site.artwork.scenes && site.artwork.weave.enabled;
+export const illustratedHome = wovenTheme && site.artwork.weave.desk.enabled;
 export type SiteConfig = typeof site;

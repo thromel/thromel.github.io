@@ -1,6 +1,6 @@
 ---
 import type { NavDropdown, NavItem, NavLeaf } from '@config/site';
-import { site } from '@config/site';
+import { illustratedHome, site, wovenTheme } from '@config/site';
 import { withBase } from '@utils/base';
 
 import ThemeToggle from './ThemeToggle.astro';
@@ -28,9 +28,16 @@ function hasActiveChild(item: NavDropdown): boolean {
 
 const { items, labels } = site.navbar;
 const { artwork } = site;
+const { terminal } = artwork.weave;
+const hasAsk = illustratedHome && terminal.enabled;
+const showAsk = hasAsk && isActive('/');
 ---
 
-<nav id="site-navbar" class="navbar fixed top-0 right-0 left-0 z-40" aria-label={labels.main}>
+<nav
+  id="site-navbar"
+  class:list={['navbar fixed top-0 right-0 left-0 z-40', { 'with-ask': hasAsk }]}
+  aria-label={labels.main}
+>
   <div class="navbar-inner">
     <!-- Brand -->
     <a href={`${site.base}/`} class="nav-brand">
@@ -147,42 +154,68 @@ const { artwork } = site;
 
     <div class="nav-actions">
       {
-        isActive('/') &&
-          artwork.enabled &&
-          artwork.scenes &&
-          artwork.weave.enabled &&
-          artwork.weave.ascii && (
-            <button
-              type="button"
-              data-ascii-toggle
-              aria-label={artwork.weave.asciiLabel}
-              title={artwork.weave.asciiLabel}
-              aria-pressed="false"
-              hidden
+        showAsk && (
+          <button
+            type="button"
+            data-ask-toggle
+            aria-haspopup="dialog"
+            aria-controls="portfolio-ask"
+            aria-keyshortcuts="Meta+k Control+k"
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
             >
-              <svg
-                width="26"
-                height="24"
-                viewBox="0 0 26 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="m7 7-5 5 5 5m12-10 5 5-5 5" />
-                <path d="m15.5 3-5 18" stroke="var(--thread-color)" />
-              </svg>
-            </button>
-          )
+              <path d="m2 6 8 6-8 6" />
+              <path class="cursor" d="M13 19h8" />
+            </svg>
+            {terminal.ask}
+            <kbd aria-hidden="true" data-control-key={terminal.controlShortcut}>
+              {terminal.shortcut}
+            </kbd>
+          </button>
+        )
+      }
+      {
+        wovenTheme && artwork.weave.ascii && (
+          <button
+            type="button"
+            data-ascii-toggle
+            aria-label={artwork.weave.asciiLabel}
+            title={artwork.weave.asciiLabel}
+            aria-pressed="false"
+            hidden
+          >
+            <svg
+              width="26"
+              height="24"
+              viewBox="0 0 26 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m7 7-5 5 5 5m12-10 5 5-5 5" />
+              <path d="m15.5 3-5 18" stroke="var(--thread-color)" />
+            </svg>
+          </button>
+        )
       }
       {
         site.features.search && (
           <button
             data-search-toggle
             aria-label={labels.search}
-            aria-keyshortcuts="Meta+k Control+k"
+            aria-keyshortcuts={showAsk ? undefined : 'Meta+k Control+k'}
             title={labels.search}
             type="button"
           >
@@ -424,30 +457,59 @@ const { artwork } = site;
     color: var(--global-theme-color);
   }
 
-  .nav-actions [data-ascii-toggle][hidden] {
+  .nav-actions [data-ask-toggle] {
+    flex-direction: row;
+    gap: 0.3rem;
+    width: auto;
+    padding-inline: 0.4rem;
+    font: 580 1.15rem/1 var(--font-serif);
+  }
+
+  [data-ask-toggle] svg {
+    color: var(--global-theme-color);
+  }
+
+  [data-ask-toggle] kbd {
+    margin-left: 0.25rem;
+    padding: 0.17rem 0.32rem;
+    border-radius: var(--ui-radius-sm);
+    border: 1px solid var(--global-divider-color);
+    background: color-mix(in srgb, currentColor 4%, transparent);
+    font: 500 0.8rem/1.2 var(--font-mono);
+    white-space: nowrap;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .navbar:has(.signing) [data-ask-toggle]:is(:hover, :focus-visible) .cursor {
+      animation: blink 0.85s step-end infinite;
+    }
+    @keyframes blink {
+      50% {
+        opacity: 0;
+      }
+    }
+  }
+
+  .navbar [data-ascii-toggle][hidden] {
     display: none;
   }
 
-  .nav-actions [data-ascii-toggle][aria-pressed='true'] {
+  .navbar [data-ascii-toggle][aria-pressed='true'] {
     color: var(--global-theme-color);
     background: color-mix(in srgb, currentColor 9%, transparent);
     border-radius: 50%;
   }
 
-  :global(body:has(.home.woven)) {
-    --navbar-height: 3.75rem;
-  }
-
-  :global(body:has(.home.woven)) .nav-links :is(.nav-link, .nav-dropdown-trigger) {
+  :global(html[data-woven]) .nav-links :is(.nav-link, .nav-dropdown-trigger) {
     font: 540 clamp(1.02rem, 1.26vw, 1.2rem)/1 var(--font-serif);
   }
 
-  :global(body:has(.home.woven)) .nav-links .is-active {
+  :global(html[data-woven]) .nav-links .is-active {
     color: var(--global-text-color);
   }
 
   /* Cross-stitch the active page against the fabric. */
-  :global(body:has(.home.woven)) .nav-links .is-active::after {
+  :global(html[data-woven]) .nav-links .is-active::after {
     inset-inline: 0.4rem;
     bottom: 0.3rem;
     height: 0.375rem;
@@ -461,14 +523,44 @@ const { artwork } = site;
     background-repeat: round no-repeat;
   }
 
+  :global(html[data-woven]) .with-ask .nav-links .is-active::after {
+    background: var(--thread-color);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 6' preserveAspectRatio='none'%3E%3Cpath d='M1 4Q6 0 11 3T21 3T31 3T41 3T51 3Q55 5.8 59 1' stroke='black' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")
+      center / 100% 100%;
+  }
+
   @media (min-width: 58rem) {
-    :global(body:has(.home.woven)) .navbar-inner {
+    :global(html[data-woven]) .navbar-inner {
       width: min(98%, 100rem);
       padding-inline: 2.5vw;
     }
 
-    :global(body:has(.home.woven)) .signature {
+    :global(html[data-woven]) .signature {
       height: 3.15rem;
+    }
+
+    .with-ask .navbar-inner {
+      grid-template-columns: 1fr auto auto;
+      column-gap: clamp(1rem, 3.3vw, 3.5rem);
+    }
+
+    /* Keep the links in place when navigating away from the home prompt. */
+    .with-ask .nav-actions {
+      width: 17.5rem;
+      justify-content: end;
+      gap: 0.15rem;
+    }
+
+    .with-ask .nav-actions :global(button) {
+      flex: none;
+    }
+
+    .with-ask .nav-actions > [data-ask-toggle] {
+      margin-right: 0.5rem;
+    }
+
+    .with-ask .nav-actions > :is([data-search-toggle], [data-ascii-toggle]) svg {
+      width: 1.23rem;
     }
 
     .nav-actions .navbar-toggler,
@@ -477,7 +569,22 @@ const { artwork } = site;
     }
   }
 
+  @media (58rem <= width < 65rem) {
+    .with-ask .nav-actions {
+      width: 14rem;
+    }
+  }
+
+  @media (width < 65rem) {
+    [data-ask-toggle] kbd {
+      display: none;
+    }
+  }
+
   @media (width < 58rem) {
+    .nav-actions:has([data-ask-toggle]) :is([data-search-toggle], [data-ascii-toggle]) {
+      display: none;
+    }
     .navbar-inner {
       grid-template-columns: minmax(0, 1fr) auto;
       gap: 0.5rem;
@@ -499,6 +606,23 @@ const { artwork } = site;
     .nav-actions :global(svg) {
       width: 1.25rem;
       height: 1.25rem;
+    }
+
+    .nav-actions [data-ask-toggle] {
+      padding-inline: 0.6rem;
+    }
+
+    .mobile-collapse button:is([data-search-toggle], [data-ascii-toggle]):not([hidden]) {
+      display: flex;
+      align-items: center;
+      padding: 0.6rem 1.25rem;
+      width: 100%;
+      gap: 0.6rem;
+      font: 540 1.2rem/1.25 var(--font-serif);
+      border-radius: 0;
+    }
+    .mobile-collapse :is([data-search-toggle], [data-ascii-toggle])::after {
+      content: attr(aria-label);
     }
 
     :global(body):has(.navbar-toggler[aria-expanded='true']) {
@@ -540,6 +664,14 @@ const { artwork } = site;
     border-left-color: var(--global-theme-color);
     background-color: var(--global-theme-tint);
     font-weight: 600;
+  }
+
+  :global(html[data-woven]) :is(.mobile-nav-link, .mobile-dropdown-trigger) {
+    font: 540 1.2rem/1.25 var(--font-serif);
+  }
+
+  :global(html[data-woven]) .mobile-nav-link.is-active {
+    border-left-color: var(--thread-color);
   }
 
   .mobile-dropdown-trigger {
@@ -688,6 +820,8 @@ const { artwork } = site;
 </style>
 
 <script>
+  import { connectAscii } from './about/ascii-print';
+
   // AbortController tears down all listeners before each re-init,
   // preventing document-level listener accumulation across View Transitions.
   let navbarController: AbortController | null = null;
@@ -696,6 +830,7 @@ const { artwork } = site;
     navbarController?.abort();
     navbarController = new AbortController();
     const { signal } = navbarController;
+    connectAscii(signal);
 
     // ── Mobile hamburger ────────────────────────────────────────────────
     const navbar = document.getElementById('site-navbar') as HTMLElement | null;
@@ -707,6 +842,47 @@ const { artwork } = site;
       toggler?.setAttribute('aria-expanded', 'false');
       toggler?.classList.add('collapsed');
     };
+
+    // Use the same controls in the menu, including the active ASCII state.
+    const ask = navbar?.querySelector<HTMLButtonElement>('[data-ask-toggle]');
+    if (ask && navbar && collapse) {
+      const shortcut = ask.querySelector('kbd');
+      if (shortcut && !/Mac|iPhone|iPad/.test(navigator.platform)) {
+        shortcut.textContent = shortcut.dataset.controlKey!;
+      }
+      ask.addEventListener(
+        'click',
+        () => {
+          closeMenu();
+          ask.focus({ preventScroll: true });
+          document.dispatchEvent(new Event('portfolio:ask'));
+        },
+        { signal },
+      );
+
+      const compact = matchMedia('(width < 58rem)');
+      const utilities = navbar.querySelectorAll(
+        'button[data-ascii-toggle], button[data-search-toggle]',
+      );
+      for (const button of utilities) {
+        button.addEventListener(
+          'click',
+          () => {
+            if (!compact.matches || collapse.classList.contains('hidden')) return;
+            toggler?.focus({ preventScroll: true });
+            closeMenu();
+          },
+          { capture: true, signal },
+        );
+      }
+      const moveUtilities = () => {
+        closeMenu();
+        if (compact.matches) collapse.prepend(...utilities);
+        else ask.after(...utilities);
+      };
+      moveUtilities();
+      compact.addEventListener('change', moveUtilities, { signal });
+    }
 
     toggler?.addEventListener(
       'click',

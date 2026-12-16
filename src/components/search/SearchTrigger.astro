@@ -240,7 +240,7 @@ const allItems: SearchItem[] = [...posts, ...projects, ...teaching];
     document.addEventListener(
       'keydown',
       (e) => {
-        if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        if (!e.defaultPrevented && (e.metaKey || e.ctrlKey) && e.key === 'k') {
           e.preventDefault();
           if (nk.visible) closeSearch();
           else openSearch();

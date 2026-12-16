@@ -195,12 +195,38 @@ hero: {
 homepage links, `"buttons"` to emphasize the first action or `"icons"` for icons alone.
 Use `include={[...]}` to pick and order the platforms.
 
-### Woven homepage
+### Woven theme
 
 In `src/config/site.ts`, enable `site.artwork.enabled`, `site.artwork.scenes` and
-`site.artwork.weave.enabled` together. Turn off just `weave.enabled` to restore the skyline.
+`site.artwork.weave.enabled` together. This shares the navigation, colors and margins
+across pages. Illustrated section headings use the homepage flower and a red thread.
+Turn off just `weave.enabled` to restore the skyline and pen marks.
 The following settings live under `site.artwork.weave`.
 
+- Set **`desk.enabled`** to lead with the illustrated introduction, research questions
+  and selected tools. Turn it off to use the original woven project list. Both layouts
+  keep the thread, selected papers, news, About and latest posts. Edit `desk.bio`
+  (trusted HTML paragraphs), `desk.links` (social keys), `desk.location` and `desk.back`
+  to customize the introduction and footer. The longer biography comes from
+  `src/data/about.mdx`. Set `desk.aboutLinks` to choose which social links follow it.
+- The **coding desk** uses matching 2060 × 763 WebP illustrations in `desk.day` and
+  `desk.night`. Keep the left third clear for the introduction. The mobile layout
+  places the bio above the right side of this scene. Edit `desk.code` for the short
+  decorative lines on the laptop. Screen, steam and ripple positions are in
+  `src/components/about/DeskScene.astro`. The geese and streetcar follow the thread
+  in `thread-motion.ts`. Set `site.artwork.motion` to `false` to disable motion.
+- The **research questions** in `desk.research.entries` each have a `title`, `summary`,
+  `detail` (source or status), `image` and `href`. The heading `desk.papersTitle` introduces
+  the bibliography below. With `showStories` enabled, the list includes the answer from
+  `questions` for each paper that has one, skipping papers already explained above.
+  Interactive examples open on their publication pages.
+  For `desk.tools.entries`, set a project `id`, a short `detail` and an `image`.
+  The title comes from the project name up to the first colon. Switch each column
+  on or off with `site.selectedPapers.enabled` and `site.selectedWork.enabled`.
+  Use transparent illustrations that work on both light and dark backgrounds.
+  Set each illustration's `height` in pixels at a width of 540 pixels and choose
+  `fork`, `pulse`, `steer`, `underline` or `strike` for its `animation`. The paths
+  in `DeskIndex.astro` follow the original artwork. Adjust them for new drawings.
 - Set `origin` and `destination` for the ends of the **thread**. List `stops` from
   left to right, each with `date`, `title`, `detail`, `link` (link text) and `href`.
   An empty array hides the thread. Edit `pull`, `hint` and `close` for the controls.
@@ -212,14 +238,20 @@ The following settings live under `site.artwork.weave`.
   (264 × 115). If you move the bridge or sun, adjust the paths in
   `src/components/about/thread-motion.ts`.
 - Enable `ascii` for the **code view** button in the navbar. `asciiLabel` sets its
-  accessible name and tooltip. The browser converts the panoramas and project illustrations
-  into colored characters on the first press. Use local images for canvas access.
-- Set `terminal.enabled` to show the **portfolio terminal** below the contact links.
+  accessible name and tooltip. The browser converts the panoramas, homepage project
+  illustrations and illustrated page headers into colored characters. The setting
+  follows navigation until the tab reloads. Use local images for canvas access.
+- Set `terminal.enabled` to show the **portfolio terminal**. On the desk homepage,
+  the navigation's Ask button, the laptop screen and ⌘ K or Ctrl K open a dialog.
+  Escape closes it. The magnifying glass still opens site search. On small screens
+  search and ASCII mode are in the navigation menu. The original woven layout
+  shows the terminal below the contact links.
   Customize `terminal.prompt`, `placeholder` and the other labels beside them.
   Each entry in `terminal.topics` has a `command`, lowercase `keywords`, an `answer`,
   a `link` label and an `href`. The longest matching phrase selects the local reply.
   With no hosted endpoint, questions stay in the browser. The exact commands in
-  `terminal.actions` open the research demo, pull the thread or toggle ASCII mode.
+  `terminal.actions` pull the thread or toggle ASCII mode. The research demo command
+  is available only in the original layout.
 - Enable `arcade.enabled` to build **Branch Hop** at `/arcade/branch-hop/` and **Memory Bits**
   at `/arcade/memory-bits/`. The `/play` prompt links to the first game. The two direct
   links also work without the homepage prompt. Disabling this flag removes the game routes
@@ -269,7 +301,7 @@ in a separate shell. Open `http://127.0.0.1:4321`. Set `PORTFOLIO_ORIGIN` on the
 process if you use another preview origin. Run `node --test agent/aleph.test.mjs`
 to test the API without credentials.
 
-The Worker sends the submitted question and relevant public excerpts to Vulcan Aleph.
+The Worker sends the submitted question and relevant public excerpts to the AI service.
 A follow-up also provides the previous source path to the Worker. The SQLite Durable
 Object stores usage counters keyed by a daily hash of the visitor's IP address.
 It stores no questions or answers. Limits in `agent/handler.mjs` allow four requests

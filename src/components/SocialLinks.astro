@@ -249,7 +249,7 @@ const labelled = variant !== 'icons';
       min-width: 2.75rem;
     }
 
-    .social-links--inline .social-link:not(:first-child) span {
+    .social-links--inline:has(> :nth-child(5)) .social-link:not(:first-child) span {
       display: none;
     }
   }

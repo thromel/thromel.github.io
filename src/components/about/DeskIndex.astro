@@ -1,0 +1,359 @@
+---
+import { site } from '@config/site';
+import { withBase } from '@utils/base';
+import { getEntry } from 'astro:content';
+
+import Arrow from './Arrow.astro';
+
+interface Props {
+  showPapers: boolean;
+}
+const { showPapers } = Astro.props;
+const { weave } = site.artwork;
+const { research, tools } = weave.desk;
+// Stroke positions follow the ink in each 540px illustration.
+const traces: Record<string, string[]> = {
+  fork: ['M277 249 C252 185 12 202 240 167', 'M297 249 C334 183 555 186 313 162'],
+  pulse: ['M224 156h20l7-12 3 13h8l5-11 7 24 7-19 8 12 12-41 10 61 11-36 6 16 9-6 5 8 4-4h5'],
+  underline: ['M349 60Q410 55 473 68', 'M340 88Q398 83 460 97', 'M332 119Q380 113 448 127'],
+  strike: [
+    'M250 115Q197 33 122 41',
+    'M265 110Q255 33 227 8',
+    'M244 117Q144 76 61 87',
+    'M264 108L289 27',
+  ],
+};
+const projects = await Promise.all(
+  tools.entries.map(async ({ id, ...entry }) => {
+    const project = await getEntry('projects', id);
+    if (!project) throw new Error(`Unknown homepage project: ${id}`);
+    return { ...entry, title: project.data.title.split(':')[0], href: `/projects/${id}/` };
+  }),
+);
+const groups = [
+  {
+    id: 'home-questions',
+    enabled: site.selectedPapers.enabled,
+    title: research.title,
+    entries: research.entries,
+    href: showPapers ? '#home-papers' : '/publications/',
+    label: showPapers ? weave.desk.papersTitle : weave.researchLabel,
+    tools: false,
+  },
+  {
+    id: 'home-work',
+    enabled: site.selectedWork.enabled,
+    title: tools.title,
+    entries: projects,
+    href: '/projects/',
+    label: weave.workLabel,
+    tools: true,
+  },
+].filter((group) => group.enabled && group.entries.length);
+---
+
+<div class:list={['catalogue', { paired: groups.length > 1, motion: site.artwork.motion }]}>
+  {
+    groups.map((group) => (
+      <section aria-labelledby={group.id} class:list={{ tools: group.tools }}>
+        <header>
+          <h2 id={group.id}>{group.title}</h2>
+          <a href={withBase(group.href)}>
+            {group.label}
+            <Arrow diagonal={!group.href.startsWith('#')} />
+          </a>
+        </header>
+        <ol>
+          {group.entries.map((entry) => (
+            <li>
+              <a class={group.tools ? 'work-link' : 'question-link'} href={withBase(entry.href)}>
+                <div class="spot" data-animation={entry.animation} aria-hidden="true">
+                  <img src={withBase(entry.image)} width="540" height={entry.height} alt="" />
+                  {weave.ascii && <canvas class="ascii-print" />}
+                  {site.artwork.motion && traces[entry.animation] && (
+                    <svg
+                      class="trace"
+                      viewBox={`0 0 540 ${entry.height}`}
+                      fill="none"
+                      stroke-linecap="round"
+                    >
+                      {traces[entry.animation].map((path, index) => (
+                        <path d={path} pathLength="100" style={{ '--order': index }} />
+                      ))}
+                    </svg>
+                  )}
+                </div>
+                <div>
+                  <h3>
+                    {entry.title}
+                    {group.tools && <Arrow diagonal />}
+                  </h3>
+                  {'summary' in entry && <p>{entry.summary}</p>}
+                  <p class:list={{ citation: !group.tools }}>{entry.detail}</p>
+                </div>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .catalogue {
+    display: grid;
+    row-gap: 1.1rem;
+    padding-block: 0.55rem 1.1rem;
+  }
+  section {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-bottom: 0.15rem;
+  }
+  header a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25em;
+    min-height: 2.5rem;
+    font: 510 clamp(0.98rem, 1.3vw, 1.25rem)/1.3 var(--font-serif);
+  }
+  header a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+  header a[href^='#'] :global(svg) {
+    rotate: 90deg;
+  }
+  h2 {
+    margin: 0;
+    font: 620 clamp(1.6rem, 2.48vw, 2.35rem)/1.1 var(--font-serif);
+    letter-spacing: -0.03em;
+  }
+  ol {
+    display: grid;
+    flex: 1;
+    grid-auto-rows: 1fr;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  li + li {
+    border-top: 1px dashed color-mix(in srgb, var(--global-text-color) 36%, transparent);
+  }
+  li a {
+    display: grid;
+    height: 100%;
+    align-items: center;
+    grid-template-columns: 30% 1fr;
+    gap: 4%;
+    padding-block: 0.7rem;
+    color: var(--global-text-color);
+    text-decoration: none;
+  }
+  .spot {
+    position: relative;
+    width: 100%;
+    isolation: isolate;
+  }
+  .spot img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .spot .trace {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    stroke: var(--thread-color);
+    stroke-width: 8;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  .spot[data-animation='pulse'] .trace,
+  .spot[data-animation='strike'] .trace {
+    --glow: #ff6028;
+    --core: #fff6a2;
+    stroke: var(--core);
+    filter: drop-shadow(0 0 3px var(--glow));
+  }
+  .spot[data-animation='underline'] .trace {
+    stroke: var(--glint);
+    stroke-width: 14;
+    mix-blend-mode: multiply;
+  }
+  h3 {
+    margin: 0;
+    font: 610 clamp(1.15rem, 1.79vw, 1.67rem)/1.15 var(--font-serif);
+    letter-spacing: -0.018em;
+    text-wrap: pretty;
+  }
+  p {
+    margin: 0.42em 0 0;
+    font: 430 clamp(1rem, 1.25vw, 1.17rem)/1.35 var(--font-serif);
+    text-wrap: pretty;
+  }
+  .citation {
+    margin: 0.45em 0 0;
+    color: var(--global-text-color-light);
+    font: 440 clamp(0.82rem, 1.02vw, 0.96rem)/1.4 var(--font-sans);
+  }
+  .tools a.work-link {
+    grid-template-columns: 28% 1fr;
+    padding-block: 0.85rem;
+  }
+  .tools h3 {
+    color: var(--global-theme-color);
+    font: 600 clamp(1.075rem, 1.65vw, 1.56rem)/1.15 var(--font-mono);
+    letter-spacing: -0.03em;
+  }
+  :is(header, h3) :global(svg) {
+    display: inline;
+    vertical-align: -0.06em;
+    width: 1em;
+    height: 1em;
+  }
+  h3 :global(svg) {
+    width: 0.86em;
+    margin-left: 0.3em;
+  }
+  li a:is(:hover, :focus-visible) h3 {
+    color: var(--global-theme-color);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+    text-decoration-color: var(--thread-color);
+  }
+  @media (width >= 60rem) {
+    .paired {
+      grid-template-columns: var(--desk-columns);
+      column-gap: var(--desk-gap);
+    }
+    section:only-child {
+      max-width: 52rem;
+    }
+  }
+  @media (width < 60rem) {
+    .catalogue {
+      max-width: 38rem;
+      margin-inline: auto;
+    }
+    ol {
+      grid-auto-rows: auto;
+    }
+    .tools a.work-link {
+      padding-block: 0.65rem;
+    }
+    .tools h3 {
+      font-size: clamp(1.05rem, 4.95vw, 1.4rem);
+    }
+    h3 {
+      font-size: clamp(1.1rem, 4.68vw, 1.47rem);
+    }
+    p:not(.citation) {
+      font-size: clamp(0.98rem, 4.1vw, 1.15rem);
+    }
+    h2 {
+      font-size: clamp(1.22rem, 6.12vw, 1.9rem);
+    }
+    header a {
+      font-size: clamp(0.82rem, 3.95vw, 1.12rem);
+    }
+  }
+
+  @media (width < 32rem) {
+    li a,
+    .tools a.work-link {
+      display: block;
+      padding-block: 1rem;
+    }
+    .spot {
+      float: right;
+      width: 32%;
+      margin: 0 0 0.4rem 0.75rem;
+    }
+    h3 {
+      min-height: 1.35em;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .motion :is(header, h3) :global(svg) {
+      transition: transform 230ms ease;
+    }
+    .motion header a:is(:hover, :focus-visible) :global(svg),
+    .motion a:is(:hover, :focus-visible) h3 :global(svg) {
+      transform: translate(0.1em, -0.1em);
+    }
+    .motion a:is(:hover, :focus-visible) .trace path {
+      animation: trace 1.05s ease-in-out calc(var(--order) * 130ms);
+    }
+    .motion a:is(:hover, :focus-visible) [data-animation='strike'] .trace path {
+      animation-duration: 440ms;
+      animation-delay: calc(215ms + var(--order) * 28ms);
+    }
+    .motion a:is(:hover, :focus-visible) .trace {
+      opacity: 1;
+    }
+    .motion li a:is(:hover, :focus-visible) .spot {
+      animation: leaf-through 550ms ease-out;
+      transform-origin: 50% 88%;
+    }
+    .motion li a:is(:hover, :focus-visible) [data-animation='steer'] {
+      animation-name: steer;
+      transform-origin: center;
+    }
+    .motion li a:is(:hover, :focus-visible) [data-animation='strike'] {
+      animation-name: strike;
+    }
+    @keyframes trace {
+      0% {
+        stroke-dashoffset: 100;
+      }
+      48% {
+        stroke-dashoffset: 0;
+      }
+      100% {
+        stroke-dashoffset: -100;
+      }
+    }
+    @keyframes leaf-through {
+      35% {
+        transform: rotate(-3deg) translateY(-5%);
+      }
+      65% {
+        transform: rotate(1.5deg) translateY(-2%);
+      }
+    }
+    @keyframes steer {
+      50% {
+        transform: rotate(14deg);
+      }
+      80% {
+        transform: rotate(-4deg);
+      }
+    }
+    @keyframes strike {
+      35% {
+        transform: translateY(-8%);
+      }
+      48% {
+        transform: translateY(1%);
+      }
+      66% {
+        transform: translateY(-3%);
+      }
+    }
+  }
+</style>

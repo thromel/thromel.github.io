@@ -1,10 +1,11 @@
 ---
-import { site } from '@config/site';
+import { illustratedHome, site } from '@config/site';
 import { withBase } from '@utils/base';
 
 import Arrow from './Arrow.astro';
 
 const { terminal } = site.artwork.weave;
+const Container = illustratedHome ? 'dialog' : 'div';
 const { ai } = terminal;
 const endpoint = ai.enabled && ai.endpoint;
 const topics = terminal.topics.filter(
@@ -12,121 +13,130 @@ const topics = terminal.topics.filter(
 );
 ---
 
-<portfolio-terminal
-  hidden
-  class:list={{ motion: site.artwork.motion }}
-  data-endpoint={endpoint || undefined}
+<Container
+  id={illustratedHome ? 'portfolio-ask' : undefined}
+  aria-label={illustratedHome ? terminal.label : undefined}
+  data-pagefind-ignore
 >
-  <form aria-label={terminal.label} autocomplete="off">
-    <label>
-      <svg class="goose" aria-hidden="true" viewBox="0 0 30 24" fill="currentColor">
-        <path d="M16 2h8v2h2v6h-6v8h-2v2H6v-2H4v-2H2v-4H0v-2h6v2h8V4h2z"></path>
-        <path d="M16 8h4v2h-4zM6 14h6v2h4v2H8v-2H6zM22 4h2v2h-2z" fill="var(--global-bg-color)"
-        ></path>
-        <path d="M26 6h4v3h-4zM8 20h2v2h2v2H8zM14 20h2v2h2v2h-4z" fill="var(--thread-color)"></path>
-      </svg>
-      <span class="prompt" aria-hidden="true">{terminal.prompt}</span>
-      <svg
-        class="chevron"
-        viewBox="0 0 10 16"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.5"
-        aria-hidden="true"
-      >
-        <path d="m2 2 6 6-6 6"></path>
-      </svg>
-      <input
-        type="text"
-        aria-label={terminal.label}
-        placeholder={terminal.placeholder}
-        maxlength="240"
-        autocapitalize="off"
-        spellcheck="false"
-        enterkeyhint="go"
-        aria-controls="terminal-reply"
-      />
-    </label>
-    <button type="submit" aria-label={terminal.submit} title={terminal.submit}>
-      <svg
-        viewBox="0 0 22 18"
-        width="21"
-        height="17"
-        stroke="currentColor"
-        stroke-width="1.7"
-        fill="none"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M19 2v10H3m5-5-5 5 5 5"></path>
-      </svg>
-    </button>
-  </form>
-  <div class="panel" id="terminal-reply" hidden>
-    <button type="button" class="close" aria-label={terminal.close}>
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 16 16"
-        stroke="currentColor"
-        stroke-width="1.5"
-        aria-hidden="true"
-      >
-        <path d="m2 2 12 12M2 14 14 2"></path>
-      </svg>
-    </button>
-    <div role="status" aria-live="polite" aria-atomic="true">
-      <p class="hint">{endpoint ? ai.hint : terminal.hint}</p>
-      <p class="unknown" hidden>{terminal.unknown}</p>
-      {
-        endpoint && (
-          <div class="answer" hidden data-follow-up={ai.followUp}>
-            <p data-state="thinking">{ai.thinking}</p>
-            <p data-state="limited">{ai.limited}</p>
-            <p data-state="unavailable">{ai.unavailable}</p>
-            <p data-state="missing">{ai.missing}</p>
-            <div class="reply" data-state="ready">
-              <p />
-              <a>
-                <>
-                  <span>{ai.source}</span>
-                  <strong />
-                  <Arrow diagonal />
-                </>
+  <portfolio-terminal
+    hidden
+    class:list={{ motion: site.artwork.motion }}
+    data-endpoint={endpoint || undefined}
+  >
+    <form aria-label={terminal.label} autocomplete="off">
+      <label>
+        <svg class="goose" aria-hidden="true" viewBox="0 0 30 24" fill="currentColor">
+          <path d="M16 2h8v2h2v6h-6v8h-2v2H6v-2H4v-2H2v-4H0v-2h6v2h8V4h2z"></path>
+          <path d="M16 8h4v2h-4zM6 14h6v2h4v2H8v-2H6zM22 4h2v2h-2z" fill="var(--global-bg-color)"
+          ></path>
+          <path d="M26 6h4v3h-4zM8 20h2v2h2v2H8zM14 20h2v2h2v2h-4z" fill="var(--thread-color)"
+          ></path>
+        </svg>
+        <span class="prompt" aria-hidden="true">{terminal.prompt}</span>
+        <svg
+          class="chevron"
+          viewBox="0 0 10 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          aria-hidden="true"
+        >
+          <path d="m2 2 6 6-6 6"></path>
+        </svg>
+        <input
+          type="text"
+          aria-label={terminal.label}
+          placeholder={terminal.placeholder}
+          maxlength="240"
+          autocapitalize="off"
+          spellcheck="false"
+          enterkeyhint="go"
+          aria-controls="terminal-reply"
+        />
+      </label>
+      <button type="submit" aria-label={terminal.submit} title={terminal.submit}>
+        <svg
+          viewBox="0 0 22 18"
+          width="21"
+          height="17"
+          stroke="currentColor"
+          stroke-width="1.7"
+          fill="none"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M19 2v10H3m5-5-5 5 5 5"></path>
+        </svg>
+      </button>
+    </form>
+    <div class="panel" id="terminal-reply" hidden>
+      <button type="button" class="close" aria-label={terminal.close}>
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          stroke="currentColor"
+          stroke-width="1.5"
+          aria-hidden="true"
+        >
+          <path d="m2 2 12 12M2 14 14 2"></path>
+        </svg>
+      </button>
+      <div role="status" aria-live="polite" aria-atomic="true">
+        <p class="hint">{endpoint ? ai.hint : terminal.hint}</p>
+        <p class="unknown" hidden>{terminal.unknown}</p>
+        {
+          endpoint && (
+            <div class="answer" hidden data-follow-up={ai.followUp}>
+              <p data-state="thinking">{ai.thinking}</p>
+              <p data-state="limited">{ai.limited}</p>
+              <p data-state="unavailable">{ai.unavailable}</p>
+              <p data-state="missing">{ai.missing}</p>
+              <div class="reply" data-state="ready">
+                <p />
+                <a>
+                  <>
+                    <span>{ai.source}</span>
+                    <strong />
+                    <Arrow diagonal />
+                  </>
+                </a>
+              </div>
+            </div>
+          )
+        }
+        {
+          topics.map(({ answer, href, link }) => (
+            <div class="reply" hidden>
+              <p>{answer}</p>
+              <a href={withBase(href)}>
+                {link} <Arrow diagonal />
               </a>
             </div>
-          </div>
-        )
-      }
-      {
-        topics.map(({ answer, href, link }) => (
-          <div class="reply" hidden>
-            <p>{answer}</p>
-            <a href={withBase(href)}>
-              {link} <Arrow diagonal />
-            </a>
-          </div>
-        ))
-      }
+          ))
+        }
+      </div>
+      <div class="commands">
+        {
+          topics.map(({ command, keywords }) => (
+            <button type="button" data-terms={[command.slice(1), ...keywords].join('|')}>
+              {command}
+            </button>
+          ))
+        }
+        {
+          Object.entries(terminal.actions)
+            .filter(([action]) => !illustratedHome || action !== 'demo')
+            .map(([action, command]) => (
+              <button type="button" data-action={action} hidden>
+                {command}
+              </button>
+            ))
+        }
+      </div>
     </div>
-    <div class="commands">
-      {
-        topics.map(({ command, keywords }) => (
-          <button type="button" data-terms={[command.slice(1), ...keywords].join('|')}>
-            {command}
-          </button>
-        ))
-      }
-      {
-        Object.entries(terminal.actions).map(([action, command]) => (
-          <button type="button" data-action={action} hidden>
-            {command}
-          </button>
-        ))
-      }
-    </div>
-  </div>
-</portfolio-terminal>
+  </portfolio-terminal>
+</Container>
 
 <script>
   // Only submitted, free-form questions use the server. Commands always run locally.
@@ -136,6 +146,7 @@ const topics = terminal.topics.filter(
     connectedCallback() {
       this.controller = new AbortController();
       const { signal } = this.controller;
+      const dialog = this.closest('dialog');
       const form = this.querySelector('form')!;
       const input = this.querySelector('input')!;
       const panel = this.querySelector<HTMLElement>('.panel')!;
@@ -165,6 +176,7 @@ const topics = terminal.topics.filter(
         panel.hidden = true;
       };
       const dismiss = () => {
+        if (dialog) return dialog.close();
         input.value = '';
         input.focus({ preventScroll: true });
         close();
@@ -281,6 +293,52 @@ const topics = terminal.topics.filter(
       };
       input.oninput = () => show();
       panel.querySelector<HTMLButtonElement>('.close')!.onclick = dismiss;
+      this.hidden = false;
+
+      if (dialog) {
+        const open = () => {
+          if (dialog.open) return;
+          dialog.showModal();
+          input.focus({ preventScroll: true });
+        };
+        document.addEventListener('portfolio:ask', open, { signal });
+        // Give the homepage prompt first claim on the shortcut, except during a search.
+        document.addEventListener(
+          'keydown',
+          (event) => {
+            if (event.defaultPrevented || !(event.metaKey || event.ctrlKey) || event.key !== 'k')
+              return;
+            if (document.querySelector('ninja-keys')?.visible) return;
+            event.preventDefault();
+            if (event.repeat) return;
+            if (dialog.open) dismiss();
+            else open();
+          },
+          { capture: true, signal },
+        );
+        dialog.addEventListener(
+          'close',
+          () => {
+            if (dialog.open) return;
+            input.value = '';
+            close();
+          },
+          { signal },
+        );
+        dialog.addEventListener(
+          'click',
+          (event) => {
+            if (
+              event.target === dialog ||
+              (event.target instanceof Element && event.target.closest('a'))
+            )
+              dismiss();
+          },
+          { signal },
+        );
+        return;
+      }
+
       this.onkeydown = (event) => {
         if (event.key === 'Escape' && !panel.hidden) dismiss();
       };
@@ -299,7 +357,6 @@ const topics = terminal.topics.filter(
         },
         { signal },
       );
-      this.hidden = false;
     }
 
     disconnectedCallback() {
@@ -456,7 +513,61 @@ const topics = terminal.topics.filter(
     top: 0;
     right: 0;
   }
+  :global(body:has(#portfolio-ask[open])) {
+    overflow: hidden;
+  }
+  dialog {
+    --scrim: rgb(5 10 35 / 56%);
+    width: min(92%, 36rem);
+    margin: 14dvh auto auto;
+    padding: 0;
+    max-height: 78dvh;
+    border: 0;
+    border-radius: var(--ui-radius);
+    background: var(--global-bg-color);
+    color: var(--global-text-color);
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    background: var(--scrim);
+    backdrop-filter: blur(4px);
+  }
+  dialog portfolio-terminal:not([hidden]) {
+    width: 100%;
+    margin: 0;
+  }
+  dialog form {
+    border-radius: var(--ui-radius) var(--ui-radius) 0 0;
+    box-shadow: none;
+  }
+  dialog .panel {
+    position: relative;
+    inset: auto;
+    border: 0;
+    box-shadow: none;
+  }
+  dialog .commands button {
+    min-height: 2.5rem;
+  }
+  dialog .panel p {
+    padding-right: 1.9rem;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] .motion {
+      animation: arrive 210ms ease-out;
+    }
+    @keyframes arrive {
+      from {
+        opacity: 0;
+        transform: translateY(-0.5rem);
+      }
+    }
+  }
   @media (width < 48rem) {
+    dialog {
+      margin-top: 5dvh;
+      max-height: 90dvh;
+    }
     portfolio-terminal:not([hidden]) {
       width: min(92%, 29rem);
       margin: 0.4rem auto 0;

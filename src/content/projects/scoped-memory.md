@@ -20,7 +20,7 @@ AI assistants now remember things about you, and then use them everywhere. A bud
 - **Problem:** Saved memories are applied in every situation, and fixing one misfire by editing or deleting the memory breaks the cases where it was right
 - **Role:** Sole researcher and developer: study design, prototype, analysis pipeline and judging tools
 - **Outcome so far:** A working two-condition study instrument with matched behaviour across conditions, a pre-registered analysis, and validated measurement (details below)
-- **Technologies:** Python, FastAPI, vanilla JavaScript, Qwen 3.5 122B on the university's Aleph inference service, Playwright, pytest
+- **Technologies:** Python, FastAPI, vanilla JavaScript, Qwen 3.5 122B, Playwright, pytest
 - **Repository:** [Public source repository](https://github.com/thromel/scoped-memory)
 
 [View on GitHub](https://github.com/thromel/scoped-memory) · [Technical overview](https://github.com/thromel/scoped-memory#technical-overview) · [Analysis plan](https://github.com/thromel/scoped-memory/blob/main/analysis/ANALYSIS_PLAN.md) · [Every stress test, logged](https://github.com/thromel/scoped-memory/blob/main/analysis/STRESS_TESTS.md)
@@ -134,4 +134,4 @@ The prototype, study materials and pre-registered analysis are complete; the stu
 
 ## acknowledgements
 
-Course project for CMPUT 656: Human-AI Interaction at the University of Alberta, supervised by Dr. Majeed Kazemitabaar. Answers come from Aleph, the University of Alberta's inference service on the Vulcan cluster. The people and memories in the screenshots and demos are invented.
+Course project for CMPUT 656: Human-AI Interaction at the University of Alberta, supervised by Dr. Majeed Kazemitabaar. The people and memories in the screenshots and demos are invented.

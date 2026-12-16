@@ -4,7 +4,8 @@ test('the homepage prompt links to the arcade and the two games link to each oth
   page,
 }) => {
   await page.goto('/');
-  const input = page.locator('portfolio-terminal input');
+  await page.locator('[data-ask-toggle]').click();
+  const input = page.locator('#portfolio-ask').getByRole('textbox');
   await input.fill('/play');
   await input.press('Enter');
   await page.getByRole('link', { name: 'Open the arcade' }).click();

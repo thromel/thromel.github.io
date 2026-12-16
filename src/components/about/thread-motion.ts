@@ -11,6 +11,8 @@ function threadHeight(t: number, knot: number, pull: number, slack: number, wave
 }
 
 export function connectJourney(root: HTMLElement) {
+  const laptop = root.querySelector<HTMLButtonElement>('button.laptop');
+  if (laptop) laptop.onclick = () => document.dispatchEvent(new Event('portfolio:ask'));
   const handle = root.querySelector<HTMLButtonElement>('.handle');
   if (!handle) return;
   const cord = root.querySelector<SVGPathElement>('#red-thread')!;
@@ -20,7 +22,7 @@ export function connectJourney(root: HTMLElement) {
   const flock = root.querySelector<SVGGElement>('.flock')!;
   const leader = flock.querySelector<SVGImageElement>('image:last-child')!;
   const car = root.querySelector<SVGGElement>('.crossing')!;
-  const winter = root.querySelector<HTMLElement>('.winter')!;
+  const winter = root.querySelector<HTMLElement>('.winter');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const controller = new AbortController();
   const options = { signal: controller.signal };
@@ -54,8 +56,22 @@ export function connectJourney(root: HTMLElement) {
     handle!.style.transform = `translate3d(${x * width}px, ${y(x)}px, 0)`;
     root.style.setProperty('--pull', Math.max(0, pull).toFixed(1) + 'px');
 
-    // The flight dips below the sun. Rail coordinates follow the slope in the artwork.
+    // The two landscapes have different flight paths and bridge slopes.
     const progress = clamp((x - position(0)) / (1 - 1 / Math.max(2, stops.length)));
+    if (!winter) {
+      // Desk panorama (2060 × 763). The geese rise over the skyline as
+      // the streetcar climbs the High Level Bridge with the red thread.
+      const birdX = 1140 + 198 * progress;
+      const birdY = 125 - 75 * progress + pull * 0.14;
+      flock.setAttribute('transform', `translate(${birdX} ${birdY})`);
+      leader.setAttribute('y', String(24 - 52 * progress ** 3));
+      const trainX = 1660 + 323 * progress;
+      car.setAttribute(
+        'transform',
+        `translate(${trainX} ${299 - (trainX - 1660) * 0.147}) rotate(-8.4)`,
+      );
+      return;
+    }
     const birdX = 506 + 822 * progress;
     const altitude = (px: number) =>
       352 + 109 * Math.exp(-(((px - 1098) / (px < 1098 ? 195 : 118)) ** 2));
@@ -190,7 +206,7 @@ export function connectJourney(root: HTMLElement) {
     },
     options,
   );
-  root.addEventListener(
+  root.querySelector<HTMLElement>('.journey')!.addEventListener(
     'keydown',
     (event) => {
       if (event.key === 'Escape' && current >= 0) {

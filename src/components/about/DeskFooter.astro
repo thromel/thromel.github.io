@@ -1,0 +1,70 @@
+---
+import { site } from '@config/site';
+import { withBase } from '@utils/base';
+
+import Arrow from './Arrow.astro';
+
+const { desk, goose } = site.artwork.weave;
+---
+
+<footer class:list={{ motion: site.artwork.motion }}>
+  <span><img src={withBase(goose)} width="240" height="127" alt="" />{desk.location}</span>
+  {
+    site.features.backToTop && (
+      <a href="#main-content">
+        {desk.back}
+        <Arrow />
+      </a>
+    )
+  }
+</footer>
+
+<style>
+  footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: var(--folio-width);
+    margin: 0 auto;
+    padding: 0.5rem 0 0.9rem;
+    border-top: 1px solid var(--global-divider-color);
+    font: 500 clamp(0.95rem, 1.26vw, 1.25rem)/1.35 var(--font-serif);
+  }
+  footer > * {
+    display: flex;
+    align-items: center;
+    gap: 0.48em;
+    min-height: 2.75rem;
+  }
+  span {
+    font-style: italic;
+  }
+  img {
+    width: clamp(2rem, 5.5vw, 5rem);
+  }
+  a :global(svg) {
+    width: 1em;
+    rotate: -90deg;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .motion:has(a:is(:hover, :focus-visible)) img {
+      animation: take-off 1.1s ease;
+    }
+    @keyframes take-off {
+      35% {
+        transform: translate(12%, -32%) rotate(-12deg);
+      }
+      60% {
+        transform: translate(25%, -48%) rotate(4deg);
+        opacity: 0;
+      }
+      62% {
+        transform: translate(-24%, 6%);
+        opacity: 0;
+      }
+    }
+  }
+</style>

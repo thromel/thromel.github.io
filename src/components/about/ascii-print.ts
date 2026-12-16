@@ -15,6 +15,7 @@ function print(canvas: HTMLCanvasElement, source: HTMLImageElement) {
   context.font = 'bold 17px monospace';
   context.textBaseline = 'middle';
   const glyphs = ' .:-=+*/x0#%@';
+  let hasInk = false;
   for (let cell = 0; cell < rows * cols; cell++) {
     const offset = cell * 4;
     const r = samples[offset];
@@ -30,41 +31,47 @@ function print(canvas: HTMLCanvasElement, source: HTMLImageElement) {
     const ink = (value: number) => (night ? 2.3 * value + 45 : 1.4 * value - 80);
     context.fillStyle = `rgb(${ink(r)} ${ink(g)} ${ink(b)} / ${a / 255})`;
     context.fillText(glyphs[index], (cell % cols) * 10, Math.floor(cell / cols) * 15 + 8);
+    hasInk = true;
   }
-  canvas.dataset.printed = '';
+  if (hasInk) canvas.dataset.printed = '';
 }
 
-export function connectAscii() {
+// Carry the selected view through client-side navigation in this tab.
+let asciiEnabled = false;
+
+export function connectAscii(signal: AbortSignal) {
   const button = document.querySelector<HTMLButtonElement>('[data-ascii-toggle]');
-  const home = document.querySelector<HTMLElement>('.home.woven');
-  if (!button || !home) return;
-  const controller = new AbortController();
-  const { signal } = controller;
+  const scene = document.querySelector<HTMLElement>('.home.woven, main.notebook');
+  if (!button || !scene?.querySelector('.ascii-print')) return;
   button.hidden = false;
+  const sync = () => {
+    scene.toggleAttribute('data-ascii', asciiEnabled);
+    button.setAttribute('aria-pressed', String(asciiEnabled));
+    if (!asciiEnabled) return;
+    for (const canvas of scene.querySelectorAll<HTMLCanvasElement>(
+      '.ascii-print:not([data-printed])',
+    )) {
+      const source = canvas.previousElementSibling;
+      if (!(source instanceof HTMLImageElement)) continue;
+      const render = () => {
+        // A remote image without CORS permission keeps its original appearance.
+        try {
+          print(canvas, source);
+        } catch {
+          canvas.remove();
+        }
+      };
+      if (source.naturalWidth) render();
+      else source.addEventListener('load', render, { once: true, signal });
+    }
+  };
+  sync();
   button.addEventListener(
     'click',
     () => {
-      const active = home.toggleAttribute('data-ascii');
-      button.setAttribute('aria-pressed', String(active));
-      if (!active) return;
-      for (const canvas of home.querySelectorAll<HTMLCanvasElement>(
-        '.ascii-print:not([data-printed])',
-      )) {
-        const source = canvas.previousElementSibling;
-        if (!(source instanceof HTMLImageElement)) continue;
-        const render = () => {
-          // A remote image without CORS permission keeps its original appearance.
-          try {
-            print(canvas, source);
-          } catch {
-            canvas.remove();
-          }
-        };
-        if (source.naturalWidth) render();
-        else source.addEventListener('load', render, { once: true, signal });
-      }
+      asciiEnabled = !asciiEnabled;
+      sync();
     },
     { signal },
   );
-  return () => controller.abort();
 }

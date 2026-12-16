@@ -144,6 +144,21 @@ html[data-theme='dark'] {
   }
 }
 
+/* Keep the masthead and paper continuous across Astro page transitions. */
+html[data-woven] {
+  --navbar-height: 3.75rem;
+  --folio-width: min(92%, 88rem);
+  --global-bg-color: #fcf9f5;
+  --global-text-color: #0c1034;
+  --thread-color: #c60c27;
+}
+
+html[data-woven][data-theme='dark'] {
+  --global-bg-color: #070e20;
+  --global-text-color: #f8f4eb;
+  --thread-color: #ff6473;
+}
+
 /* ─── Utility classes ────────────────────────────────────────────────────── */
 
 .only-light {

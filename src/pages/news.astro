@@ -153,6 +153,18 @@ const illustrated = site.artwork.enabled && site.artwork.interiors;
     text-wrap: pretty;
   }
 
+  :global(html[data-woven]) .timeline .news-body {
+    max-width: 85ch;
+    font: 440 clamp(1.125rem, 1.35vw, 1.3rem)/1.45 var(--font-serif);
+  }
+
+  :global(html[data-woven]) .timeline time {
+    color: var(--global-text-color);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     :global(.notebook-motion) .marker {
       transition: transform 300ms ease-out;

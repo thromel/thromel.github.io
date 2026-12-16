@@ -1,4 +1,4 @@
-import { site } from '@config/site';
+import { site, wovenTheme } from '@config/site';
 import { withBase } from '@utils/base';
 import { getAuthors, getBoolField, getTitle, parseBibtex } from '@utils/bibtex';
 import { formatDateRange, type RenderCV } from '@utils/cv';
@@ -27,13 +27,7 @@ export const GET: APIRoute = async () => {
   const { weave } = artwork;
   const { terminal } = weave;
   const documents: { title: string; url: string; text: string }[] = [];
-  if (
-    !artwork.enabled ||
-    !artwork.scenes ||
-    !weave.enabled ||
-    !terminal.enabled ||
-    !terminal.ai.enabled
-  ) {
+  if (!wovenTheme || !terminal.enabled || !terminal.ai.enabled) {
     return Response.json({ documents });
   }
 

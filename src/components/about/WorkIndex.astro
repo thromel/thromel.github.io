@@ -1,5 +1,5 @@
 ---
-import { site } from '@config/site';
+import { site, wovenTheme } from '@config/site';
 import { withBase } from '@utils/base';
 import { getCollection } from 'astro:content';
 
@@ -9,7 +9,7 @@ import SectionHeading from './SectionHeading.astro';
 
 const { artwork, selectedWork } = site;
 const { weave } = artwork;
-const woven = artwork.enabled && artwork.scenes && weave.enabled && weave.showStories;
+const woven = wovenTheme && weave.showStories;
 const projects = await getCollection('projects');
 const entries = selectedWork.projects
   .map((id) => projects.find((entry) => entry.id === id))

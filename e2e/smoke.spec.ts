@@ -26,67 +26,130 @@ test('homepage loads with author name in title', async ({ page }) => {
   await expect(page.locator('main')).toBeVisible();
 });
 
-test('home sections follow reading order and keep research and news clear of other sections', async ({
+test('the illustrated overview and supporting sections stay in reading order on mobile', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator('.home.woven .hero .medallion')).toBeVisible();
   const headings = page.locator('main #hero-name, main h2[id^="home-"]');
   expect(await headings.evaluateAll((nodes) => nodes.map((node) => node.id))).toEqual([
     'hero-name',
+    'home-questions',
+    'home-work',
     'home-papers',
     'home-news',
-    'home-work',
     'home-about',
     'home-posts',
   ]);
 
-  for (const width of [1280, 390]) {
+  for (const width of [1280, 960, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 850 });
-    const [hero, papers, news, work, about, posts] = await headings.evaluateAll((nodes) =>
+    const [hero, ...sections] = await headings.evaluateAll((nodes) =>
       nodes.map((node) => {
         const { top, bottom, left, right } = node.closest('section')!.getBoundingClientRect();
         return { top, bottom, left, right };
       }),
     );
-    expect(hero.bottom).toBeLessThanOrEqual(Math.min(papers.top, news.top));
-    if (width === 1280) {
-      expect(papers.right).toBeLessThanOrEqual(news.left);
-      expect(Math.max(papers.top, news.top)).toBeLessThan(Math.min(papers.bottom, news.bottom));
-    } else {
-      expect(papers.bottom).toBeLessThanOrEqual(news.top);
+    let bottom = hero.bottom;
+    for (let index = 0; index < sections.length; index += 2) {
+      const [left, right] = sections.slice(index, index + 2);
+      expect(bottom).toBeLessThanOrEqual(Math.min(left.top, right.top));
+      if (width >= 960) {
+        expect(left.right).toBeLessThanOrEqual(right.left);
+        expect(Math.max(left.top, right.top)).toBeLessThan(Math.min(left.bottom, right.bottom));
+      } else {
+        expect(left.bottom).toBeLessThanOrEqual(right.top);
+      }
+      bottom = Math.max(left.bottom, right.bottom);
     }
-    expect(Math.max(papers.bottom, news.bottom)).toBeLessThanOrEqual(work.top);
-    expect(work.bottom).toBeLessThanOrEqual(Math.min(about.top, posts.top));
-    expect(about.bottom <= posts.top || about.right <= posts.left).toBe(true);
+    await expect(page.locator('html')).toHaveJSProperty('scrollWidth', width);
   }
 });
 
-test('homepage news has readable dates and research titles open the matching papers', async ({
+test('homepage shows paper credits, status, full texts and dated news and posts', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('a[href="#home-papers"]').click();
+  await expect(page.locator('#home-papers')).toBeInViewport();
+  const papers = page.locator('[aria-labelledby="home-papers"]');
+  await expect(papers.locator('h3 a')).toHaveText([
+    /Choice as an Attack/,
+    /Remote Code Execution/,
+    /Crisis Reports/,
+  ]);
+  await expect(papers.locator('.paper-meta')).toHaveText([
+    /Under review/i,
+    /Preprint/i,
+    /Submitted/i,
+  ]);
+  await expect(papers.locator('.paper-body strong')).toHaveText(
+    Array(3).fill(configuredAuthorName),
+  );
+  await expect(papers.getByRole('link', { name: 'PDF' })).toHaveCount(2);
+  await expect(papers.getByRole('link', { name: 'arXiv' })).toHaveAttribute(
+    'href',
+    /arxiv\.org\/abs\//,
+  );
+  for (const section of ['home-news', 'home-posts']) {
+    const entries = page.locator(`[aria-labelledby="${section}"] li`);
+    await expect(entries).toHaveCount(3);
+    for (const item of await entries.all()) {
+      await expect(item.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}$/);
+      await expect(item.locator('a').first()).toBeVisible();
+    }
+  }
+});
+
+test('Ask links to the complete biography and its project and profile links', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.locator('.hero')).toContainText('M.Sc. student in Computing Science');
+  await expect(page.locator('.hero a[href="https://homepage.zhouyang.me/"]')).toBeVisible();
+  await page.locator('[data-ask-toggle]').click();
+  const dialog = page.locator('#portfolio-ask');
+  await dialog.getByRole('button', { name: '/about' }).click();
+  await dialog.getByRole('link', { name: 'More about me' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('#home-about')).toBeInViewport();
+  const about = page.locator('[aria-labelledby="home-about"]');
+  await expect(about).toContainText('three years');
+  for (const href of [
+    '/projects/scoped-memory-night-off/',
+    '/projects/text2schema/',
+    '/assets/pdf/cv.pdf',
+    '/rss.xml',
+  ]) {
+    await expect(about.locator(`a[href="${href}"]`)).toBeVisible();
+  }
+  await expect(about.getByRole('link', { name: 'ORCID' })).toHaveAttribute(
+    'href',
+    /^https:\/\/orcid.org\//,
+  );
+});
+
+test('homepage questions link to SHIFT and SREGym and keep the demo on the paper page', async ({
   page,
 }) => {
   await page.goto('/');
-  const updates = await page.locator('[aria-labelledby="home-news"]').getByRole('listitem').all();
-  expect(updates.length).toBeGreaterThan(0);
-  for (const update of updates) {
-    const date = update.getByRole('time');
-    await expect(date).toBeVisible();
-    await expect(date).toHaveText(/\d/);
-    await expect(date).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}/);
-  }
-
-  const research = page.locator('[aria-labelledby="home-papers"]');
-  const titles = await research.getByRole('heading', { level: 3 }).allInnerTexts();
-  expect(titles.length).toBeGreaterThan(0);
-  for (const title of titles) {
-    await expect(research.getByRole('link', { name: title })).toHaveAttribute(
-      'href',
-      /^\/publications\/[^/]+\/$/,
-    );
-  }
-  await research.getByRole('link', { name: titles[0] }).press('Enter');
-  await expect(page.locator('main h1')).toHaveText(titles[0]);
+  const research = page.locator('[aria-labelledby="home-questions"]');
+  const questions = research.locator('.question-link');
+  await expect(questions).toHaveCount(2);
+  await expect(questions.getByRole('heading', { level: 3 })).toHaveText([/steer.*\?/, /outage\?/]);
+  await expect(questions.first()).toHaveAttribute('href', '/publications/romel2026shift/');
+  await expect(questions.first()).toContainText('ACL ARR');
+  await expect(questions.last()).toHaveAttribute(
+    'href',
+    'https://sregym.com/blog/postmortems-to-sre-benchmarks',
+  );
+  await expect(page.locator('.research-question, .choice')).toHaveCount(0);
+  await questions.first().press('Enter');
+  await expect(page).toHaveURL('/publications/romel2026shift/');
+  await expect(page.locator('main h1')).toContainText('Choice as an Attack');
+  await expect(page.locator('.research-question summary')).toBeVisible();
 });
 
 test('the thread opens, advances and closes from the keyboard with reduced motion', async ({
@@ -98,19 +161,23 @@ test('the thread opens, advances and closes from the keyboard with reduced motio
   const handle = journey.locator('button.handle');
   const stops = journey.locator('#journey-stops');
   const current = stops.locator('button.stop[aria-current="step"]');
+  const flock = journey.locator('.flock');
 
+  await expect(handle).toHaveAttribute('aria-expanded', 'false');
+  await journey.locator('.hero-links a').first().press('ArrowRight');
   await expect(handle).toHaveAttribute('aria-expanded', 'false');
   await handle.press('Enter');
   await expect(handle).toHaveAttribute('aria-expanded', 'true');
   await expect(stops).toBeVisible();
   await expect(stops.locator('button.stop')).toHaveCount(4);
   await expect(current).toContainText('BUET');
-  await expect(stops.getByRole('link')).toHaveAttribute(
-    'href',
-    '/projects/bangla-digit-recognition/',
-  );
+  await expect(stops.getByRole('link')).toHaveAttribute('href', '/cv/#education');
+  const startX = await flock.evaluate((birds) => birds.getBoundingClientRect().left);
   await handle.press('ArrowRight');
   await expect(current).toContainText('IQVIA');
+  expect(await flock.evaluate((birds) => birds.getBoundingClientRect().left)).toBeGreaterThan(
+    startX,
+  );
   await expect(stops.getByRole('link')).toHaveAttribute('href', '/cv/#experience');
   await page.keyboard.press('Escape');
   await expect(handle).toHaveAttribute('aria-expanded', 'false');
@@ -134,9 +201,9 @@ test('dragging the thread toward Edmonton selects the last stop', async ({ page 
   await page.mouse.up();
   await expect(handle).toHaveAttribute('aria-expanded', 'true');
   await expect(journey.locator('button.stop[aria-current="step"]')).toContainText('U of A');
-  await expect(journey.getByRole('link')).toHaveAttribute(
+  await expect(journey.locator('#journey-stops').getByRole('link')).toHaveAttribute(
     'href',
-    '/projects/scoped-memory-night-off/',
+    '/publications/',
   );
 });
 
@@ -167,21 +234,64 @@ test('the code view prints the illustrations on demand and preserves the journey
   await expect(prints).toHaveCount(0);
   await button.press('Enter');
   await expect(button).toHaveAttribute('aria-pressed', 'true');
-  await expect(prints).toHaveCount(6);
+  await expect(page.locator('.catalogue .ascii-print[data-printed]')).toHaveCount(5);
+  await expect(page.locator('.posts .ascii-print[data-printed]')).toHaveCount(3);
+  await expect(page.locator('woven-journey .ascii-print[data-printed]')).toHaveCount(2);
   await page.locator('woven-journey .handle').press('End');
-  await expect(page.locator('.winter')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.stop[aria-current]')).toContainText('U of A');
   await button.click();
   await expect(button).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('.home')).not.toHaveAttribute('data-ascii', '');
   await expect(page.locator('.stop[aria-current]')).toContainText('U of A');
 });
 
+test('the woven navigation stays aligned and carries code view between sections', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  const nav = page.locator('#site-navbar');
+  const toggle = nav.getByRole('button', { name: 'Toggle ASCII artwork' });
+  const geometry = () =>
+    nav.locator('.navbar-inner, .signature, .nav-links, .nav-actions').evaluateAll((elements) =>
+      elements.map((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return [x, y, width, height].map(Math.round);
+      }),
+    );
+  const original = await geometry();
+  await toggle.click();
+  for (const path of ['/publications/', '/projects/', '/cv/', '/news/', '/resources/']) {
+    await nav.locator(`.nav-link[href="${path}"]`).click();
+    await expect(page).toHaveURL(path);
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.vignette .ascii-print[data-printed]')).toHaveCount(1);
+    await expect(page.locator('.section-intro .thread')).toHaveCSS('animation-name', 'none');
+    expect(await geometry(), path).toEqual(original);
+  }
+  await toggle.click();
+  await nav.locator('.nav-brand').click();
+  await expect(page).toHaveURL('/');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.home')).not.toHaveAttribute('data-ascii', '');
+});
+
 test('the portfolio prompt handles a specific topic, unknown input and dismissal', async ({
   page,
 }) => {
   await page.goto('/');
-  const terminal = page.locator('portfolio-terminal');
+  const toggle = page.locator('[data-ask-toggle]');
+  const dialog = page.locator('#portfolio-ask');
+  await expect(dialog).toBeHidden();
+  await toggle.click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAccessibleName(/\S/);
+  const terminal = dialog.locator('portfolio-terminal');
   const query = terminal.locator('input');
+  await expect(query).toBeFocused();
+  await expect(terminal.locator('[data-action="demo"]')).toHaveCount(0);
   await query.fill('/memory');
   await query.press('Enter');
   await expect(terminal.getByRole('link')).toHaveAttribute(
@@ -194,13 +304,35 @@ test('the portfolio prompt handles a specific topic, unknown input and dismissal
   await terminal.getByRole('button', { name: '/ctxhelm' }).click();
   await expect(terminal.getByRole('link')).toHaveAttribute('href', '/projects/ctxhelm/');
   await query.press('Escape');
-  await expect(terminal.locator('#terminal-reply')).toBeHidden();
+  await expect(dialog).toBeHidden();
+  await expect(toggle).toBeFocused();
+});
+
+test('the illustrated laptop and homepage shortcuts open Ask independently of search', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const laptop = page.locator('woven-journey .laptop');
+  const dialog = page.locator('#portfolio-ask');
+  await laptop.click();
+  await expect(dialog.getByRole('textbox')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(laptop).toBeFocused();
+  for (const shortcut of ['Control+k', 'Meta+k']) {
+    await page.keyboard.press(shortcut);
+    await expect(dialog.getByRole('textbox')).toBeFocused();
+    await expect(page.locator('#ninja-search').getByRole('textbox')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  }
 });
 
 test('the portfolio prompt answers free-form questions using the configured mode', async ({
   page,
 }) => {
   await page.goto('/');
+  await page.locator('[data-ask-toggle]').click();
   const terminal = page.locator('portfolio-terminal');
   const query = terminal.locator('input');
   const endpoint = await terminal.getAttribute('data-endpoint');
@@ -245,40 +377,70 @@ test('the terminal can run page actions using the mobile layout', async ({ page 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  const terminal = page.locator('portfolio-terminal');
-  const query = terminal.locator('input');
+  const toggle = page.locator('[data-ask-toggle]');
+  const dialog = page.locator('#portfolio-ask');
+  await toggle.click();
+  const query = dialog.getByRole('textbox');
   await query.fill('/ascii');
   await query.press('Enter');
+  await expect(dialog).toBeHidden();
   await expect(page.locator('[data-ascii-toggle]')).toHaveAttribute('aria-pressed', 'true');
-  await query.click();
-  await terminal.getByRole('button', { name: '/journey' }).click();
+  await toggle.click();
+  await expect(query).toHaveValue('');
+  await dialog.getByRole('button', { name: '/journey' }).click();
+  await expect(dialog).toBeHidden();
   await expect(page.locator('.stop[aria-current]')).toContainText('BUET');
-  await query.fill('/demo');
-  await query.press('Enter');
-  await expect(page.locator('.choice input')).toBeFocused();
-  await expect(terminal.locator('#terminal-reply')).toBeHidden();
+  await expect(page.locator('woven-journey .handle')).toBeFocused();
 });
 
-test('the research example changes the selected shop by keyboard', async ({ page }) => {
+test('the SHIFT publication example changes the selected shop by keyboard', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.goto('/');
-  const questions = page.locator('.research-question');
-  await expect(questions).toHaveCount(3);
-  const first = questions.first();
-  await first.locator('summary').press('Enter');
-  const cue = first.getByRole('checkbox', { name: /please/i });
-  const selected = first.locator('.shop:has(.check:visible)');
+  await page.goto('/publications/romel2026shift/');
+  const question = page.locator('.research-question');
+  await question.locator('summary').press('Enter');
+  const cue = question.getByRole('checkbox', { name: /please/i });
+  const selected = question.locator('.shop:has(.check:visible)');
   await expect(selected).toContainText('Shop A');
-  await expect(first.locator('.request:visible')).toHaveText('Buy a book');
+  await expect(question.locator('.request:visible')).toHaveText('Buy a book');
   await cue.press('Space');
   await expect(cue).toBeChecked();
   await expect(selected).toContainText('Shop B');
-  await expect(first.locator('.request:visible')).toHaveText('Please buy a book');
+  await expect(question.locator('.request:visible')).toHaveText('Please buy a book');
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
-  await first.locator('summary').click();
+  await question.locator('summary').click();
   await expect(cue).toBeHidden();
-  await questions.nth(1).locator('summary').click();
-  await expect(questions.nth(1).locator('p')).toBeVisible();
+});
+
+test('other publication questions reveal the explanation without the SHIFT example', async ({
+  page,
+}) => {
+  for (const key of ['siddiq2027rce', 'romel2025ureporter']) {
+    await page.goto(`/publications/${key}/`);
+    const question = page.locator('.research-question');
+    await question.locator('summary').click();
+    await expect(question.locator('p')).toBeVisible();
+    await expect(question.locator('.choice')).toHaveCount(0);
+  }
+});
+
+test('the illustrated desk follows the motion preference and the footer returns to the top', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const details = ['.code .line', '.steam path', '.ripples path'].map((selector) =>
+    page.locator('woven-journey').locator(selector).first(),
+  );
+  for (const detail of details) await expect(detail).not.toHaveCSS('animation-name', 'none');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const detail of details) await expect(detail).toHaveCSS('animation-name', 'none');
+
+  const back = page.locator('footer a[href="#main-content"]');
+  await back.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await back.click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
 
 test('portrait works by pointer and keyboard with and without motion', async ({ page }) => {
@@ -286,11 +448,13 @@ test('portrait works by pointer and keyboard with and without motion', async ({ 
   await page.goto('/');
   const portrait = page.locator('button[data-flip-portrait]');
   const streetcar = page.locator('woven-journey .streetcar');
+  const goose = page.locator('woven-journey .flock image').first();
   const night = page.locator('woven-journey .night');
   await expect(night).toBeHidden();
   await expect(portrait).toBeVisible();
   await expect(portrait).toHaveAttribute('aria-pressed', 'false');
   await expect(streetcar).not.toHaveCSS('animation-name', 'none');
+  await expect(goose).not.toHaveCSS('animation-name', 'none');
   await portrait.click();
   await expect(portrait).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.hero .reverse')).toBeVisible();
@@ -301,6 +465,7 @@ test('portrait works by pointer and keyboard with and without motion', async ({ 
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(streetcar).toHaveCSS('animation-name', 'none');
+  await expect(goose).toHaveCSS('animation-name', 'none');
   await page.locator('[data-light-toggle]:visible').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   expect(await page.locator('html[data-theme-spread]').count()).toBe(0);
@@ -310,59 +475,66 @@ test('portrait works by pointer and keyboard with and without motion', async ({ 
   await expect(page.locator('.hero .reverse')).toBeVisible();
 });
 
-test('homepage project links work by keyboard with and without motion', async ({ page }) => {
+test('homepage tools link to their own project pages and work by keyboard', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
-  const featured = page.locator('.work-link').first();
-  const drawing = featured.locator('project-sketch img');
-  const stroke = featured.locator('project-sketch path').first();
-  await expect(drawing).toBeVisible();
-  await expect
-    .poll(() => drawing.evaluate((img: HTMLImageElement) => img.naturalWidth))
-    .toBeGreaterThan(0);
-  await page.locator('.home header a[href="/projects/"]').focus();
+  const work = page.locator('[aria-labelledby="home-work"]');
+  const tools = work.locator('.work-link');
+  await expect(tools.getByRole('heading', { level: 3 })).toHaveText([
+    /ctxhelm/,
+    /ContextLedger/,
+    /PatchSmith/,
+  ]);
+  expect(
+    await tools.evaluateAll((links) => links.map((link) => link.getAttribute('href'))),
+  ).toEqual(['/projects/ctxhelm/', '/projects/contextledger/', '/projects/patchsmith/']);
+  await work.locator('header a[href="/projects/"]').focus();
   await page.keyboard.press('Tab');
-  await expect(featured).toBeFocused();
-  await expect(stroke).not.toHaveCSS('animation-name', 'none');
+  await expect(tools.first()).toBeFocused();
+  const illustration = tools.first().locator('.spot');
+  await expect(illustration).not.toHaveCSS('animation-name', 'none');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(stroke).toHaveCSS('animation-name', 'none');
+  await expect(illustration).toHaveCSS('animation-name', 'none');
   await expect(page.locator('.signature path').first()).toHaveCSS('animation-name', 'none');
-  await expect(page.locator('.landscape')).toHaveCSS('animation-name', 'none');
-  const href = await featured.getAttribute('href');
+  await page.keyboard.press('Tab');
+  await expect(tools.nth(1)).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(href!);
+  await expect(page).toHaveURL('/projects/contextledger/');
 });
 
-test('project preview stays linked to the project selected by hover or keyboard', async ({
+test('every question and tool has its own loaded illustration inside the link', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  const projects = page.locator('.work-link');
-  const second = projects.nth(1);
-  const preview = second.locator('project-sketch');
-  await projects.first().focus();
-  await page.keyboard.press('Tab');
-  await expect(preview).toBeVisible();
-  await projects.last().hover();
-  await expect(preview).toBeHidden();
-  await second.hover();
-  await preview.hover();
-  await expect(preview).toBeVisible();
-  const href = await second.getAttribute('href');
-  await preview.click();
-  await expect(page).toHaveURL(href!);
+  const links = page.locator('.question-link, .work-link');
+  await expect(links).toHaveCount(5);
+  const sources = new Set<string | null>();
+  for (const link of await links.all()) {
+    const drawing = link.locator('img');
+    await drawing.scrollIntoViewIfNeeded();
+    await expect(drawing).toBeVisible();
+    await expect
+      .poll(() => drawing.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+    sources.add(await drawing.getAttribute('src'));
+  }
+  expect(sources.size).toBe(5);
+  await page.locator('.work-link').last().locator('img').click();
+  await expect(page).toHaveURL('/projects/patchsmith/');
 });
 
 test('profile links fit one row at phone, tablet and laptop widths', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
+  const profileLinks = page.locator('.hero-links a');
+  await expect(profileLinks).toHaveText(['Email', 'GitHub', 'Scholar', 'LinkedIn']);
   for (const width of [320, 390, 510, 768, 1024, 1170, 1280, 1437, 1440]) {
     await page.setViewportSize({ width, height: 850 });
-    const rows = await page
-      .locator('.hero-links a')
-      .evaluateAll((links) => new Set(links.map((link) => link.getBoundingClientRect().top)).size);
+    const rows = await profileLinks.evaluateAll(
+      (links) => new Set(links.map((link) => link.getBoundingClientRect().top)).size,
+    );
     expect(rows, `Profile links wrapped at ${width}px`).toBe(1);
   }
 });
@@ -399,7 +571,7 @@ test('opening an illustrated post by keyboard carries its sketch into the articl
   const link = page.locator('.post-card.illustrated .post-title').first();
   const sketch = await link.locator('img').getAttribute('src');
   await link.press('Enter');
-  await expect(page.locator('.post-header .margin-drawing')).toHaveAttribute('src', sketch!);
+  await expect(page.locator('.post-header .margin-drawing img')).toHaveAttribute('src', sketch!);
 });
 
 test('research page loads at the existing publications URL', async ({ page }) => {
@@ -439,10 +611,18 @@ test('cv page loads', async ({ page }) => {
   await expect(page).toHaveTitle(/cv/i);
 });
 
-test('news page loads', async ({ page }) => {
+test('news page loads with readable dates', async ({ page }) => {
   await page.goto('/news/');
   await expect(page.locator('main')).toBeVisible();
   await expect(page).toHaveTitle(/news/i);
+  const updates = await page.locator('main .dated-list > li').all();
+  expect(updates.length).toBeGreaterThan(0);
+  for (const update of updates) {
+    const date = update.getByRole('time');
+    await expect(date).toBeVisible();
+    await expect(date).toHaveText(/\d/);
+    await expect(date).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}/);
+  }
 });
 
 test('resources page loads', async ({ page }) => {
@@ -480,8 +660,8 @@ test('rapid theme changes persist and the portrait works on return', async ({ pa
   await expect(html).toHaveAttribute('data-theme', 'light');
   expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('light');
 
-  await page.getByRole('link', { name: 'View all posts' }).click();
-  await expect(page).toHaveURL('/blog/');
+  await page.getByRole('link', { name: /All research/i }).click();
+  await expect(page).toHaveURL('/publications/');
   await page.locator('#site-navbar .nav-brand').click();
   await expect(page).toHaveURL('/');
   await expect(html).toHaveAttribute('data-theme', 'light');
@@ -541,24 +721,29 @@ test('light mode preference persists after navigation', async ({ page }) => {
 
 // ── Navigation & interactive controls ─────────────────────────────────────────
 
-test('desktop navigation links to Research and the blog remains on the homepage', async ({
+test('desktop navigation identifies Home and links to Research without a blog item', async ({
   page,
 }) => {
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Main' });
+  await expect(nav.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
   await expect(nav.getByRole('link', { name: 'Research' })).toHaveAttribute(
     'href',
     '/publications/',
   );
   await expect(nav.locator('a[href="/blog/"]')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Selected research' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'View all research' })).toHaveAttribute(
+  await expect(page.getByRole('heading', { name: 'Research questions' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /All research/i })).toHaveAttribute(
     'href',
     '/publications/',
   );
-  await expect(page.getByRole('link', { name: 'View all posts' })).toHaveAttribute(
+  await expect(page.getByRole('heading', { name: 'Selected tools' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /All projects/i })).toHaveAttribute(
     'href',
-    '/blog/',
+    '/projects/',
   );
 });
 
@@ -573,6 +758,9 @@ test('mobile navbar menu opens, closes on Escape, and returns focus', async ({ p
   await toggle.click();
   await expect(menu).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(menu.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+  await expect(menu.locator('[data-search-toggle]')).toBeVisible();
+  await expect(menu.locator('[data-ascii-toggle]')).toBeVisible();
   await expect(menu.getByRole('link', { name: 'Research' })).toHaveAttribute(
     'href',
     '/publications/',
@@ -758,8 +946,13 @@ test('view transitions navigation and interactive controls work without console 
   await page.waitForURL(/\/projects\/ctxhelm\/$/);
 
   await page.locator('#site-navbar .nav-brand').click();
-  await page.getByRole('link', { name: 'View all posts' }).click();
-  await page.waitForURL(/\/blog\/$/);
+  await page.locator('[data-ask-toggle]').click();
+  await expect(page.locator('#portfolio-ask').getByRole('textbox')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: /All projects/i }).click();
+  await expect(page).toHaveURL('/projects/');
+
+  await page.goto('/blog/');
   await page.locator('a.post-title').first().click();
   await page.waitForURL(/\/blog\/[^/]+\/$/);
 

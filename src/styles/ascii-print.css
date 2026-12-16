@@ -1,0 +1,30 @@
+/* Keep the original illustration visible until the canvas has drawn its first glyphs. */
+.ascii-print {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  clip-path: inset(0 100% 0 0);
+}
+
+[data-ascii] .ascii-print[data-printed] {
+  clip-path: inset(0);
+}
+
+[data-ascii] img:has(+ .ascii-print[data-printed]) {
+  clip-path: inset(0 0 0 100%);
+}
+
+[data-theme='dark'] project-sketch .ascii-print {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.animated, .notebook-motion) img:has(+ .ascii-print) {
+    clip-path: inset(0);
+  }
+  :is(.animated, .notebook-motion) :is(.ascii-print, img:has(+ .ascii-print)) {
+    transition: clip-path 760ms steps(56, end);
+  }
+}

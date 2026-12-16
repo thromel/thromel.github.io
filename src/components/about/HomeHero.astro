@@ -1,7 +1,7 @@
 ---
 import InkUnderline from '@components/notebook/InkUnderline.astro';
 import SocialLinks from '@components/SocialLinks.astro';
-import { site } from '@config/site';
+import { illustratedHome, site, wovenTheme as woven } from '@config/site';
 import { withBase } from '@utils/base';
 
 import CityScene from './CityScene.astro';
@@ -9,7 +9,6 @@ import PaperPlane from './PaperPlane.astro';
 import ProfilePhoto from './ProfilePhoto.astro';
 
 const { artwork, author, hero } = site;
-const woven = artwork.enabled && artwork.scenes && artwork.weave.enabled;
 const illustrated = artwork.enabled && !woven;
 const reversible = artwork.enabled && artwork.scenes && artwork.portraitBack;
 const name = (site.title as string) === 'blank' ? author.name : site.title;
@@ -24,6 +23,7 @@ const last = words.pop();
       illustrated,
       animated: artwork.enabled && artwork.motion,
       'woven-intro': woven,
+      'desk-intro': illustratedHome,
     },
   ]}
   aria-labelledby="hero-name"
@@ -35,11 +35,19 @@ const last = words.pop();
     {illustrated && artwork.scenes && artwork.paperPlane && artwork.sections.news && <PaperPlane />}
   </h1>
   <div class="intro">
-    {author.subtitle && <p class="affiliation" set:html={author.subtitle} />}
-    {hero.lead && <p class="statement" set:html={hero.lead} />}
+    {
+      illustratedHome ? (
+        artwork.weave.desk.bio.map((line) => <p class="desk-bio" set:html={line} />)
+      ) : (
+        <>
+          {author.subtitle && <p class="affiliation" set:html={author.subtitle} />}
+          {hero.lead && <p class="statement" set:html={hero.lead} />}
+        </>
+      )
+    }
     <SocialLinks
       variant={woven ? 'inline' : 'buttons'}
-      include={hero.primaryLinks}
+      include={illustratedHome ? artwork.weave.desk.links : hero.primaryLinks}
       size={woven ? 20 : 18}
       class="hero-links"
     />
@@ -553,6 +561,128 @@ const last = words.pop();
 
     .woven-intro :global(.hero-links) {
       width: min(88vw, 100%, 26rem);
+    }
+  }
+
+  /* The drawing reserves the left bank for the introduction. The text can grow
+     independently of the scene, including at high browser zoom. */
+  .desk-intro {
+    grid-area: 1 / 1;
+    grid-template-columns: auto minmax(0, 1fr);
+    width: 30cqw;
+    margin: 0 0 0 2.85cqw;
+    padding: 2.45cqw 0 8.2cqw;
+    align-self: center;
+    row-gap: 1.08cqw;
+  }
+
+  .desk-intro h1 {
+    grid-area: 1 / 2;
+    align-self: center;
+    font-size: 2.72cqw;
+    width: 28cqw;
+    line-height: 1.1;
+    font-weight: 620;
+    letter-spacing: -0.035em;
+  }
+  .desk-intro h1 em {
+    font-weight: 520;
+  }
+
+  .desk-intro .medallion {
+    grid-area: 1 / 1;
+    margin-right: 0.88cqw;
+  }
+  .desk-intro .medallion figure {
+    width: 7.1cqw;
+    padding: 0.2cqw;
+  }
+
+  .desk-intro .medallion figure::before {
+    mask-image: radial-gradient(closest-side, transparent 95%, black 97% 98%, transparent);
+  }
+
+  .desk-bio {
+    grid-column: 1 / -1;
+    max-width: 28.85cqw;
+    margin: 0;
+    font: 455 clamp(1rem, 1.36cqw, 1.32rem)/1.32 var(--font-serif);
+    letter-spacing: -0.012em;
+    text-wrap: pretty;
+  }
+  .desk-bio :global(a) {
+    white-space: nowrap;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.16em;
+  }
+  .desk-bio :global(a:hover) {
+    text-decoration-color: var(--thread-color);
+  }
+
+  .desk-intro :global(.hero-links) {
+    grid-area: auto / 1 / auto / -1;
+    width: 100%;
+    margin: 0;
+    align-self: start;
+  }
+  .desk-intro :global(.hero-links .social-link) {
+    gap: 0.35em;
+    font-size: clamp(0.89rem, 4.4cqw, 1.25rem);
+    min-width: 0;
+    font-weight: 570;
+  }
+  .desk-intro :global(.hero-links svg) {
+    width: 1.12em;
+    height: 1.12em;
+  }
+
+  @media (60rem <= width < 72rem) {
+    .desk-intro {
+      padding-top: 1.25cqw;
+      padding-bottom: 7.5cqw;
+      row-gap: 0.7cqw;
+    }
+    .desk-intro h1 {
+      font-size: 2.5cqw;
+    }
+    .desk-bio {
+      max-width: 29.35cqw;
+      font-size: 0.96rem;
+      line-height: 1.28;
+    }
+    .desk-intro :global(.hero-links .social-link) {
+      font-size: 0.84rem;
+    }
+  }
+
+  @media (width < 60rem) {
+    .desk-intro {
+      grid-area: auto;
+      justify-self: center;
+      width: min(89%, 35rem);
+      margin: 0;
+      padding: clamp(1rem, 5vw, 2rem) 0 0.35rem;
+      row-gap: 0.88rem;
+    }
+    .desk-intro h1 {
+      font-size: clamp(1.12rem, 6.56vw, 2.45rem);
+      width: 100%;
+    }
+    .desk-intro .medallion {
+      margin-right: 2.6vw;
+    }
+    .desk-intro .medallion figure {
+      width: min(18.6vw, 5.7rem);
+      padding: 0.15rem;
+    }
+    .desk-bio {
+      max-width: none;
+      font-size: clamp(1.065rem, 4.4vw, 1.3rem);
+    }
+    .desk-intro :global(.hero-links .social-link) {
+      font-size: clamp(0.77rem, 3.9vw, 1.12rem);
     }
   }
 

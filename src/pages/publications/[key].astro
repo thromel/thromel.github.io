@@ -1,7 +1,8 @@
 ---
+import ResearchQuestion from '@components/about/ResearchQuestion.astro';
 import MarginDrawing from '@components/notebook/MarginDrawing.astro';
 import { InspireHEPBadge } from '@components/publications/InspireHEPBadge.tsx';
-import { site } from '@config/site';
+import { illustratedHome, site } from '@config/site';
 import Page from '@layouts/Page.astro';
 import type { CoauthorMap } from '@utils/authors';
 import { linkAuthors } from '@utils/authors';
@@ -31,6 +32,8 @@ export async function getStaticPaths() {
 const { entry } = Astro.props;
 
 const title = getTitle(entry);
+const story =
+  illustratedHome && site.artwork.weave.showStories && site.artwork.weave.questions[entry.key];
 const authorsRaw = getAuthors(entry);
 const venue = getVenue(entry);
 const year = getYear(entry);
@@ -407,6 +410,7 @@ const breadcrumbLd = {
         )
       }
 
+      {story && <ResearchQuestion story={story} />}
       {
         abstract && (
           <section class="pub-section">
