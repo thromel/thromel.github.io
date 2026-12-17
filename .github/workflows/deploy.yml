@@ -3,6 +3,8 @@ name: Deploy site
 on:
   push:
     branches: [main]
+  repository_dispatch:
+    types: [contributions-updated]
   workflow_dispatch:
 
 permissions:

@@ -1,0 +1,212 @@
+---
+import { site, wovenTheme } from '@config/site';
+import { withBase } from '@utils/base';
+
+interface Props {
+  repoCount: number;
+}
+const { repoCount } = Astro.props;
+// Space the dots on either side of the merge. At desktop widths the drawing
+// occupies the rightmost 62% of the header, with a 1% overhang on the rule.
+const mobileMouth = 1118 / 2172;
+const desktopMouth = (0.39 + 0.62 * mobileMouth) / 1.02;
+function position(i: number, mouth: number) {
+  const last = repoCount - 1;
+  const join = Math.round(last * mouth);
+  if (i === join) return mouth;
+  return i < join ? (i * mouth) / join : mouth + ((i - join) * (1 - mouth)) / (last - join);
+}
+// Coordinates follow the bends in the 2172 × 724 drawing. The two branches
+// share their last point so the pulses meet before entering the main line.
+const branches = [
+  {
+    d: 'M441 366 C450 403 610 418 682 444 S827 481 916 507 Q1083 550 1118 609',
+    nodes: [
+      [441, 366],
+      [682, 444],
+      [916, 507],
+    ],
+  },
+  {
+    d: 'M1696 371 C1744 414 1609 431 1559 446 S1450 478 1361 501 Q1149 557 1118 609',
+    nodes: [
+      [1696, 371],
+      [1559, 446],
+      [1361, 501],
+    ],
+  },
+];
+---
+
+<div class="river" aria-hidden="true">
+  <img
+    src={withBase(site.openSource.river)}
+    alt=""
+    width="1760"
+    height="587"
+    fetchpriority="high"
+  />
+  {wovenTheme && site.artwork.weave.ascii && <canvas class="ascii-print" />}
+  <svg viewBox="0 0 2172 724" fill="none" stroke-linecap="round">
+    {
+      branches.map(({ d, nodes }) => (
+        <g>
+          <path d={d} class="edge" />
+          <path d={d} />
+          <path d={d} class="pulse" pathLength="100" />
+          {nodes.map(([cx, cy]) => (
+            <circle cx={cx} cy={cy} r="16" />
+          ))}
+        </g>
+      ))
+    }
+    <path d="M1118 609 Q1106 656 1118 724" class="edge"></path>
+    <path d="M1118 609 Q1106 656 1118 724"></path>
+    <path d="M1118 609 Q1106 656 1118 724" class="pulse tail" pathLength="100"></path>
+    <circle cx="1118" cy="609" r="19"></circle>
+    <circle cx="1118" cy="609" r="20" class="ripple"></circle>
+  </svg>
+</div>
+<div
+  class="history"
+  aria-hidden="true"
+  style={{ '--desktop': desktopMouth, '--mobile': mobileMouth }}
+>
+  {
+    Array.from({ length: repoCount }, (_, i) => (
+      <span
+        style={{ '--desktop': position(i, desktopMouth), '--mobile': position(i, mobileMouth) }}
+      />
+    ))
+  }
+</div>
+
+<style>
+  .river {
+    position: relative;
+    align-self: end;
+    --paper: #fffaf0;
+    --signal: #ffe266;
+  }
+  .river img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    stroke: var(--thread-color);
+    stroke-width: 8;
+  }
+  .edge {
+    stroke: var(--paper);
+    stroke-width: 16;
+  }
+  circle {
+    stroke-width: 6;
+    fill: var(--paper);
+  }
+  .pulse,
+  .ripple {
+    opacity: 0;
+    stroke: var(--signal);
+    fill: none;
+  }
+  .history {
+    --mouth: var(--desktop);
+    position: absolute;
+    inset: auto -1% 0;
+    height: 2px;
+    background: var(--thread-color);
+    color: var(--thread-color);
+  }
+  .history span {
+    --position: var(--desktop);
+    position: absolute;
+    top: 50%;
+    left: calc(var(--position) * 100%);
+    translate: -50% -50%;
+    width: clamp(0.48rem, 0.75vw, 0.7rem);
+    aspect-ratio: 1;
+    border: 2px solid;
+    border-radius: 50%;
+    background: var(--global-bg-color);
+  }
+  @media (width < 60rem) {
+    .history {
+      --mouth: var(--mobile);
+      inset-inline: 0;
+    }
+    .history span {
+      --position: var(--mobile);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.notebook-motion) .pulse {
+      opacity: 1;
+      stroke-dasharray: 13 115;
+      stroke-dashoffset: 13;
+      animation: downstream 6s ease-in-out infinite;
+    }
+    :global(.notebook-motion) .tail {
+      stroke-dasharray: 50 160;
+      stroke-dashoffset: 50;
+      animation: tail 6s linear infinite;
+    }
+    :global(.notebook-motion) .ripple {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: merge 6s ease-out infinite;
+    }
+    :global(.notebook-motion) .history span {
+      --distance: max(var(--mouth) - var(--position), var(--position) - var(--mouth));
+      animation: commit 6s calc(var(--distance) * 1.45s) ease-out infinite;
+    }
+    @keyframes downstream {
+      6% {
+        stroke-dashoffset: 13;
+      }
+      32%,
+      100% {
+        stroke-dashoffset: -100;
+      }
+    }
+    @keyframes tail {
+      31% {
+        stroke-dashoffset: 50;
+      }
+      38%,
+      100% {
+        stroke-dashoffset: -100;
+      }
+    }
+    @keyframes merge {
+      30% {
+        opacity: 0;
+        scale: 1;
+      }
+      31% {
+        opacity: 1;
+      }
+      40%,
+      100% {
+        opacity: 0;
+        scale: 3;
+      }
+    }
+    @keyframes commit {
+      36%,
+      45% {
+        scale: 1;
+        background: var(--global-bg-color);
+      }
+      39% {
+        scale: 1.48;
+        background: currentColor;
+      }
+    }
+  }
+</style>

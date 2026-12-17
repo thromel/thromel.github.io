@@ -223,8 +223,12 @@ The following settings live under `site.artwork.weave`.
   into links to the first two research questions. The tabs use each entry’s `bookmark`
   for the short label and `id` for the link to `#question-<id>`. Keep IDs unique and stable.
   The sky button follows `site.features.darkmode`. Edit `DeskNotebook.astro` to align the
-  two animated ink paths if the artwork changes. A pencil circle marks the linked
-  question until the URL fragment changes.
+  two animated ink paths if the artwork changes. Matching tabs appear on the question
+  illustrations. A pencil circle marks the linked question until the URL fragment changes.
+- Set **`desk.sourceLinks`** to include direct links to code below questions and tools.
+  Add optional `sources` to a research entry as an array of GitHub links with a
+  `label` and `href`. Tools use the project's `github` field (`owner/repository`).
+  Leave it unset for projects with only a write-up.
 - Set **`desk.paperStamps`** to frame the corresponding `site.artwork.papers` drawings
   beside the selected paper titles. **`desk.copyCitations`** adds a BibTeX copy button
   for entries with `bibtex_show = {true}`. A successful copy adds a temporary postmark.
@@ -235,7 +239,9 @@ The following settings live under `site.artwork.weave`.
   and motion are enabled. The layers in `AirMail.astro` use coordinates from the
   original 860 × 418 sketch. Turn off `desk.airMail` for a plain replacement image.
 - The **research questions** in `desk.research.entries` also have a `title`, `summary`,
-  `detail` (source or status), `image` and `href`. The heading `desk.papersTitle` introduces
+  `detail` (source or status), `image` and `href`. Set `summary` to plain text or
+  supply `before`, `highlight` and `after` strings to mark a short result in the text.
+  The heading `desk.papersTitle` introduces
   the bibliography below. With `showStories` enabled, each listed paper uses its
   `questions` entry’s optional `takeaway` or falls back to the entry’s `answer`.
   Interactive examples open on their publication pages.
@@ -643,6 +649,41 @@ pages: {
   },
 },
 ```
+
+### Open source contributions
+
+Set `site.openSource.enabled` to publish `/projects/open-source/` and link to it
+from Projects and the illustrated homepage. Ask accepts `/oss` on both the homepage
+and the archive. The Git river draws one marker per repository. Its animation follows
+`site.artwork.motion` and the visitor's reduced-motion preference.
+
+- Edit `site.openSource.featured` to choose the illustrated stories. Each one uses
+  a repository slug, pull request number, title, summary and image.
+- List repository slugs in `visibleRepos` in the order you want them to appear.
+  All other repositories are available under **Show all**. Use `repoNames` to
+  override a repository's display name.
+- The page reads `src/data/contributions.json` at build time. It includes merged
+  public pull requests the author opened outside their personal account. Each row
+  stores only the repository, pull request number, title and UTC merge time.
+
+The **Update contributions** workflow runs daily at 06:17 UTC and can also run
+manually on the default branch. It uses the repository owner's GitHub login.
+For an organization site, change the login argument in
+`.github/workflows/update-contributions.yml` to match `site.socials.github_username`.
+To refresh locally with Node 24, replace `GITHUB_LOGIN` below with that username.
+
+```bash
+node --strip-types scripts/update-contributions.ts GITHUB_LOGIN
+yarn build
+```
+
+The search runs anonymously. The workflow uses the built-in GitHub token to commit
+only a changed snapshot and send `contributions-updated` to the Pages deployment
+workflow. The default branch must allow those commits. Failed, incomplete, empty,
+shrinking or over-1,000-result searches leave the file untouched. If a project was
+removed or made private, review its saved rows and any featured story before removing
+them and rerunning the workflow. To stop scheduled updates, disable **Update
+contributions** in GitHub Actions independently of the page flag.
 
 ---
 

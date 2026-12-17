@@ -3,6 +3,8 @@ import { site } from '@config/site';
 import { withBase } from '@utils/base';
 import { getEntry } from 'astro:content';
 
+import IconGithub from '~icons/fa-brands/github';
+
 import Arrow from './Arrow.astro';
 
 interface Props {
@@ -10,7 +12,7 @@ interface Props {
 }
 const { showPapers } = Astro.props;
 const { weave } = site.artwork;
-const { research, tools } = weave.desk;
+const { research, tools, shortcuts, sourceLinks } = weave.desk;
 // Stroke positions follow the ink in each 540px illustration.
 const traces: Record<string, string[]> = {
   fork: ['M277 249 C252 185 12 202 240 167', 'M297 249 C334 183 555 186 313 162'],
@@ -27,7 +29,13 @@ const projects = await Promise.all(
   tools.entries.map(async ({ id, ...entry }) => {
     const project = await getEntry('projects', id);
     if (!project) throw new Error(`Unknown homepage project: ${id}`);
-    return { ...entry, title: project.data.title.split(':')[0], href: `/projects/${id}/` };
+    const { title, github } = project.data;
+    return {
+      ...entry,
+      title: title.split(':')[0],
+      href: `/projects/${id}/`,
+      sources: github ? [{ label: github, href: `https://github.com/${github}` }] : [],
+    };
   }),
 );
 const groups = [
@@ -66,7 +74,7 @@ const groups = [
           </a>
         </header>
         <ol>
-          {group.entries.map((entry) => (
+          {group.entries.map((entry, index) => (
             <li>
               <a
                 class={group.tools ? 'work-link' : 'question-link'}
@@ -76,13 +84,16 @@ const groups = [
                 <div class="spot" data-animation={entry.animation} aria-hidden="true">
                   <img src={withBase(entry.image)} width="540" height={entry.height} alt="" />
                   {weave.ascii && <canvas class="ascii-print" />}
-                  {weave.desk.shortcuts && !group.tools && (
-                    <svg class="pencil" viewBox="0 0 540 260" fill="none">
-                      <path
-                        pathLength="1"
-                        d="M364 1C192-22-13 30-11 150C-8 256 201 287 395 249C557 217 622 63 439 13C357-11 260-6 201 5"
-                      />
-                    </svg>
+                  {shortcuts && 'bookmark' in entry && index < 2 && (
+                    <>
+                      <svg class="pencil" viewBox="0 0 540 260" fill="none">
+                        <path
+                          pathLength="1"
+                          d="M364 1C192-22-13 30-11 150C-8 256 201 287 395 249C557 217 622 63 439 13C357-11 260-6 201 5"
+                        />
+                      </svg>
+                      <span class="bookmark">{entry.bookmark}</span>
+                    </>
                   )}
                   {site.artwork.motion && traces[entry.animation] && (
                     <svg
@@ -102,16 +113,57 @@ const groups = [
                     {entry.title}
                     {group.tools && <Arrow diagonal />}
                   </h3>
-                  {'summary' in entry && <p>{entry.summary}</p>}
+                  {'summary' in entry && (
+                    <p>
+                      {typeof entry.summary === 'string' ? (
+                        entry.summary
+                      ) : (
+                        <>
+                          {entry.summary.before}
+                          <strong>{entry.summary.highlight}</strong>
+                          {entry.summary.after}
+                        </>
+                      )}
+                    </p>
+                  )}
                   <p class:list={{ citation: !group.tools }}>
                     {entry.detail}
                     {!group.tools && <Arrow diagonal />}
                   </p>
                 </div>
               </a>
+              {sourceLinks && 'sources' in entry && entry.sources.length > 0 && (
+                <div class="sources">
+                  {entry.sources.map(({ href, label }) => (
+                    <a href={href} aria-label={`${site.socialLabels.github_username} · ${label}`}>
+                      <IconGithub aria-hidden="true" />
+                      {label}
+                    </a>
+                  ))}
+                </div>
+              )}
             </li>
           ))}
         </ol>
+        {group.tools && site.openSource.enabled && (
+          <a class="open-source" href={withBase(site.openSource.href)}>
+            <svg
+              class="merge"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
+              <path d="M5 6.5v10.8M5 7c0 7 14 2 14 10" />
+              <circle cx="5" cy="4" r="2.5" />
+              <circle cx="5" cy="20" r="2.5" />
+              <circle cx="19" cy="20" r="2.5" />
+            </svg>
+            {site.openSource.homeLabel}
+            <Arrow diagonal />
+          </a>
+        )}
       </section>
     ))
   }
@@ -147,6 +199,24 @@ const groups = [
     text-decoration: underline;
     text-underline-offset: 0.18em;
   }
+  .open-source {
+    display: inline-flex;
+    align-self: center;
+    align-items: center;
+    gap: 0.5em;
+    min-height: 2.5rem;
+    font: 500 clamp(1rem, 1.25vw, 1.17rem)/1.3 var(--font-serif);
+    text-underline-offset: 0.2em;
+  }
+  .open-source .merge {
+    width: 1em;
+    color: var(--thread-color);
+  }
+  .open-source :global(svg:last-child) {
+    width: 1em;
+    height: 1em;
+    margin-left: -0.35em;
+  }
   header a[href^='#'] :global(svg) {
     rotate: 90deg;
   }
@@ -158,23 +228,56 @@ const groups = [
   ol {
     display: grid;
     flex: 1;
-    grid-auto-rows: 1fr;
     list-style: none;
     margin: 0;
     padding: 0;
   }
+  li {
+    --spot-width: 30%;
+    --spot-gap: 4%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: 0.7rem;
+  }
   li + li {
     border-top: 1px dashed color-mix(in srgb, var(--global-text-color) 36%, transparent);
   }
-  li a {
+  .work-link,
+  .question-link {
     display: grid;
-    height: 100%;
     align-items: center;
-    grid-template-columns: 30% 1fr;
-    gap: 4%;
-    padding-block: 0.7rem;
+    grid-template-columns: var(--spot-width) 1fr;
+    gap: var(--spot-gap);
     color: var(--global-text-color);
     text-decoration: none;
+  }
+  .sources {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.88rem;
+    margin-block: 0.2rem -0.3rem;
+    margin-inline-start: calc(var(--spot-width) + var(--spot-gap));
+  }
+  .sources a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.34em;
+    min-height: 1.9rem;
+    font: 500 clamp(0.875rem, 1.04vw, 1rem)/1.35 var(--font-mono);
+    letter-spacing: -0.02em;
+    color: var(--global-theme-color);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .sources a:is(:hover, :focus-visible) {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .sources :global(svg) {
+    flex-shrink: 0;
+    width: 1.08em;
+    height: 1.08em;
   }
   .spot {
     position: relative;
@@ -225,9 +328,37 @@ const groups = [
     margin: 0.45em 0 0;
     color: var(--global-text-color-light);
     font: 440 clamp(0.82rem, 1.02vw, 0.96rem)/1.4 var(--font-sans);
+    text-wrap: balance;
   }
   .question-link {
     scroll-margin-top: calc(var(--navbar-height) + 3.45rem);
+  }
+  .bookmark {
+    position: absolute;
+    bottom: -0.75em;
+    left: 50%;
+    translate: -50% 0;
+    rotate: -4deg;
+    z-index: 1;
+    padding: 0.16em 0.6em;
+    font: 620 clamp(0.76rem, 1.17vw, 1.12rem)/1.2 var(--font-serif);
+    color: var(--tab-ink);
+    background: var(--tab-paper);
+    border-radius: 0.16em 0.16em 0.05em 0.05em;
+    box-shadow:
+      0 1px 2px var(--tab-shade),
+      inset 0 -0.1em rgb(0 0 0 / 14%);
+  }
+  li + li .bookmark {
+    rotate: 4deg;
+    background: var(--tab-paper-blue);
+  }
+  .question-link strong {
+    --ink: color-mix(in srgb, var(--glint) 38%, transparent);
+    font-weight: 650;
+    white-space: nowrap;
+    background: linear-gradient(177deg, transparent 25%, var(--ink) 29% 88%, transparent 92%)
+      no-repeat;
   }
   .pencil {
     display: none;
@@ -252,8 +383,8 @@ const groups = [
     vertical-align: -0.1em;
     color: var(--global-theme-color);
   }
-  .tools a.work-link {
-    grid-template-columns: 28% 1fr;
+  .tools li {
+    --spot-width: 28%;
     padding-block: 0.85rem;
   }
   .tools h3 {
@@ -286,17 +417,21 @@ const groups = [
     section:only-child {
       max-width: 52rem;
     }
+    li:first-child {
+      justify-content: flex-start;
+      padding-top: 0.95rem;
+    }
   }
   @media (width < 60rem) {
     .catalogue {
       max-width: 38rem;
       margin-inline: auto;
     }
-    ol {
-      grid-auto-rows: auto;
-    }
-    .tools a.work-link {
+    .tools li {
       padding-block: 0.65rem;
+    }
+    .sources a {
+      min-height: 2.6rem;
     }
     .tools h3 {
       font-size: clamp(1.05rem, 4.95vw, 1.4rem);
@@ -316,10 +451,19 @@ const groups = [
   }
 
   @media (width < 32rem) {
-    li a,
-    .tools a.work-link {
-      display: block;
+    li,
+    .tools li {
       padding-block: 1rem;
+    }
+    .question-link,
+    .work-link {
+      display: flow-root;
+    }
+    .sources {
+      margin-inline-start: 0;
+    }
+    .question-link .spot:has(.bookmark) {
+      margin-bottom: 1.1rem;
     }
     .spot {
       float: right;
@@ -338,6 +482,17 @@ const groups = [
     .motion .question-link:target .pencil path {
       stroke-dasharray: 1;
       animation: mark-question 730ms 350ms ease-out backwards;
+    }
+    .motion .question-link:target strong {
+      animation: highlight 420ms 850ms ease-out backwards;
+    }
+    @keyframes highlight {
+      from {
+        background-size: 0% 100%;
+      }
+      to {
+        background-size: 100% 100%;
+      }
     }
     @keyframes mark-question {
       from {

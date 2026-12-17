@@ -8,9 +8,14 @@ const { terminal } = site.artwork.weave;
 const Container = illustratedHome ? 'dialog' : 'div';
 const { ai } = terminal;
 const endpoint = ai.enabled && ai.endpoint;
-const topics = terminal.topics.filter(
-  (topic) => !('arcade' in topic) || site.artwork.weave.arcade.enabled,
-);
+const { openSource } = site;
+const onArchive = Astro.url.pathname === withBase(openSource.href);
+const topics = [
+  ...terminal.topics.filter((topic) => !('arcade' in topic) || site.artwork.weave.arcade.enabled),
+  ...(openSource.enabled
+    ? [{ ...openSource.topic, href: onArchive ? '#by-repository' : openSource.href }]
+    : []),
+];
 ---
 
 <Container
@@ -109,7 +114,7 @@ const topics = terminal.topics.filter(
           topics.map(({ answer, href, link }) => (
             <div class="reply" hidden>
               <p>{answer}</p>
-              <a href={withBase(href)}>
+              <a href={withBase(onArchive && href === '#home-about' ? `/${href}` : href)}>
                 {link} <Arrow diagonal />
               </a>
             </div>
@@ -302,7 +307,7 @@ const topics = terminal.topics.filter(
           input.focus({ preventScroll: true });
         };
         document.addEventListener('portfolio:ask', open, { signal });
-        // Give the homepage prompt first claim on the shortcut, except during a search.
+        // Give the portfolio prompt first claim on the shortcut, except during a search.
         document.addEventListener(
           'keydown',
           (event) => {

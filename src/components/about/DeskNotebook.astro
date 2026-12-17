@@ -33,11 +33,7 @@ const ink = [
 
 <style>
   .notes {
-    --paper: #ffe49c;
-    --blue-paper: #bfe8f6;
-    --pen: #122047;
     --glow: #ffea84;
-    --shade: rgb(54 23 0 / 36%);
     position: absolute;
     left: 66.02%;
     top: 72.08%;
@@ -49,13 +45,13 @@ const ink = [
   a {
     position: relative;
     display: block;
-    color: var(--pen);
+    color: var(--tab-ink);
     pointer-events: auto;
   }
   a:focus-visible {
-    outline: 2px solid var(--pen);
+    outline: 2px solid var(--tab-ink);
     outline-offset: -2px;
-    box-shadow: 0 0 0 2px var(--paper);
+    box-shadow: 0 0 0 2px var(--tab-paper);
   }
   span {
     position: absolute;
@@ -63,12 +59,12 @@ const ink = [
     left: 65%;
     translate: -50% -78%;
     rotate: -5deg;
-    color: var(--pen);
-    background: var(--paper);
+    color: var(--tab-ink);
+    background: var(--tab-paper);
     border-radius: 0.18em 0.17em 0 0;
     box-shadow:
-      0 1px 2px var(--shade),
-      inset 0 -0.13em var(--shade);
+      0 1px 2px var(--tab-shade),
+      inset 0 -0.13em var(--tab-shade);
     font: 620 clamp(0.64rem, 1.04cqw, 1.04rem)/1.2 var(--font-serif);
     padding: 0.22em 0.42em;
     white-space: nowrap;
@@ -76,7 +72,7 @@ const ink = [
   a + a span {
     left: 50%;
     top: 23%;
-    background: var(--blue-paper);
+    background: var(--tab-paper-blue);
     rotate: 5deg;
   }
   span :global(svg) {

@@ -1,0 +1,129 @@
+---
+import Arrow from '@components/about/Arrow.astro';
+import PortfolioTerminal from '@components/about/PortfolioTerminal.astro';
+import Contributions from '@components/projects/Contributions.astro';
+import GitRiver from '@components/projects/GitRiver.astro';
+import StitchFlower from '@components/StitchFlower.astro';
+import { illustratedHome, site, wovenTheme } from '@config/site';
+import pulls from '@data/contributions.json';
+import Page from '@layouts/Page.astro';
+import { withBase } from '@utils/base';
+
+const { openSource, socials } = site;
+if (!openSource.enabled) return Astro.redirect(withBase('/projects/'));
+
+const login = socials.github_username;
+const query = new URLSearchParams({
+  q: `author:${login} is:pr is:public is:merged -user:${login}`,
+  type: 'pullrequests',
+});
+const repoCount = new Set(pulls.map(({ repo }) => repo)).size;
+---
+
+<Page title={openSource.title} description={openSource.description} image={openSource.river}>
+  {illustratedHome && site.artwork.weave.terminal.enabled && <PortfolioTerminal />}
+  <div class="open-source">
+    <header class="intro">
+      <div class="copy">
+        <h1>{wovenTheme && <StitchFlower />}{openSource.title}</h1>
+        <p>
+          <strong>{pulls.length}</strong>
+          {openSource.countLabel.replace('{count}', String(repoCount))}
+        </p>
+        {
+          login && (
+            <a href={`https://github.com/search?${query}`}>
+              {openSource.githubLabel}
+              <Arrow diagonal />
+            </a>
+          )
+        }
+      </div>
+      {site.artwork.enabled && site.artwork.interiors && <GitRiver repoCount={repoCount} />}
+    </header>
+    <Contributions />
+  </div>
+</Page>
+
+<style>
+  :global(html[data-woven]:has(.open-source .intro)) {
+    --folio-width: min(94%, 90rem);
+  }
+  :global(html[data-woven]:not([data-theme='dark']):has(.open-source .intro)) {
+    --global-bg-color: #fff9ef;
+  }
+  :global(.page-container:has(> .open-source)) {
+    max-width: none;
+    width: var(--folio-width, min(94%, 90rem));
+    padding: clamp(0.75rem, 1.2vw, 1.25rem) 0 3rem;
+  }
+  .intro {
+    --marker: #ffdb65;
+    position: relative;
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0, 38%) 1fr;
+  }
+  .copy {
+    padding-block: 1rem;
+  }
+  h1 {
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
+    margin: 0;
+    font: 610 clamp(2.3rem, 4.4vw, 4.1rem)/1.08 var(--font-serif);
+    letter-spacing: -0.045em;
+  }
+  p {
+    margin: 0.95em 0 0.5em;
+    font: 450 clamp(1rem, 1.62vw, 1.55rem)/1.35 var(--font-serif);
+    text-wrap: balance;
+  }
+  strong {
+    position: relative;
+    isolation: isolate;
+    font-weight: 630;
+  }
+  strong::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 18% -0.3em 0;
+    background: var(--marker);
+    opacity: 0.58;
+    clip-path: polygon(8% 12%, 94% 0, 100% 40%, 92% 54%, 97% 86%, 0 100%, 3% 57%, 11% 49%);
+  }
+  :global([data-theme='dark']) strong::before {
+    opacity: 0.24;
+  }
+  .copy a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    min-height: 2.25rem;
+    font: 500 clamp(0.93rem, 1.31vw, 1.24rem)/1.3 var(--font-mono);
+    text-underline-offset: 0.18em;
+  }
+  .copy :global(a svg) {
+    width: 1.05em;
+    height: 1.05em;
+  }
+  @media (width < 60rem) {
+    .intro {
+      grid-template-columns: 1fr;
+      max-width: 44rem;
+      margin-inline: auto;
+    }
+    .copy {
+      padding-block: 0.5rem;
+    }
+    h1 {
+      font-size: clamp(2.35rem, 9.3vw, 3.25rem);
+    }
+    p {
+      margin: 0.62em 0 0.19em;
+      font-size: clamp(1rem, 4.2vw, 1.22rem);
+    }
+  }
+</style>

@@ -30,7 +30,8 @@ const { items, labels } = site.navbar;
 const { artwork } = site;
 const { terminal } = artwork.weave;
 const hasAsk = illustratedHome && terminal.enabled;
-const showAsk = hasAsk && isActive('/');
+const showAsk =
+  hasAsk && (isActive('/') || (site.openSource.enabled && isActive(site.openSource.href)));
 ---
 
 <nav

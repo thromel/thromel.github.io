@@ -207,6 +207,9 @@ test('the notebook opens each research question below the fixed navigation', asy
     else await tab.locator('span').click();
     const question = page.locator(target);
     await expect(question).toBeFocused();
+    await expect(question.locator('.bookmark')).toHaveText(await tab.locator('span').innerText());
+    if (id === 'shift')
+      await expect(question.locator('strong')).toHaveCSS('animation-name', 'none');
     await expect(question).toBeInViewport({ ratio: 1 });
     const header = await page.locator('#site-navbar').boundingBox();
     expect((await question.boundingBox())!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
@@ -222,6 +225,7 @@ test('homepage questions link to SHIFT and SREGym and keep the demo on the paper
   await expect(questions).toHaveCount(2);
   await expect(questions.getByRole('heading', { level: 3 })).toHaveText([/steer.*\?/, /outage\?/]);
   await expect(questions.first()).toHaveAttribute('href', '/publications/romel2026shift/');
+  await expect(questions.first().locator('strong')).toHaveText('75–100%');
   await expect(questions.first()).toContainText('ACL ARR');
   await expect(questions.last()).toHaveAttribute(
     'href',
@@ -232,6 +236,27 @@ test('homepage questions link to SHIFT and SREGym and keep the demo on the paper
   await expect(page).toHaveURL('/publications/romel2026shift/');
   await expect(page.locator('main h1')).toContainText('Choice as an Attack');
   await expect(page.locator('.research-question summary')).toBeVisible();
+});
+
+test('code links lead to individual contributions and public tools on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 750 });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  const sources = page.locator('.catalogue .sources a');
+  expect(
+    await sources.evaluateAll((links) => links.map((link) => link.getAttribute('href'))),
+  ).toEqual([
+    'https://github.com/SREGym/SREGym/pull/821',
+    'https://github.com/SREGym/SREGym/pull/828',
+    'https://github.com/thromel/ctxhelm',
+    'https://github.com/thromel/patchsmith',
+  ]);
+  for (const source of await sources.all()) {
+    await expect(source).toHaveAccessibleName(/GitHub/);
+    expect((await source.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  }
+  expect((await sources.first().boundingBox())!.y).toBe((await sources.nth(1).boundingBox())!.y);
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
 });
 
 test('the thread opens, advances and closes from the keyboard with reduced motion', async ({
@@ -674,6 +699,8 @@ test('homepage tools link to their own project pages and work by keyboard', asyn
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(illustration).toHaveCSS('animation-name', 'none');
   await expect(page.locator('.signature path').first()).toHaveCSS('animation-name', 'none');
+  await page.keyboard.press('Tab');
+  await expect(work.getByRole('link', { name: /thromel\/ctxhelm/ })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(tools.nth(1)).toBeFocused();
   await page.keyboard.press('Enter');

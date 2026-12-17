@@ -143,6 +143,8 @@ export const site = {
         enabled: true,
         /** Turn the painted sky and notebook into shortcuts for the theme and research. */
         shortcuts: true,
+        /** Link to the code behind the research questions and tools on the homepage. */
+        sourceLinks: true,
         /** Highlight the opening sentence and link it to the research questions. */
         researchLead: true,
         lead: {
@@ -191,9 +193,13 @@ export const site = {
               id: 'shift',
               bookmark: 'SHIFT',
               title: 'Can someone steer an agent’s choice without making it fail?',
-              summary:
-                'Our SHIFT audit compares pairs of tasks to see whether a hidden cue makes an agent favor one valid option over another.',
-              detail: 'Choice as an Attack · Under review at ACL ARR',
+              summary: {
+                before:
+                  'We compared shopping choices with and without a hidden cue favoring one valid option. SHIFT detected its effect in ',
+                highlight: '75–100%',
+                after: ' of cases for models trained on the cue and 0% for clean models.',
+              },
+              detail: 'Choice as an Attack · In review at ACL ARR',
               href: '/publications/romel2026shift/',
               image: sketch('choice'),
               height: 258,
@@ -204,9 +210,13 @@ export const site = {
               bookmark: 'SREGym',
               title: 'Can an AI agent diagnose a real outage?',
               summary:
-                'I helped Tianyin Xu’s group turn incident reports into repeatable tests. Each gives an agent a broken system and asks it to find the cause.',
-              detail: 'SREGym · Summer research internship at UIUC',
+                'With Tianyin Xu’s group, I turned two outage reports into tests for AI agents. Each agent must trace a failure to the wrong job priority or a missing network label.',
+              detail: 'UIUC summer internship · SREGym post',
               href: 'https://sregym.com/blog/postmortems-to-sre-benchmarks',
+              sources: [
+                { label: 'Scheduling #821', href: 'https://github.com/SREGym/SREGym/pull/821' },
+                { label: 'Networking #828', href: 'https://github.com/SREGym/SREGym/pull/828' },
+              ],
               image: sketch('outage'),
               height: 260,
               animation: 'pulse',
@@ -914,6 +924,81 @@ export const site = {
     limit: 3 as number | undefined,
   },
 
+  openSource: {
+    /** Publish the contribution archive and link to it from Projects and the illustrated homepage. */
+    enabled: true,
+    href: '/projects/open-source/',
+    title: 'Open source',
+    homeLabel: 'Open source contributions',
+    topic: {
+      command: '/oss',
+      keywords: ['open source', 'contributions', 'pull requests', 'refactoringminer', 'ef core'],
+      answer:
+        'I added a local MCP server to RefactoringMiner and fixed bugs in TypeScript Go and Entity Framework Core. You can browse my merged changes by repository.',
+      link: 'Browse contributions',
+    },
+    description: 'Selected contributions and merged pull requests in public repositories.',
+    countLabel: 'merged pull requests across {count} repositories.',
+    githubLabel: 'View on GitHub',
+    river: sketch('git-river'),
+    selectedTitle: 'Selected contributions',
+    byRepoTitle: 'By repository',
+    showAll: 'Show all {count} repositories',
+    showLess: 'Show fewer repositories',
+    /** Repositories to show before the reader expands the full archive. */
+    visibleRepos: [
+      'tsantalis/RefactoringMiner',
+      'dotnet/efcore',
+      'genhttp/genhttp',
+      'gudarzi/SaveHere',
+      'SREGym/SREGym',
+      'dafny-lang/dafny',
+      'langchain-ai/deepagents',
+      'langchain-ai/langchain',
+      'microsoft/typescript-go',
+    ],
+    repoNames: {
+      'dotnet/efcore': 'EF Core',
+      'genhttp/genhttp': 'GenHTTP',
+      'dafny-lang/dafny': 'Dafny',
+      'langchain-ai/deepagents': 'Deep Agents',
+      'langchain-ai/langchain': 'LangChain',
+      'microsoft/typescript-go': 'TypeScript Go',
+      'Mcrich23/Container-Compose': 'Container Compose',
+      'mninadmnobo/Test-Case-Generator': 'Test Case Generator',
+      'Mushfiqur6087/Test-Websites-with-functional-description': 'Website test cases',
+      'ohmyzsh/ohmyzsh': 'Oh My Zsh',
+      'eventfly/Microservices': 'Eventfly',
+    } as Record<string, string>,
+    /** Handpicked stories. GitHub Actions updates the archive independently. */
+    featured: [
+      {
+        repo: 'tsantalis/RefactoringMiner',
+        number: 1063,
+        title: 'RefactoringMiner',
+        summary:
+          'I added a local MCP server so coding agents can check which refactorings a change actually made.',
+        image: sketch('git-diff'),
+      },
+      {
+        repo: 'microsoft/typescript-go',
+        number: 3314,
+        title: 'TypeScript Go',
+        summary:
+          'I fixed a compiler bug that lost imported type aliases when generating declarations.',
+        image: sketch('git-typewriter'),
+      },
+      {
+        repo: 'dotnet/efcore',
+        number: 37560,
+        title: 'Entity Framework Core',
+        summary:
+          'I fixed a reload error when an optional complex property was null in the database.',
+        image: sketch('git-database'),
+      },
+    ],
+  },
+
   selectedWork: {
     /** Show the selected work (projects) section on the about page. */
     enabled: true,
@@ -1154,6 +1239,7 @@ export const site = {
     projects: {
       /** Description shown below the "projects" heading on the projects page. */
       description: 'Research prototypes, systems work, and engineering case studies.',
+      categoriesLabel: 'Project categories',
       /** Footer cue label shown on project cards. */
       detailsLabel: 'Details',
     },

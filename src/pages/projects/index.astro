@@ -1,8 +1,10 @@
 ---
+import Arrow from '@components/about/Arrow.astro';
 import NotebookHeader from '@components/notebook/NotebookHeader.astro';
 import ProjectCard from '@components/projects/ProjectCard.astro';
 import { site } from '@config/site';
 import Page from '@layouts/Page.astro';
+import { withBase } from '@utils/base';
 import { getCollection } from 'astro:content';
 
 const projects = (await getCollection('projects')).sort(
@@ -28,14 +30,20 @@ const hasCategories = categories.length > 0;
     <NotebookHeader section="projects">
       <p class="post-description">{site.pages.projects.description}</p>
       {
-        categories.length > 1 && (
-          <nav class="category-pills" aria-label="Project categories">
+        (categories.length > 1 || site.openSource.enabled) && (
+          <nav class="category-pills" aria-label={site.pages.projects.categoriesLabel}>
             {categories.map((cat) => (
               <a href={`#${cat}`} class="category-pill">
                 <span class="category-pill-name">{cat}</span>
                 <span class="category-pill-count">{categoryCounts.get(cat)}</span>
               </a>
             ))}
+            {site.openSource.enabled && (
+              <a class="category-pill contributions-link" href={withBase(site.openSource.href)}>
+                {site.openSource.title}
+                <Arrow diagonal />
+              </a>
+            )}
           </nav>
         )
       }
@@ -153,6 +161,16 @@ const hasCategories = categories.length > 0;
 
   .category-pill:hover {
     color: var(--global-theme-color);
+  }
+  .contributions-link {
+    color: var(--global-theme-color);
+    text-transform: none;
+    align-items: center;
+    gap: 0.15em;
+  }
+  .contributions-link :global(svg) {
+    width: 1em;
+    height: 1em;
   }
 
   .category-pill-count {

@@ -1,0 +1,242 @@
+[
+  {
+    "repo": "dafny-lang/dafny",
+    "number": 6637,
+    "title": "fix: check the first LHS of `:-` for aliasing with an expression list",
+    "mergedAt": "2026-11-29T14:05:06Z"
+  },
+  {
+    "repo": "tsantalis/RefactoringMiner",
+    "number": 1171,
+    "title": "Fix C++ macro expansion source locations",
+    "mergedAt": "2026-08-26T21:54:12Z"
+  },
+  {
+    "repo": "tsantalis/RefactoringMiner",
+    "number": 1118,
+    "title": "Parse inactive C++ preprocessor declarations",
+    "mergedAt": "2026-07-14T17:28:28Z"
+  },
+  {
+    "repo": "Mcrich23/Container-Compose",
+    "number": 119,
+    "title": "Improve Apple container compose compatibility",
+    "mergedAt": "2026-07-01T09:16:27Z"
+  },
+  {
+    "repo": "dotnet/efcore",
+    "number": 38493,
+    "title": "Fix OriginalValues.ToObject for added complex collections",
+    "mergedAt": "2026-06-27T01:09:23Z"
+  },
+  {
+    "repo": "SREGym/SREGym",
+    "number": 828,
+    "title": "Add Calico route-reflector label drift problem",
+    "mergedAt": "2026-06-25T05:10:32Z"
+  },
+  {
+    "repo": "tsantalis/RefactoringMiner",
+    "number": 1065,
+    "title": "Add RefactoringMiner review agent skill",
+    "mergedAt": "2026-06-16T01:19:43Z"
+  },
+  {
+    "repo": "tsantalis/RefactoringMiner",
+    "number": 1085,
+    "title": "Fix top-down matcher slowdown on repeated subtrees",
+    "mergedAt": "2026-06-14T11:20:45Z"
+  },
+  {
+    "repo": "tsantalis/RefactoringMiner",
+    "number": 1087,
+    "title": "Redesign MCP diff tool surface",
+    "mergedAt": "2026-06-14T01:41:16Z"
+  },
+  {
+    "repo": "mninadmnobo/Test-Case-Generator",
+    "number": 1,
+    "title": "Add role-separated Moodle ground truth",
+    "mergedAt": "2026-06-02T08:19:27Z"
+  },
+  {
+    "repo": "SREGym/SREGym",
+    "number": 821,
+    "title": "Add priority preemption cascade problem",
+    "mergedAt": "2026-06-01T11:15:39Z"
+  },
+  {
+    "repo": "tsantalis/RefactoringMiner",
+    "number": 1068,
+    "title": "Hide WebDiff quit action in MCP mode",
+    "mergedAt": "2026-05-17T20:21:21Z"
+  },
+  {
+    "repo": "tsantalis/RefactoringMiner",
+    "number": 1067,
+    "title": "Make MCP pull request clone URL optional",
+    "mergedAt": "2026-05-17T10:04:44Z"
+  },
+  {
+    "repo": "tsantalis/RefactoringMiner",
+    "number": 1066,
+    "title": "Default MCP repository path to the server working directory",
+    "mergedAt": "2026-05-16T13:48:00Z"
+  },
+  {
+    "repo": "tsantalis/RefactoringMiner",
+    "number": 1064,
+    "title": "Support Docker-based MCP WebDiff usage",
+    "mergedAt": "2026-05-14T12:09:31Z"
+  },
+  {
+    "repo": "tsantalis/RefactoringMiner",
+    "number": 1063,
+    "title": "Add local MCP server for RefactoringMiner",
+    "mergedAt": "2026-05-14T09:55:50Z"
+  },
+  {
+    "repo": "tsantalis/RefactoringMiner",
+    "number": 1051,
+    "title": "Improve matching for advanced assertion migrations",
+    "mergedAt": "2026-04-07T11:31:32Z"
+  },
+  {
+    "repo": "tsantalis/RefactoringMiner",
+    "number": 1052,
+    "title": "Add viewed toggles to single-page PR diffs",
+    "mergedAt": "2026-04-06T19:34:51Z"
+  },
+  {
+    "repo": "langchain-ai/deepagents",
+    "number": 2396,
+    "title": "fix(cli): stop loading widget timer leak",
+    "mergedAt": "2026-04-06T03:48:35Z"
+  },
+  {
+    "repo": "microsoft/typescript-go",
+    "number": 3314,
+    "title": "Fix declaration emit alias reuse for inferred exports",
+    "mergedAt": "2026-04-04T17:46:08Z"
+  },
+  {
+    "repo": "tsantalis/RefactoringMiner",
+    "number": 1047,
+    "title": "Support selecting merge parents for commit diffs",
+    "mergedAt": "2026-04-04T13:07:17Z"
+  },
+  {
+    "repo": "langchain-ai/langchain",
+    "number": 34376,
+    "title": "fix(core): improve error message for non-JSON-serializable tool schemas",
+    "mergedAt": "2026-02-22T22:32:01Z"
+  },
+  {
+    "repo": "Mushfiqur6087/Test-Websites-with-functional-description",
+    "number": 3,
+    "title": "Add complex PHPTravels test cases and coverage matrix",
+    "mergedAt": "2026-02-07T16:45:16Z"
+  },
+  {
+    "repo": "Mushfiqur6087/Test-Websites-with-functional-description",
+    "number": 2,
+    "title": "Add complex Moodle system-level test cases",
+    "mergedAt": "2026-02-07T16:35:31Z"
+  },
+  {
+    "repo": "dotnet/efcore",
+    "number": 37560,
+    "title": "Fix reload when nullable complex property is null",
+    "mergedAt": "2026-02-06T02:18:19Z"
+  },
+  {
+    "repo": "gudarzi/SaveHere",
+    "number": 72,
+    "title": "Fix multiple bugs discovered during Playwright testing",
+    "mergedAt": "2026-01-26T16:11:48Z"
+  },
+  {
+    "repo": "gudarzi/SaveHere",
+    "number": 73,
+    "title": "Add authentication support for protected file downloads (Issue #22)",
+    "mergedAt": "2026-01-26T16:10:01Z"
+  },
+  {
+    "repo": "dotnet/efcore",
+    "number": 37415,
+    "title": "Add runtime migration creation and application",
+    "mergedAt": "2026-01-16T21:07:14Z"
+  },
+  {
+    "repo": "dynaroars/csconfs",
+    "number": 61,
+    "title": "Add support for rolling monthly deadlines",
+    "mergedAt": "2025-12-29T01:23:35Z"
+  },
+  {
+    "repo": "dotnet/efcore",
+    "number": 37380,
+    "title": "Add support for ON DELETE SET DEFAULT",
+    "mergedAt": "2025-12-22T20:09:34Z"
+  },
+  {
+    "repo": "Mushfiqur6087/Test-Websites-with-functional-description",
+    "number": 1,
+    "title": "Add QA test cases for all websites",
+    "mergedAt": "2025-12-16T03:32:29Z"
+  },
+  {
+    "repo": "gudarzi/SaveHere",
+    "number": 71,
+    "title": "Fix UI unresponsiveness during downloads (Issue #54)",
+    "mergedAt": "2025-12-10T07:43:10Z"
+  },
+  {
+    "repo": "ohmyzsh/ohmyzsh",
+    "number": 13472,
+    "title": "feat(extract): add unar as fallback for RAR extraction",
+    "mergedAt": "2025-12-09T19:14:32Z"
+  },
+  {
+    "repo": "genhttp/genhttp",
+    "number": 771,
+    "title": "Add automatic request content decompression",
+    "mergedAt": "2025-12-09T17:21:51Z"
+  },
+  {
+    "repo": "genhttp/genhttp",
+    "number": 772,
+    "title": "Rename HasChanged() to CheckChangedAsync()",
+    "mergedAt": "2025-12-08T09:11:41Z"
+  },
+  {
+    "repo": "genhttp/genhttp",
+    "number": 773,
+    "title": "Allow byte[] and ReadOnlyMemory<byte> returns from service methods",
+    "mergedAt": "2025-12-08T09:01:00Z"
+  },
+  {
+    "repo": "genhttp/genhttp",
+    "number": 770,
+    "title": "Use middleware instead of Minimal API routing for Map()",
+    "mergedAt": "2025-12-08T08:09:36Z"
+  },
+  {
+    "repo": "gudarzi/SaveHere",
+    "number": 69,
+    "title": "Add advanced download settings and support for parallel downloads",
+    "mergedAt": "2025-11-27T04:52:52Z"
+  },
+  {
+    "repo": "dynaroars/csconfs",
+    "number": 58,
+    "title": "Add calendar view",
+    "mergedAt": "2025-11-03T19:28:25Z"
+  },
+  {
+    "repo": "eventfly/Microservices",
+    "number": 1,
+    "title": "Merge into main",
+    "mergedAt": "2022-08-25T18:34:17Z"
+  }
+]
