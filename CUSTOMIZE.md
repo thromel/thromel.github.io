@@ -403,6 +403,14 @@ The site also respects the visitor's reduced-motion preference.
 
 ## 6. Blog posts
 
+The Scoped Memory article at `/blog/scoped-memory/` pairs an MDX research post with
+a record player and interactive study figures. Set `site.scopedMemory.enabled` in
+`src/config/site.ts` to `false` for the standard post layout without demo links.
+The two project pages that link to it, UI copy and track names live in
+`src/config/scoped-memory.ts`. Artwork and audio live in `public/assets/scoped-memory/`.
+The player reads 56 normalized RMS samples per track from
+`src/components/scoped-memory/waves.json`. All listening and rule changes run locally.
+
 Create `.md` or `.mdx` files in `src/content/posts/`:
 
 ```yaml

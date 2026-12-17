@@ -1,0 +1,490 @@
+---
+import Icon from '@components/scoped-memory/Icon.astro';
+import Playground from '@components/scoped-memory/Playground.astro';
+import { site } from '@config/site';
+import { withBase } from '@utils/base';
+import { formatDate, isoDate } from '@utils/date';
+import type { CollectionEntry } from 'astro:content';
+interface Props {
+  post: CollectionEntry<'posts'>;
+}
+const { post } = Astro.props;
+const { title, description, date } = post.data;
+const m = site.scopedMemory;
+const canonical = new URL(withBase(m.href), site.url);
+const image = new URL(withBase('/assets/scoped-memory/bedtime.webp'), site.url);
+---
+
+<!doctype html>
+<html lang={site.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · {site.author.name}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={site.author.name} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/webp" href={image} />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={image} />
+    <meta property="article:published_time" content={isoDate(date)} />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body id="playground">
+    <a class="skip" href="#story">{m.skip}</a>
+    <header>
+      <nav class="wide">
+        <a class="brand" href="#playground"
+          ><span><Icon name="record" /><Icon name="spark" /></span>{m.brand}</a
+        >
+        <a class="here" href="#playground">{m.demo}</a>
+        <a class="video-link" href="#walkthrough">{m.video}</a>
+        <a href="#study">{m.study}</a>
+        <a href="#about">{m.about}</a>
+        <a class="portfolio" href={withBase('/')}>{m.home}<Icon name="out" /></a>
+      </nav>
+    </header>
+    <main data-pagefind-body>
+      <Playground />
+      <article id="story">
+        <div class="byline">
+          <a href={withBase('/')}>{site.author.name}</a> · <time datetime={isoDate(date)}
+            >{formatDate(date)}</time
+          >
+        </div>
+        <slot />
+      </article>
+    </main>
+    <footer class="wide" id="about">
+      <div class="ruled">
+        <h2>{m.about}</h2><a href="#playground">{m.back}<Icon name="up" /></a>
+      </div>
+      <div class="footer-body">
+        <div><strong>{site.author.name} · {m.affiliation}</strong><p>{m.course}</p></div>
+        <div class="links">
+          {
+            [
+              [m.notes, '/projects/scoped-memory/'],
+              [m.code, m.source],
+              [m.blog, '/blog/'],
+            ].map(([name, url]) => (
+              <a href={withBase(url)}>
+                {name}
+                <Icon name="out" />
+              </a>
+            ))
+          }
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
+<style is:global>
+  @font-face {
+    font-family: Newsreader;
+    src: url('@fontsource-variable/newsreader/files/newsreader-latin-standard-normal.woff2')
+      format('woff2');
+    font-weight: 200 800;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: Newsreader;
+    src: url('@fontsource-variable/newsreader/files/newsreader-latin-standard-italic.woff2')
+      format('woff2');
+    font-weight: 200 800;
+    font-style: italic;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: Inter;
+    src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+  }
+  :root {
+    --paper: #fbfaf6;
+    --ink: #241432;
+    --violet: #7334c3;
+    --lilac: #d7b5fa;
+    --tint: #f2e9fc;
+    --faint: #d6cbe0;
+    --serif: Newsreader, Georgia, serif;
+    --sans: Inter, Arial, sans-serif;
+    --gutter: clamp(22px, 3vw, 90px);
+    --measure: 710px;
+    --max: 1400px;
+    --hair: 1.3px solid var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.55 var(--sans);
+    scroll-behavior: smooth;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body,
+  h1,
+  h2,
+  h3,
+  p,
+  figure,
+  fieldset {
+    margin: 0;
+  }
+  ::selection {
+    background: var(--lilac);
+    color: var(--ink);
+  }
+  [hidden] {
+    display: none !important;
+  }
+  a {
+    color: var(--violet);
+    text-underline-offset: 0.17em;
+  }
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+  a,
+  button,
+  input,
+  summary {
+    touch-action: manipulation;
+  }
+  button,
+  input,
+  dialog {
+    color: inherit;
+    font: inherit;
+  }
+  button,
+  fieldset {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  button,
+  summary,
+  input[type='range'],
+  input[type='radio'],
+  label {
+    cursor: pointer;
+  }
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  button:hover:where(:not(:disabled, [aria-pressed='true'])),
+  a:hover {
+    color: var(--violet);
+  }
+  :focus-visible {
+    outline: 3px solid var(--violet);
+    outline-offset: 4px;
+  }
+  .glyph {
+    width: 1.2em;
+    height: 1.2em;
+    vertical-align: middle;
+    flex: none;
+  }
+  .wide {
+    width: min(var(--max), 100% - 2 * var(--gutter));
+    margin-inline: auto;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--serif);
+    text-wrap: balance;
+  }
+  h2 {
+    font-size: clamp(42px, 4.35vw, 68px);
+    line-height: 1;
+    font-style: italic;
+    letter-spacing: -0.048em;
+  }
+  .ruled {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 26px;
+  }
+  .ruled::after {
+    content: '';
+    height: 1px;
+    background: currentColor;
+    flex: 1;
+    opacity: 0.68;
+  }
+  .ruled > *:last-child:not(:first-child) {
+    order: 2;
+  }
+  .skip {
+    position: fixed;
+    left: 1em;
+    top: -100px;
+    background: white;
+    padding: 10px;
+    z-index: 10;
+  }
+  .skip:focus {
+    top: 1em;
+  }
+  header {
+    border-bottom: var(--hair);
+  }
+  nav {
+    display: flex;
+    gap: clamp(24px, 3.4vw, 58px);
+    align-items: center;
+    height: clamp(72px, 5.8vw, 92px);
+    font-size: clamp(16px, 1.22vw, 19px);
+  }
+  nav a {
+    position: relative;
+    text-decoration: none;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .brand {
+    margin-right: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    font-weight: 790;
+    font-size: clamp(23px, 2vw, 33px);
+    letter-spacing: -0.047em;
+  }
+  .brand span {
+    position: relative;
+    display: flex;
+    color: #391960;
+  }
+  .brand .i-record {
+    width: 2.05em;
+    height: 2.05em;
+  }
+  .brand .i-spark {
+    position: absolute;
+    right: -0.29em;
+    top: 0.26em;
+    width: 0.68em;
+    height: 0.68em;
+  }
+  .portfolio {
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+    border-left: 1px solid var(--ink);
+    padding-left: clamp(24px, 2.8vw, 48px);
+  }
+  .here {
+    font-weight: 700;
+  }
+  .here::after {
+    content: '';
+    position: absolute;
+    inset: auto -5% -9px;
+    height: 6px;
+    border-top: 3px solid var(--violet);
+    transform: rotate(-2deg);
+    border-radius: 50%;
+  }
+  article {
+    padding-top: clamp(48px, 6vw, 100px);
+  }
+  article > :is(p, h2, h3, details, figure, blockquote, ul, ol, .byline) {
+    width: min(var(--measure), 100% - 2 * var(--gutter));
+    margin-inline: auto;
+  }
+  .byline {
+    font-size: 0.97rem;
+    display: flex;
+    gap: 0.8em;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+  }
+  .byline a {
+    font-weight: 650;
+    text-decoration: none;
+  }
+  article > h2 {
+    font-size: clamp(36px, 3.6vw, 54px);
+    margin-block: 1.12em 0.42em;
+    line-height: 1.05;
+  }
+  article > h2:first-of-type {
+    margin-top: 0;
+  }
+  article > h3 {
+    font-size: clamp(27px, 2.45vw, 38px);
+    letter-spacing: -0.035em;
+    line-height: 1.14;
+    margin-block: 1.45em 0.4em;
+  }
+  article > p,
+  article > blockquote {
+    font: 400 clamp(20px, 1.48vw, 23px)/1.56 var(--serif);
+    font-optical-sizing: auto;
+    margin-block: 0 1.06em;
+  }
+  article > blockquote {
+    color: var(--violet);
+    border-left: 4px solid var(--lilac);
+    padding-left: 1em;
+    font-style: italic;
+    font-weight: 540;
+    font-size: clamp(24px, 2vw, 31px);
+    line-height: 1.32;
+    margin-block: 1.35em;
+  }
+  article > details {
+    font-size: 1rem;
+    border-block: 1px solid var(--faint);
+    margin-block: 1.7em;
+  }
+  article > details summary {
+    color: var(--violet);
+    padding-block: 1em;
+    font-weight: 620;
+  }
+  article > details img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto 1.5em;
+    box-shadow: 0 6px 22px #2414320c;
+    border-radius: 12px;
+  }
+  article > details p {
+    margin: 0 auto 1em;
+  }
+  article figcaption {
+    font: italic 1.1rem/1.35 var(--serif);
+    margin-top: 0.8em;
+    text-align: center;
+  }
+  article video {
+    width: 100%;
+    height: auto;
+    display: block;
+    aspect-ratio: 16/9;
+    background: var(--ink);
+    border-radius: 14px;
+  }
+  article > figure {
+    margin-block: 2em;
+  }
+  article > #walkthrough {
+    scroll-margin-top: 5vh;
+    width: min(960px, 100% - 2 * var(--gutter));
+  }
+  #walkthrough figcaption {
+    max-width: var(--measure);
+    margin-inline: auto;
+  }
+  footer {
+    border-top: var(--hair);
+    margin-top: clamp(52px, 6vw, 100px);
+    padding: 40px 0 60px;
+  }
+  footer a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+  }
+  .footer-body,
+  .links {
+    display: flex;
+    justify-content: space-between;
+    gap: 2em;
+    flex-wrap: wrap;
+  }
+  footer p {
+    max-width: 620px;
+    margin-top: 0.8em;
+  }
+  .links {
+    align-self: flex-start;
+    row-gap: 0.75em;
+  }
+  @media (max-width: 840px) {
+    nav {
+      gap: 22px;
+    }
+    .portfolio {
+      padding-left: 18px;
+    }
+    .here,
+    .video-link {
+      display: none;
+    }
+  }
+  @media (max-width: 610px) {
+    nav {
+      gap: 17px;
+      height: 65px;
+      font-size: 14px;
+    }
+    nav a[href='#about'] {
+      display: none;
+    }
+    .portfolio {
+      padding: 0;
+      border: 0;
+    }
+    .brand {
+      font-size: 19px;
+      gap: 0.48em;
+    }
+    .ruled {
+      gap: 13px;
+    }
+    .byline {
+      font-size: 14px;
+      gap: 0.48em;
+    }
+    .links {
+      column-gap: 1.25em;
+    }
+  }
+  @media (max-width: 410px) {
+    nav {
+      gap: 11px;
+      font-size: 13px;
+    }
+    .brand {
+      font-size: 17px;
+    }
+    .portfolio .glyph {
+      width: 1em;
+    }
+  }
+  @media (max-width: 350px) {
+    .portfolio {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+</style>

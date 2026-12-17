@@ -1,0 +1,197 @@
+---
+import { site } from '@config/site';
+import { withBase } from '@utils/base';
+
+import Icon from './Icon.astro';
+import waves from './waves.json';
+const m = site.scopedMemory;
+const asset = withBase('/assets/scoped-memory/');
+const start = m.tracks.bedtime.included;
+const scenes = ['bedtime', 'run'] as const;
+const rules = [...scenes, 'all'] as const;
+const strings = {
+  tracks: m.tracks,
+  scenes: m.scenes,
+  labels: m.audio,
+  recap: m.recap,
+  rules: m.rules,
+  set: m.set,
+  edit: m.edit,
+  add: m.add,
+  withheld: m.withheld,
+  included: m.included,
+  asset,
+};
+---
+
+<div class="wide" id="player" data-scene="bedtime" data-ui={JSON.stringify(strings)}>
+  <section class="hero" aria-labelledby="title">
+    <div class="intro">
+      <h1 id="title">
+        <span
+          >{m.heading[0]}<svg
+            class="rays"
+            viewBox="0 0 64 44"
+            stroke="currentColor"
+            fill="none"
+            stroke-linecap="round"
+            stroke-width="3"
+            aria-hidden="true"><path d="M4 25 3 12M20 27 29 2M34 32 48 13M47 41 61 32"></path></svg
+          ></span
+        >
+        <em
+          >{m.heading[1]}<svg viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true"
+            ><path
+              d="M3 12Q76 0 188 4M82 10Q143 5 199 10"
+              stroke="currentColor"
+              fill="none"
+              stroke-width="2.8"
+              stroke-linecap="round"></path></svg
+          ></em
+        >
+      </h1>
+      <p>{m.intro}</p>
+      <div class="actions">
+        <button type="button" class="primary" data-edit aria-haspopup="dialog"
+          ><Icon name="sliders" /><span>{m.set}</span></button
+        >
+        <a href="#how">{m.how}<Icon name="down" /></a>
+      </div>
+    </div>
+    <div class="deck">
+      <button type="button" class="cover" data-play aria-label={m.audio.play} tabindex="-1">
+        <img
+          class="vinyl"
+          src={asset + 'record.webp'}
+          width="880"
+          height="880"
+          alt=""
+          draggable="false"
+        />
+        <span class="sleeve">
+          {
+            scenes.map((scene, i) => (
+              <img
+                class={scene}
+                src={asset + scene + '.webp'}
+                alt=""
+                width="960"
+                height="960"
+                fetchpriority={i ? 'low' : 'high'}
+                draggable="false"
+              />
+            ))
+          }
+        </span>
+        <Icon name="double" /><Icon name="note" /><Icon name="spark" /><Icon name="spark" />
+      </button>
+      <div class="controls">
+        <audio preload="metadata" src={asset + 'audio/' + start.file + '.mp3'}></audio>
+        <button class="disc" type="button" data-play aria-label={m.audio.play}
+          ><Icon name="play" /><Icon name="pause" /></button
+        >
+        <div class="song" aria-live="polite">
+          <strong>{start.name}</strong><span>{start.style}</span>
+        </div>
+        <div class="seek">
+          <div class="wave" aria-hidden="true">
+            {
+              waves[start.file].map((x) => (
+                <i style={{ height: Math.max(8, Math.round(x * 100)) + '%' }} />
+              ))
+            }
+          </div>
+          <input aria-label={m.audio.seek} type="range" min="0" max="24" step="0.1" value="0" />
+        </div>
+        <span class="duration">0:24</span>
+        <div class="sound">
+          <button type="button" aria-label={m.audio.mute}
+            ><Icon name="sound" /><Icon name="mute" /></button
+          ><input aria-label={m.audio.volume} type="range" min="0" max="1" step=".01" value=".8" />
+        </div>
+      </div>
+      <div class="scenes">
+        <span class="hint" aria-hidden="true"
+          >{m.hint[0]}<br />{m.hint[1]}<svg
+            viewBox="0 0 66 28"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"><path d="M2 3Q18 26 61 12M51 6l11 6-10 10"></path></svg
+          ></span
+        >
+        {
+          scenes.map((s) => (
+            <button type="button" data-scene-choice={s} aria-pressed={s === 'bedtime'}>
+              <Icon name={s} />
+              {m.scenes[s]}
+            </button>
+          ))
+        }
+      </div>
+      <p role="status" class="status"></p>
+    </div>
+  </section>
+  <section id="how" aria-labelledby="how-title">
+    <div class="ruled">
+      <h2 id="how-title">{m.how}</h2><button type="button" data-reset
+        >{m.reset}<Icon name="reset" /></button
+      >
+    </div>
+    <div class="flow">
+      <div>
+        <div class="drawing" aria-hidden="true"></div><div>
+          <h3>{m.saved}</h3><p>{m.preference}</p>
+        </div>
+      </div>
+      <Icon name="next" />
+      <div>
+        <div class="drawing" aria-hidden="true"></div><div>
+          <h3>{m.rule}</h3><button type="button" class="link" aria-haspopup="dialog" data-edit
+            ><span>{m.add}</span><Icon name="plus" /></button
+          >
+        </div>
+      </div>
+      <Icon name="next" />
+      <div>
+        <div class="drawing" aria-hidden="true"></div><div>
+          <h3>{m.sent}</h3><p data-memory>{m.included}</p>
+        </div>
+      </div>
+    </div>
+    <p class="recap" aria-live="polite">{m.recap.bedtime.included}</p>
+    <p class="note">{m.example}</p>
+    <a class="watch" href="#walkthrough"><Icon name="play" />{m.watch}</a>
+  </section>
+  <dialog aria-labelledby="rule-title" aria-describedby="rule-ask">
+    <form method="dialog">
+      <button type="button" data-close aria-label={m.close}><Icon name="close" /></button>
+      <h2 id="rule-title">{m.set}</h2>
+      <p id="rule-ask">{m.ask}</p>
+      <fieldset aria-labelledby="rule-ask">
+        {
+          rules.map((k) => (
+            <label>
+              <input type="radio" name="rule" value={k} required />
+              <Icon name={k} />
+              {m.rules[k]}
+            </label>
+          ))
+        }
+      </fieldset>
+      <div class="modal-actions">
+        <button type="button" data-remove>{m.clear}</button><button class="primary" type="submit"
+          ><Icon name="check" />{m.save}</button
+        >
+      </div>
+    </form>
+  </dialog>
+</div>
+<script>
+  import { initPlayer } from './player';
+  const el = document.querySelector<HTMLElement>('#player');
+  if (el) initPlayer(el);
+</script>
+<style is:global>
+  @import './playground.css';
+</style>

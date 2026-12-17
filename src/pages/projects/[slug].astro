@@ -38,6 +38,8 @@ if (redirect) {
 }
 
 const githubUrl = github ? `https://github.com/${github}` : undefined;
+const demo = site.scopedMemory;
+const hasDemo = demo.enabled && demo.projects.some((id) => id === project.id);
 
 // Generated OG image (falls back to hero image if present)
 const ogImagePath = img
@@ -69,8 +71,22 @@ const relatedEntries =
 
       <!-- External links -->
       {
-        (githubUrl || url) && (
+        (githubUrl || url || hasDemo) && (
           <div class="project-links">
+            {hasDemo && (
+              <a href={withBase(demo.href)} class="project-btn project-btn--primary">
+                <svg
+                  aria-hidden="true"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 16 16"
+                  fill="currentColor"
+                >
+                  <path d="M3 1.8a1 1 0 0 1 1.5-.85l10 6.2a1 1 0 0 1 0 1.7l-10 6.2a1 1 0 0 1-1.5-.85z" />
+                </svg>
+                {demo.launch}
+              </a>
+            )}
             {githubUrl && (
               <a
                 href={githubUrl}

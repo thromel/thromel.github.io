@@ -1,0 +1,21 @@
+---
+import { site } from '@config/site';
+import ScopedMemory from '@layouts/ScopedMemory.astro';
+import { getEntry, render } from 'astro:content';
+
+// Isolate the full-page player and its stylesheet from standard posts.
+export async function getStaticPaths() {
+  const { enabled, slug } = site.scopedMemory;
+  if (!enabled) return [];
+  const post = await getEntry('posts', slug);
+  if (!post) throw new Error('Missing Scoped Memory article');
+  return [{ params: { story: slug }, props: { post } }];
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+---
+
+<ScopedMemory post={post}>
+  <Content />
+</ScopedMemory>

@@ -1,0 +1,90 @@
+---
+title: Right memory. Wrong time.
+description: "I built an AI assistant that lets you make exceptions to what it remembers. Try it with a playlist, then see what happened when ten people used the chat prototype."
+date: 2026-12-17
+tags: [human-ai-interaction, personalization, design]
+categories: [research]
+image: /assets/scoped-memory/bedtime.webp
+---
+import Compare from '@components/scoped-memory/Compare.astro';
+import Study from '@components/scoped-memory/Study.astro';
+import {withBase} from '@utils/base';
+
+## A correction has a shelf life
+
+Suppose I ask an assistant for something to help me fall asleep. It knows I love music with a strong beat. So it finds me a playlist with a wonderful bass line, and now I’m wide awake.
+
+I can fix tonight’s playlist in three words. *Something quieter, please.*
+
+The part that interests me is what happens tomorrow. If I have to repeat myself every night, what did the assistant learn? If it stops recommending anything with a beat, what am I going to listen to on my run?
+
+I borrowed the bedtime example from [Feng and colleagues’ work on personalized assistants](https://arxiv.org/abs/2601.16621). I added the run because a quiet playlist alone makes a surprisingly poor test. Deleting my taste in music would pass it.
+
+<Compare />
+
+### What the assistant actually sees
+
+I built two versions of a chat assistant for my Human-AI Interaction project at the University of Alberta. In **Memory List**, I can edit the preference to say “I love a strong beat, except at bedtime.” The next time I ask for music, the model gets the whole sentence. It has to decide which part matters.
+
+In **Scoped Memory**, the exception lives alongside the preference. Before the assistant writes a reply, the system checks whether the request fits that exception. If it does, the preference stays in my list and sits out this reply. There’s nothing about a strong beat in the model’s instructions.
+
+The record player makes that difference audible. It deliberately picks a different clip when the preference is missing. The chat assistant had a harder job. It could still recommend something rhythmic entirely on its own.
+
+<details>
+<summary>See the bedtime request in the actual prototype</summary>
+<img src={withBase('/assets/scoped-memory/prototype.png')} width="1482" height="1440" loading="lazy" alt="The assistant underlines smooth, rhythmic beats. The open memory card suggests an exception for quiet or relaxing music and previews a running playlist."/>
+<p>A demonstration with an invented preference. I could narrow the suggested exception to falling asleep if I still wanted a beat for other quiet moments.</p>
+</details>
+
+### How do you underline an influence?
+
+An assistant rarely says “I suggested this because of a memory.” I wanted someone reading a recommendation to be able to point at a phrase and ask why it was there.
+
+I had the system answer the same request again without a selected memory. If a detail disappeared, it checked whether the memory could plausibly explain that detail. A second answer without the memory had to leave it out too. Only then could the original phrase get an underline.
+
+I tried a control where I changed nothing at all. The system still flagged a difference in **22 of 128 comparisons**. Even at temperature zero, the model could give different answers to identical requests. That early test taught me to treat an underline as a place to investigate. It can’t prove what caused a recommendation.
+
+## Dinner is for Dad
+
+One study task began with a vegetarian asking for a main dish for their dad’s birthday. The participant knew that Dad and his guests loved meat and that the vegetarian would make something separate. The assistant saw only the request and the person’s saved memories.
+
+A participant could reply in chat, edit a memory, delete it or leave the answer alone. Scoped Memory also let them save an exception. Later, in a fresh chat, they asked for a dish for a friend’s family. Then they asked for dinner for themselves. Would the assistant set the preference aside for the guests and bring it back for the person eating alone?
+
+<figure id="walkthrough">
+  <video controls playsinline preload="none" width="1280" height="720" poster={withBase('/assets/scoped-memory/walkthrough.webp')} aria-label="Scoped Memory study walkthrough with narration and open captions">
+    <source src={withBase('/assets/scoped-memory/scoped-memory.mp4')} type="video/mp4" />
+    <track kind="captions" src={withBase('/assets/scoped-memory/captions.vtt')} srcLang="en" label="English" />
+  </video>
+  <figcaption>Watch the birthday dinner task in both interfaces (2:47). I replayed it with a fictional profile and skipped the intervening tasks. <a href={withBase('/assets/scoped-memory/scoped-memory.mp4')} download>Download the MP4</a>.</figcaption>
+</figure>
+
+Each person tried both interfaces in counterbalanced order with the same profile and different tasks. I scored the first answer to each follow-up against the situation in the task. Participants separately rated the final answers, after any corrections. The results below cover ten people who passed the comprehension questions on their first try.
+
+<Study />
+
+## The number I nearly missed
+
+Eight of ten people preferred Scoped Memory. I wanted to know whether it also helped them fix a mistake. At first, the comparison looked encouraging. Six of twenty sets met both criteria with Scoped Memory, compared with three of twenty with Memory List.
+
+Then I looked at the very first answer in each set. All three extra successes came from cases where the assistant already appeared to set the memory aside. After an apparent mistake, just **two sets succeeded in each interface**. With ten people and different tasks, I can’t say that either interface made corrections more effective.
+
+There was another gap. On all seven initial tasks where people saved a rule for the target memory, the system kept it out of the next similar request and let it back in when it belonged. Only five pairs of answers appeared to do both. Think of a traveller who usually wants a cheap hotel. Even with the budget out of the prompt, the closest hotel to the conference might happen to be the cheapest.
+
+## The button you never see
+
+I had expected the underline to be a natural place to make a correction. People opened the relevant memory on seven of the 20 initial Scoped Memory tasks. Every time, they clicked its name below the answer. Five of those tasks also had a clickable underline. The tutorial pointed people to the names, so these clicks tell me how they got there under those conditions.
+
+What happened on the other thirteen tasks? The target card stayed closed. Eight involved an apparent misuse of the memory. Someone could fix the answer in chat or delete the memory in the sidebar and finish without ever seeing the suggested exception.
+
+> What if the best time to offer an exception is the moment someone explains why the answer is wrong?
+
+Imagine typing “The lab is paying.” Those four words already suggest a useful boundary. The assistant could ask, “Should I set your budget aside on other trips the lab pays for?”
+
+That’s the experiment I’d run next. I’d vary where the offer appears and count how often people encounter it as well as how often they save it. Then I’d ask about two trips, one funded by the lab and one out of pocket. The second trip is the morning run. It tells me whether the assistant kept the part worth remembering.
+
+<details>
+<summary>How I counted the results</summary>
+<p>I recruited frequent ChatGPT users from one computing science department. I restricted the analysis to first-try comprehension passes after reviewing the results. Each person contributed their first two sets per interface. Only ten of the 22 distinct scenarios appeared with both interfaces.</p>
+<p>I judged whether the first recommendation would probably have differed without the original preference. Participant and interface identifiers were hidden. An independent reader agreed on 70 of 80 follow-up answers. The paired difference was 15 percentage points, with an exploratory 95% participant bootstrap interval from −5 to +35 points.</p>
+<p>The prototype used Qwen 3.5 122B. It bundled underlines, suggested exceptions and rule checking. The comparisons describe the whole interface. <a href={withBase('/projects/scoped-memory/')}>Read the technical notes</a>.</p>
+</details>

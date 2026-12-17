@@ -1,0 +1,153 @@
+---
+interface Props {
+  name:
+    | 'play'
+    | 'pause'
+    | 'up'
+    | 'out'
+    | 'next'
+    | 'down'
+    | 'reset'
+    | 'bedtime'
+    | 'run'
+    | 'all'
+    | 'sliders'
+    | 'mute'
+    | 'sound'
+    | 'close'
+    | 'check'
+    | 'record'
+    | 'plus'
+    | 'spark'
+    | 'note'
+    | 'double';
+}
+const { name } = Astro.props;
+---
+
+<svg
+  width="24"
+  height="24"
+  class:list={['glyph', 'i-' + name]}
+  viewBox="0 0 24 24"
+  stroke="currentColor"
+  fill="none"
+  stroke-width="1.7"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+>
+  {
+    name === 'play' && (
+      <path
+        stroke="none"
+        fill="currentColor"
+        d="M6 3.9Q6 1.9 8 3L21 11q1.5 1 0 2L8 21Q6 22 6 20Z"
+      />
+    )
+  }
+  {name === 'pause' && <path stroke-width="4.5" d="M7 5v14M17 5v14" />}
+  {name === 'up' && <path d="M12 21V3m-7 7 7-7 7 7" />}
+  {name === 'out' && <path d="M5 19 19 5M6 5h13v13" />}
+  {name === 'next' && <path d="M2 12h19m-7-7 7 7-7 7" />}
+  {name === 'down' && <path d="M12 3v18m-7-7 7 7 7-7" />}
+  {name === 'reset' && <path d="M4 11a8 8 0 1 0 3-5M4 3v6h6" />}
+  {name === 'bedtime' && <path d="M21.8 14.1A10 10 0 0 1 9.9 2.2 10 10 0 1 0 21.8 14.1Z" />}
+  {
+    name === 'run' && (
+      <>
+        <>
+          <circle cx="12" cy="12" r="5" />
+          <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" />
+        </>
+      </>
+    )
+  }
+  {
+    name === 'all' && (
+      <path d="M9 3Q8 12 1 13q7 1 8 9 1-8 8-9-7-1-8-10Zm10-2q-.5 5-4 5.5Q18.5 7 19 11q.5-4 4-4.5Q19.5 6 19 1Z" />
+    )
+  }
+  {
+    name === 'sliders' && (
+      <>
+        <>
+          <path d="M1 4h12m5 0h5M1 12h4m5 0h13M1 20h11m5 0h6" />
+          <circle cx="15.5" cy="4" r="2.4" />
+          <circle cx="7.5" cy="12" r="2.4" />
+          <circle cx="14.5" cy="20" r="2.4" />
+        </>
+      </>
+    )
+  }
+  {
+    (name === 'mute' || name === 'sound') && (
+      <>
+        <path d="M2 9h4l6-5v16l-6-5H2z" />
+        {name === 'mute' ? (
+          <path d="m17 9 6 6m0-6-6 6" />
+        ) : (
+          <path d="M15 9q3 3 0 6m3-9q5 6 0 12m2-14q7 8 0 16" />
+        )}
+      </>
+    )
+  }
+  {name === 'close' && <path d="m5 5 14 14M5 19 19 5" />}
+  {name === 'check' && <path stroke-width="2.2" d="m3 13 6 6L21 5" />}
+  {name === 'plus' && <path d="M3 12h18M12 3v18" />}
+  {name === 'spark' && <path d="M12 1Q11 11 3 12Q11 13 12 23Q13 13 21 12Q13 11 12 1Z" />}
+  {
+    name === 'note' && (
+      <>
+        <>
+          <ellipse
+            cx="7"
+            cy="18"
+            rx="4"
+            ry="2.5"
+            transform="rotate(-22 7 18)"
+            fill="currentColor"
+          />
+          <path d="M10 17V2q2 5 8 7" />
+        </>
+      </>
+    )
+  }
+  {
+    name === 'double' && (
+      <>
+        <>
+          <path d="M8 18V5l13-3v13M8 7l13-3" />
+          <ellipse
+            cx="5"
+            cy="19"
+            rx="3.5"
+            ry="2"
+            fill="currentColor"
+            transform="rotate(-20 5 19)"
+          />
+          <ellipse
+            cx="18"
+            cy="16"
+            rx="3.5"
+            ry="2"
+            fill="currentColor"
+            transform="rotate(-20 18 16)"
+          />
+        </>
+      </>
+    )
+  }
+  {
+    name === 'record' && (
+      <g stroke-width=".5" transform="rotate(-18 12 13)">
+        <ellipse cx="12" cy="13" rx="11.6" ry="6.6" fill="currentColor" />
+        {[5.2, 6.5, 7.8, 9.1, 10.4].map((r) => (
+          <ellipse cx="12" cy="13" rx={r} ry={r * 0.56} stroke="#ad71f6" />
+        ))}
+        <ellipse cx="12" cy="13" rx="4.5" ry="2.45" fill="#fff" />
+        <ellipse cx="12" cy="13" rx=".9" ry=".5" fill="currentColor" />
+      </g>
+    )
+  }
+</svg>

@@ -1,0 +1,103 @@
+---
+import { site } from '@config/site';
+
+import Icon from './Icon.astro';
+const m = site.scopedMemory;
+---
+
+{
+  m.enabled && (
+    <figure id="compare">
+      <div class="comparison">
+        <div class="tabs">
+          {m.compare.scenes.map((scene, i) => (
+            <button type="button" aria-pressed={i === 0}>
+              <Icon name={i ? 'run' : 'bedtime'} />
+              {scene}
+            </button>
+          ))}
+        </div>
+        <div class="rows" aria-live="polite">
+          {m.compare.actions.map((item, i) => (
+            <div class="row">
+              <span>{item}</span>
+              <Icon name="next" />
+              <strong>{i === 0 ? m.included : m.withheld}</strong>
+            </div>
+          ))}
+        </div>
+      </div>
+      <figcaption>{m.compare.caption}</figcaption>
+    </figure>
+  )
+}
+<script>
+  const compare = document.querySelector('#compare');
+  if (compare) {
+    const buttons = compare.querySelectorAll('button');
+    const cells = compare.querySelectorAll('strong');
+    buttons.forEach((button, i) =>
+      button.addEventListener('click', () => {
+        buttons.forEach((b) => b.setAttribute('aria-pressed', String(button === b)));
+        cells[2].textContent = cells[i === 0 ? 1 : 0].textContent;
+      }),
+    );
+  }
+</script>
+<style>
+  .comparison {
+    padding: 20px 6% 15px;
+    border-radius: 19px;
+    background: var(--tint);
+  }
+  .tabs {
+    display: flex;
+    max-width: 420px;
+    margin: 0 auto 13px;
+    background: #e7d8f5;
+    border-radius: 12px;
+  }
+  .tabs button {
+    flex: 1;
+    padding: 12px 3px;
+    font-weight: 560;
+    border-radius: 12px;
+  }
+  .tabs button[aria-pressed='true'] {
+    background: var(--violet);
+    color: white;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 0.8em;
+    padding: 17px 0;
+    font: 400 clamp(18px, 1.6vw, 22px)/1.2 var(--serif);
+  }
+  .row + .row {
+    border-top: 1px solid #d5bfe6;
+  }
+  .row strong {
+    justify-self: end;
+    font-weight: 560;
+    text-align: right;
+  }
+  .row :global(svg) {
+    color: var(--violet);
+  }
+  @media (max-width: 550px) {
+    .comparison {
+      padding: 12px 14px 6px;
+    }
+    .tabs button {
+      font-size: 14px;
+    }
+    .row {
+      gap: 0.36em;
+    }
+    .row strong {
+      max-width: 6em;
+    }
+  }
+</style>
