@@ -426,9 +426,8 @@ const topics = [
     flex: 1;
     width: 0;
     min-width: 0;
-    padding: 0;
+    padding: 0 0.5em;
     border: none;
-    outline: none;
     background: none;
     color: inherit;
     font: inherit;
@@ -438,6 +437,9 @@ const topics = [
   input::placeholder {
     color: color-mix(in srgb, currentColor 74%, transparent);
     opacity: 1;
+  }
+  :is(input, button[type='submit'], .close):focus-visible {
+    outline-offset: -3px;
   }
   button {
     color: var(--global-theme-color);
@@ -471,10 +473,9 @@ const topics = [
     color: var(--global-theme-color);
   }
   .answer a span {
-    text-transform: uppercase;
     color: var(--global-text-color);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
+    font-size: 0.875rem;
+    font-weight: 600;
   }
   .answer strong {
     font-weight: inherit;
@@ -492,6 +493,7 @@ const topics = [
   .reply a {
     gap: 0.35rem;
     width: fit-content;
+    min-height: 2.75rem;
     margin-top: 0.5rem;
     font-weight: 600;
   }
@@ -504,7 +506,8 @@ const topics = [
     border-top: 1px dashed var(--edge);
   }
   .commands button {
-    min-height: 2rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
   }
   .commands [data-action] {
     color: var(--thread-color);
@@ -550,9 +553,6 @@ const topics = [
     inset: auto;
     border: 0;
     box-shadow: none;
-  }
-  dialog .commands button {
-    min-height: 2.5rem;
   }
   dialog .panel p {
     padding-right: 1.9rem;

@@ -780,6 +780,9 @@
   .publications {
     margin-top: 1.5rem;
   }
+  .publications .pub-filter + div h2.year {
+    margin-top: 1.5rem;
+  }
   .publications h2.year {
     color: var(--global-text-color-light);
     border-bottom: 1px solid var(--global-divider-color);
@@ -849,6 +852,10 @@
     background: #f2f0ea;
     opacity: 0.94;
   }
+  .publications ol.bibliography li .title a {
+    display: inline-block;
+    min-height: 1.5rem;
+  }
   .publications ol.bibliography li .title {
     font-family: var(--font-serif);
     font-weight: 500;
@@ -884,14 +891,14 @@
   .publications ol.bibliography li .links {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 1rem;
-    margin-top: 0.5rem;
+    gap: 0 clamp(0.8rem, 2.6vw, 1.25rem);
+    margin-top: 0.2rem;
   }
   .publications ol.bibliography li .links a.btn,
   .publications ol.bibliography li .links button.btn {
     display: inline-flex;
     align-items: center;
-    min-height: 1.9rem;
+    min-height: 2.75rem;
     padding: 0;
     border: 0;
     background: none;
@@ -913,75 +920,101 @@
     color: var(--global-theme-color);
     text-decoration-color: currentColor;
   }
+  .publications .links button[aria-expanded]::after {
+    content: '';
+    width: 0.42em;
+    height: 0.42em;
+    margin: -0.2em 0.12em 0 0.5em;
+    border-right: 1.5px solid;
+    border-bottom: 1.5px solid;
+    transform: rotate(45deg);
+  }
+  .publications .links button[aria-expanded='true']::after {
+    margin-top: 0.25em;
+    transform: rotate(225deg);
+  }
+  .publications .pub-filter {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem 1.5rem;
+  }
   .publications .pub-search-wrap {
+    flex: 1 1 18rem;
+    max-width: 30rem;
+    min-width: 0;
     position: relative;
     display: flex;
     align-items: center;
   }
   .publications .pub-search-icon {
     position: absolute;
-    left: 0.85rem;
+    left: 0;
     color: var(--global-text-color-light);
     pointer-events: none;
     flex-shrink: 0;
   }
   .publications .pub-search {
     width: 100%;
-    padding: 0.65rem 2.35rem 0.65rem 2.4rem;
-    font-size: 0.9375rem;
-    border: 1px solid var(--global-divider-color);
-    border-radius: var(--ui-radius);
+    min-width: 0;
+    padding: 0.75rem 2.75rem 0.75rem 28px;
+    font-size: 1rem;
+    border: 0;
+    border-bottom: 1px solid var(--global-text-color-light);
+    border-radius: 0;
     color: var(--global-text-color);
-    background-color: var(--global-card-bg-color);
-    box-shadow: var(--ui-shadow-sm);
-    transition:
-      border-color 0.15s,
-      box-shadow 0.15s;
+    background: transparent;
+  }
+  .publications .pub-search:placeholder-shown {
+    padding-right: 0;
+  }
+  .publications .pub-search::placeholder {
+    color: var(--global-text-color-light);
+    opacity: 1;
   }
   .publications .pub-search::-webkit-search-cancel-button {
     -webkit-appearance: none;
     appearance: none;
   }
   .publications .pub-search:focus {
-    outline: none;
     border-color: var(--global-theme-color);
-    box-shadow: 0 0 0 3px var(--global-theme-tint);
+    box-shadow: 0 1px 0 var(--global-theme-color);
   }
   .publications .pub-search-clear {
     position: absolute;
-    right: 0.5rem;
+    right: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.75rem;
-    height: 1.75rem;
+    width: 2.75rem;
+    height: 2.75rem;
     border: 0;
     border-radius: var(--ui-radius-pill);
     background: transparent;
     color: var(--global-text-color-light);
-    font-size: 1.05rem;
+    font-size: 1.3rem;
     line-height: 1;
     cursor: pointer;
     transition:
       color 0.15s,
       background-color 0.15s;
   }
-  .publications .pub-search-clear:hover {
+  .publications .pub-search-clear:is(:hover, :focus-visible) {
     color: var(--global-text-color);
     background-color: var(--global-theme-tint);
   }
+  .publications .pub-count:empty {
+    position: absolute;
+  }
   .publications .pub-count {
-    margin-top: 0.45rem;
-    font-size: 0.8125rem;
+    margin: 0;
+    font-size: 0.9rem;
     color: var(--global-text-color-light);
   }
   .publications .pub-panel {
-    margin-top: 0.8rem;
-    font-size: 0.89rem;
-    border: 1px solid var(--global-divider-color);
-    border-radius: var(--ui-radius-sm);
-    background: var(--global-card-bg-color);
-    overflow: hidden;
+    margin-top: 0.6rem;
+    font-size: 0.95rem;
+    border-left: 2px solid var(--global-divider-color);
   }
   .publications .pub-panel[hidden] {
     display: none;
@@ -993,34 +1026,34 @@
   }
   .publications .pub-panel-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    padding: 0.4rem 0.75rem;
-    border-bottom: 1px solid var(--global-divider-color);
-    background: var(--global-card-bg-color);
+    padding-inline: 1rem;
     font-family: var(--font-mono);
-    font-size: 0.72rem;
+    font-size: 0.85rem;
     color: var(--global-text-color-light);
   }
-  .publications .pub-copy-btn {
-    padding: 0.18rem 0.55rem;
-    border: 1px solid var(--global-divider-color);
-    border-radius: var(--ui-radius-sm);
+  .pub-copy-btn {
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
     background: transparent;
-    color: var(--global-text-color-light);
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
+    color: var(--global-theme-color);
+    font-size: 0.9rem;
     font-weight: 500;
     cursor: pointer;
-    transition:
-      color 0.15s,
-      border-color 0.15s,
-      background-color 0.15s;
   }
-  .publications .pub-copy-btn:hover {
-    color: var(--global-theme-color);
-    border-color: var(--global-theme-color);
-    background: var(--global-theme-tint);
+  .pub-copy-btn:is(:hover, :focus-visible) {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .pub-copy-status {
+    font-size: 0.95rem;
+    color: var(--global-text-color);
+  }
+  .publications .pub-copy-status:not(:empty, :has(.sr-only)) {
+    padding: 0.25rem 1rem 0.75rem;
   }
   .publications .pub-panel pre {
     margin: 0;
@@ -1029,7 +1062,8 @@
     padding: 0.85rem 1rem;
     background: var(--global-code-bg-color);
     border-radius: 0;
-    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
   .publications ol.bibliography li .links a.award.btn,
   .publications ol.bibliography li .links button.award.btn {

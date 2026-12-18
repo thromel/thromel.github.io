@@ -72,6 +72,7 @@ const strokes = {
 
 <style>
   .section-intro {
+    container-type: inline-size;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: center;
@@ -324,6 +325,16 @@ const strokes = {
     }
     .stitched .intro-copy {
       margin-top: 0;
+    }
+  }
+
+  /* Leave the full line to the title when enlarged text crowds the sketch. */
+  @container (width < 17rem) {
+    .section-intro h1 {
+      grid-column: 1 / -1;
+    }
+    .vignette {
+      display: none;
     }
   }
 

@@ -586,6 +586,7 @@ export const site = {
     },
     /** Optional editorial illustrations shared between listings and individual entries. */
     posts: {
+      'scoped-memory': sketch('catalogue'),
       'focused-work-and-deliberate-rest': sketch('chair'),
       'building-fast-1brc-csharp-apple-silicon': sketch('stopwatch'),
       'memory-management-production-silent-killers': sketch('ram'),
@@ -1158,7 +1159,9 @@ export const site = {
      * Max number of authors shown before "and N more..." link.
      * Set to undefined to always show all authors.
      */
-    maxAuthorLimit: 3 as number | undefined,
+    maxAuthorLimit: 5 as number | undefined,
+    /** Restore the current Research filter from this tab's history entry on Back. */
+    rememberSearch: true,
     /** Enable thumbnail images for publications (if `preview` set in BibTeX). */
     thumbnails: true,
     /**
@@ -1173,8 +1176,8 @@ export const site = {
     pdfDir: '/assets/pdf/',
     /** UI labels — override for non-English sites. */
     labels: {
-      abstract: 'Abs',
-      bibtex: 'Bib',
+      abstract: 'Abstract',
+      bibtex: 'BibTeX',
       copyBibtex: 'Copy BibTeX',
       copied: 'Copied',
       manualCopy: 'Copy the selected BibTeX citation manually.',
@@ -1184,7 +1187,10 @@ export const site = {
       pdf: 'PDF',
       award: 'Award',
       supp: 'Supp',
-      searchPlaceholder: 'Search publications\u2026',
+      searchLabel: 'Search publications',
+      searchPlaceholder: 'Title, author, topic',
+      clearSearch: 'Clear search',
+      resultCount: 'Showing {count} of {total} papers',
       noResults: 'No publications match your search.',
     },
   },
@@ -1236,7 +1242,8 @@ export const site = {
     },
     publications: {
       /** Description shown below the research heading. */
-      description: 'Papers, preprints, and manuscripts under review, newest first.',
+      description:
+        'I study what steers an AI agent’s choices and when loading a model can run someone else’s code.',
       /** Text of the Google Scholar link appended to the description (needs `socials.scholar_userid`). */
       scholarLinkLabel: 'Google Scholar profile',
     },

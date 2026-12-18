@@ -475,12 +475,11 @@ if (woven && artwork.weave.firstPaper) {
     display: flex;
     align-items: baseline;
     gap: 0.5em;
-    font-size: clamp(0.75rem, 0.92vw, 0.9rem);
+    font-size: clamp(0.875rem, 1vw, 0.95rem);
     font-variant-numeric: tabular-nums;
     font-weight: 580;
     line-height: 1.5;
-    letter-spacing: 0.11em;
-    text-transform: uppercase;
+    letter-spacing: 0.02em;
     margin-bottom: 0.42rem;
   }
 
@@ -535,7 +534,7 @@ if (woven && artwork.weave.firstPaper) {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    min-height: 1.75rem;
+    min-height: 2.75rem;
   }
 
   .paper-links svg {
@@ -622,13 +621,12 @@ if (woven && artwork.weave.firstPaper) {
     }
   }
 
-  .woven .updates :is(.paper-meta, time) {
+  .woven :is(.paper-meta, .dated-list time) {
     margin-bottom: 0.32rem;
     flex-wrap: wrap;
     row-gap: 0;
     font-family: var(--font-mono);
     font-weight: 600;
-    letter-spacing: 0.06em;
   }
 
   .woven .paper-body p {
@@ -800,9 +798,6 @@ if (woven && artwork.weave.firstPaper) {
     .paper-links {
       gap: 0.2rem 1rem;
     }
-    .paper-links a {
-      min-height: 2.3rem;
-    }
 
     .posts li {
       padding-block: 1rem;
@@ -827,6 +822,9 @@ if (woven && artwork.weave.firstPaper) {
     --entry-font: 550 clamp(1.12rem, 1.44vw, 1.35rem)/1.2 var(--font-serif);
     --reading-size: clamp(1.03rem, 1.24vw, 1.15rem);
   }
+  .desk-home .band :global(header a) {
+    min-height: 2.75rem;
+  }
   .desk-home .about-heading {
     align-items: center;
   }
@@ -844,6 +842,10 @@ if (woven && artwork.weave.firstPaper) {
   .desk-home .paper-title {
     display: flow-root;
     text-wrap: balance;
+  }
+  .desk-home a:focus-visible .paper-title {
+    outline: 2px solid var(--global-theme-color);
+    outline-offset: 2px;
   }
   .desk-home .paper-title :global(svg) {
     display: inline;
@@ -879,7 +881,13 @@ if (woven && artwork.weave.firstPaper) {
     margin-top: 0.6rem;
   }
   .desk-home .posts li {
+    position: relative;
     display: flow-root;
+  }
+  .desk-home .posts a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
   }
   .desk-home .posts :global(.margin-drawing) {
     width: min(23%, 8.5rem);

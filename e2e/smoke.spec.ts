@@ -1178,7 +1178,14 @@ test('view transitions navigation and interactive controls work without console 
   await expect(page).toHaveURL('/projects/');
 
   await page.goto('/blog/');
-  await page.locator('a.post-title').first().click();
+  // The interactive story has its own navigation. Return through its Portfolio link.
+  const story = '/blog/scoped-memory/';
+  await page.locator(`a.post-title[href="${story}"]`).click();
+  await expect(page).toHaveURL(story);
+  await page.getByRole('navigation').getByRole('link', { name: 'Portfolio' }).click();
+  await expect(page).toHaveURL('/');
+  await page.locator('a[href="/blog/"]').first().click();
+  await page.locator(`a.post-title:not([href="${story}"])`).first().click();
   await page.waitForURL(/\/blog\/[^/]+\/$/);
 
   for (const href of ['/cv/', '/news/', '/resources/']) {

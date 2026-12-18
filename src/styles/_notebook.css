@@ -162,12 +162,6 @@
   text-decoration-thickness: 2px;
 }
 
-.notebook .publications .pub-search {
-  font-size: 1rem;
-  background-color: transparent;
-  border-color: var(--global-divider-color);
-}
-
 .notebook .publications .pub-search-icon {
   color: var(--global-theme-color);
 }

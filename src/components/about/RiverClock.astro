@@ -200,6 +200,7 @@ const banks = [
   river-clock {
     --thread-gold: #ffcf78;
     --dial-size: 1.5rem;
+    container-type: inline-size;
     display: block;
     scroll-margin-top: calc(var(--navbar-height) + 1rem);
     margin-top: 0.55rem;
@@ -368,7 +369,7 @@ const banks = [
   river-clock:not([data-left-night], [data-right-night]) .seam {
     opacity: 0;
   }
-  @media (width < 43rem) {
+  @container (width < 43rem) {
     .clocks {
       grid-template-columns: 1fr 1fr;
       width: min(100%, 27rem);
@@ -394,6 +395,18 @@ const banks = [
     }
     .cloth::after {
       height: 4px;
+    }
+  }
+  @container (width < 13rem) {
+    .clocks {
+      grid-template-columns: 1fr;
+      row-gap: 0.5rem;
+    }
+    .dial {
+      grid-row: 3;
+    }
+    button {
+      flex-wrap: wrap;
     }
   }
   @media (prefers-reduced-motion: no-preference) {

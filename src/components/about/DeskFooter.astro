@@ -24,6 +24,7 @@ const { desk, goose } = site.artwork.weave;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     width: var(--folio-width);
     margin: 0 auto;
     padding: 0.5rem 0 0.9rem;
@@ -46,7 +47,7 @@ const { desk, goose } = site.artwork.weave;
     width: 1em;
     rotate: -90deg;
   }
-  a:hover {
+  a:is(:hover, :focus-visible) {
     text-decoration: underline;
   }
   @media (prefers-reduced-motion: no-preference) {

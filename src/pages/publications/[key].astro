@@ -118,6 +118,7 @@ const showInspireHEP = !!(site.publications.badges.inspirehep && inspirehepId);
 const hasBadges = showAltmetric || showDimensions || showGoogleScholar || showInspireHEP;
 
 const bibtexBlock = getCleanBibtex(entry);
+const { labels } = site.publications;
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -423,8 +424,16 @@ const breadcrumbLd = {
       <section class="pub-section">
         <div class="pub-section-head">
           <h2>Citation</h2>
-          <button type="button" class="pub-copy-btn" data-copy-bibtex> Copy BibTeX </button>
+          <button
+            type="button"
+            class="pub-copy-btn"
+            data-copy-bibtex
+            data-copy={labels.copyBibtex}
+            data-copied={labels.copied}
+            data-manual={labels.manualCopy}>{labels.copyBibtex}</button
+          >
         </div>
+        <div role="status" class="pub-copy-status" id="pub-copy-status"></div>
         <pre class="bibtex-block"><code id="pub-bibtex-code">{bibtexBlock}</code></pre>
       </section>
     </article>
@@ -432,38 +441,47 @@ const breadcrumbLd = {
 </Page>
 
 <script>
-  let bibCopyController: AbortController | null = null;
+  import { copyCitation } from '@utils/copy-citation';
 
   function initBibCopy() {
-    bibCopyController?.abort();
-    bibCopyController = new AbortController();
-    const { signal } = bibCopyController;
+    const button = document.querySelector<HTMLButtonElement>('[data-copy-bibtex]');
+    const code = document.getElementById('pub-bibtex-code');
+    const status = document.getElementById('pub-copy-status');
+    if (!button || !code || !status) return;
 
-    document.querySelectorAll<HTMLButtonElement>('[data-copy-bibtex]').forEach((btn) => {
-      btn.addEventListener(
-        'click',
-        async () => {
-          const code = document.getElementById('pub-bibtex-code');
-          if (!code) return;
-          try {
-            await navigator.clipboard.writeText(code.textContent ?? '');
-            btn.textContent = 'Copied!';
-            window.setTimeout(() => {
-              btn.textContent = 'Copy BibTeX';
-            }, 2000);
-          } catch {
-            // Ignore clipboard errors in restricted browser contexts
-          }
-        },
-        { signal },
-      );
-    });
+    let reset: number | undefined;
+    button.onclick = async () => {
+      const copied = await copyCitation(code);
+      window.clearTimeout(reset);
+      button.textContent = copied ? button.dataset.copied! : button.dataset.copy!;
+      status.classList.toggle('sr-only', copied);
+      status.textContent = copied ? button.dataset.copied! : button.dataset.manual!;
+      if (copied) {
+        reset = window.setTimeout(() => {
+          button.textContent = button.dataset.copy!;
+          status.textContent = '';
+        }, 2000);
+      }
+    };
   }
 
   document.addEventListener('astro:page-load', initBibCopy);
 </script>
 
 <style>
+  .post-header {
+    container-type: inline-size;
+  }
+
+  @container (width < 17rem) {
+    .post-header :global(.margin-drawing) {
+      display: none;
+    }
+    .post-header h1.post-title {
+      font-size: clamp(1.3rem, 15cqi, 2.15rem);
+    }
+  }
+
   .pub-authors {
     color: var(--global-text-color-light);
     margin-top: 0.65rem;
@@ -478,7 +496,7 @@ const breadcrumbLd = {
     color: var(--global-text-color);
   }
 
-  .pub-authors a:hover {
+  .pub-authors a:is(:hover, :focus-visible) {
     border-bottom-style: solid;
     color: var(--global-theme-color);
   }
@@ -531,7 +549,7 @@ const breadcrumbLd = {
   .btn {
     display: inline-flex;
     align-items: center;
-    min-height: 2rem;
+    min-height: 2.75rem;
     color: var(--global-text-color);
     font-size: 0.9rem;
     font-weight: 500;
@@ -543,7 +561,7 @@ const breadcrumbLd = {
       text-decoration-color 0.15s ease;
   }
 
-  .btn:hover {
+  .btn:is(:hover, :focus-visible) {
     color: var(--global-theme-color);
     text-decoration-color: currentColor;
   }
@@ -554,6 +572,7 @@ const breadcrumbLd = {
 
   .pub-section-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
@@ -580,28 +599,6 @@ const breadcrumbLd = {
     line-height: 1.72;
   }
 
-  .pub-copy-btn {
-    padding: 0.25rem 0.7rem;
-    border: 1px solid var(--global-divider-color);
-    border-radius: var(--ui-radius-pill);
-    background: var(--global-card-bg-color);
-    color: var(--global-text-color-light);
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition:
-      border-color 0.15s ease,
-      color 0.15s ease,
-      background-color 0.15s ease;
-  }
-
-  .pub-copy-btn:hover {
-    border-color: var(--global-theme-color);
-    color: var(--global-theme-color);
-    background: var(--global-theme-tint);
-  }
-
   .bibtex-block {
     background: var(--global-card-bg-color);
     border: 1px solid var(--global-divider-color);
@@ -610,6 +607,7 @@ const breadcrumbLd = {
     overflow-x: auto;
     font-size: 0.82rem;
     line-height: 1.55;
-    white-space: pre;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 </style>

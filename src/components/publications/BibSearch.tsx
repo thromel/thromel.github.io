@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
+import type { site } from '../../config/site';
 import type { CoauthorMap } from '../../utils/authors';
 import { linkAuthors } from '../../utils/authors';
 import type { BibEntry } from '../../utils/bibtex';
@@ -11,17 +12,12 @@ import {
   getVenue,
   getYear,
 } from '../../utils/bibtex';
+import { copyCitation } from '../../utils/copy-citation';
 import { BadgeSet } from './BadgeSet';
 import { GoogleScholarBadge } from './GoogleScholarBadge';
 import { InspireHEPBadge } from './InspireHEPBadge';
 
-interface Labels {
-  abstract?: string;
-  bibtex?: string;
-  supp?: string;
-  searchPlaceholder?: string;
-  noResults?: string;
-}
+type Labels = Record<keyof typeof site.publications.labels, string>;
 
 interface BadgeConfig {
   altmetric: boolean;
@@ -32,6 +28,7 @@ interface BadgeConfig {
 
 interface Props {
   entries: BibEntry[];
+  rememberSearch?: boolean;
   maxAuthorLimit?: number;
   showThumbnails?: boolean;
   /** Last name to italicise in author lists (case-insensitive). */
@@ -41,7 +38,7 @@ interface Props {
   /** Path prefix for publication PDFs and supplements (relative to public/). */
   pdfDir?: string;
   /** UI labels — override for non-English sites. */
-  labels?: Labels;
+  labels: Labels;
   /** site.base value used to build links to individual publication detail pages. */
   detailBase?: string;
   /** Parsed coauthors.yml — used to link co-author names to their profiles. */
@@ -67,7 +64,7 @@ function PublicationEntry({
   authorLastName = '',
   previewDir = '/assets/img/publication_preview/',
   pdfDir = '/assets/pdf/',
-  labels = {},
+  labels,
   detailBase,
   coauthors = {},
   citations = {},
@@ -80,7 +77,7 @@ function PublicationEntry({
   authorLastName?: string;
   previewDir?: string;
   pdfDir?: string;
-  labels?: Labels;
+  labels: Labels;
   detailBase?: string;
   coauthors?: CoauthorMap;
   citations?: Record<string, number>;
@@ -90,7 +87,14 @@ function PublicationEntry({
   const [abstractOpen, setAbstractOpen] = useState(false);
   const [bibtexOpen, setBibtexOpen] = useState(false);
   const [awardOpen, setAwardOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const citation = useRef<HTMLPreElement>(null);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'manual'>('idle');
+
+  useEffect(() => {
+    if (copyState !== 'copied') return;
+    const timer = window.setTimeout(() => setCopyState('idle'), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copyState]);
 
   const abbr = entry.fields.abbr ?? '';
   const preview = entry.fields.preview ?? '';
@@ -159,13 +163,9 @@ function PublicationEntry({
   const cleanBibtex = useMemo(() => getCleanBibtex(entry), [entry]);
 
   async function handleCopyBibtex() {
-    try {
-      await navigator.clipboard.writeText(cleanBibtex);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Ignore clipboard errors in restricted browser contexts
-    }
+    if (!citation.current) return;
+    const copied = await copyCitation(citation.current);
+    setCopyState(copied ? 'copied' : 'manual');
   }
 
   return (
@@ -182,7 +182,7 @@ function PublicationEntry({
         {/* Right column: content */}
         <div id={entry.key} className={contentColClass}>
           {/* Title — links to internal detail page when available, otherwise to external URL */}
-          <div className="title">
+          <h3 className="title" id={panelId('title')}>
             {detailBase !== undefined ? (
               <a href={`${detailBase}/publications/${entry.key}/`}>{title}</a>
             ) : url ? (
@@ -192,7 +192,7 @@ function PublicationEntry({
             ) : (
               title
             )}
-          </div>
+          </h3>
 
           {/* Authors with coauthor links and self-identification */}
           {authorLinks.length > 0 && (
@@ -269,8 +269,9 @@ function PublicationEntry({
                 onClick={() => setAbstractOpen(!abstractOpen)}
                 aria-expanded={abstractOpen}
                 aria-controls={panelId('abstract')}
+                aria-describedby={panelId('title')}
               >
-                {labels.abstract ?? 'Abs'}
+                {labels.abstract}
               </button>
             )}
             {doi && (
@@ -290,7 +291,7 @@ function PublicationEntry({
                 rel="noopener noreferrer"
                 className="btn btn-sm z-depth-0"
               >
-                arXiv
+                {labels.arxiv}
               </a>
             )}
             {hal && (
@@ -307,11 +308,15 @@ function PublicationEntry({
               <button
                 type="button"
                 className="bibtex btn btn-sm z-depth-0"
-                onClick={() => setBibtexOpen(!bibtexOpen)}
+                onClick={() => {
+                  setBibtexOpen(!bibtexOpen);
+                  setCopyState('idle');
+                }}
                 aria-expanded={bibtexOpen}
                 aria-controls={panelId('bibtex')}
+                aria-describedby={panelId('title')}
               >
-                {labels.bibtex ?? 'Bib'}
+                {labels.bibtex}
               </button>
             )}
             {entry.fields.html && (
@@ -331,7 +336,7 @@ function PublicationEntry({
                 rel="noopener noreferrer"
                 className="btn btn-sm z-depth-0"
               >
-                PDF
+                {labels.pdf}
               </a>
             )}
             {supp && (
@@ -341,7 +346,7 @@ function PublicationEntry({
                 rel="noopener noreferrer"
                 className="btn btn-sm z-depth-0"
               >
-                {labels.supp ?? 'Supp'}
+                {labels.supp}
               </a>
             )}
             {slides && (
@@ -406,7 +411,7 @@ function PublicationEntry({
             )}
             {detailBase !== undefined && (
               <a href={`${detailBase}/publications/${entry.key}/`} className="btn btn-sm z-depth-0">
-                Details
+                {labels.details}
               </a>
             )}
           </div>
@@ -457,17 +462,21 @@ function PublicationEntry({
           {bibtex_show && (
             <div id={panelId('bibtex')} className="pub-panel bibtex" hidden={!bibtexOpen}>
               <div className="pub-panel-header">
-                <span>BibTeX</span>
+                <span>{labels.bibtex}</span>
                 <button
                   type="button"
                   className="pub-copy-btn"
                   onClick={handleCopyBibtex}
-                  aria-label={copied ? 'Copied BibTeX' : 'Copy BibTeX'}
+                  aria-describedby={panelId('title')}
                 >
-                  {copied ? 'Copied!' : 'Copy BibTeX'}
+                  {copyState === 'copied' ? labels.copied : labels.copyBibtex}
                 </button>
               </div>
-              <pre>{cleanBibtex}</pre>
+              <div role="status" className="pub-copy-status">
+                {copyState === 'manual' && labels.manualCopy}
+                {copyState === 'copied' && <span className="sr-only">{labels.copied}</span>}
+              </div>
+              <pre ref={citation}>{cleanBibtex}</pre>
             </div>
           )}
         </div>
@@ -478,23 +487,35 @@ function PublicationEntry({
 
 export function BibSearch({
   entries,
+  rememberSearch,
   maxAuthorLimit = 3,
   showThumbnails = true,
   authorLastName = '',
   previewDir = '/assets/img/publication_preview/',
   pdfDir = '/assets/pdf/',
-  labels = {},
+  labels,
   detailBase,
   coauthors = {},
   citations = {},
   scholarUserId = '',
   badges,
 }: Props) {
-  const [query, setQuery] = useState('');
+  const [query, setQueryValue] = useState('');
   const [hydrated, setHydrated] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
+    const saved = window.history.state?.publicationQuery;
+    if (rememberSearch && typeof saved === 'string') setQueryValue(saved);
     setHydrated(true);
-  }, []);
+  }, [rememberSearch]);
+
+  function setQuery(value: string) {
+    setQueryValue(value);
+    if (rememberSearch) {
+      // Preserve Astro's navigation and scroll state without creating an entry per keystroke.
+      window.history.replaceState({ ...window.history.state, publicationQuery: value }, '');
+    }
+  }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -507,6 +528,10 @@ export function BibSearch({
         getVenue(entry),
         entry.fields.abbr ?? '',
         entry.fields.note ?? '',
+        entry.fields.abstract,
+        entry.fields.keywords,
+        entry.fields.doi,
+        entry.fields.arxiv,
         String(getYear(entry)),
       ]
         .join(' ')
@@ -530,7 +555,7 @@ export function BibSearch({
   return (
     <div className="publications">
       {/* Search bar */}
-      <div style={{ marginBottom: '1.5rem' }}>
+      <div className="pub-filter">
         <div className="pub-search-wrap">
           <svg
             className="pub-search-icon"
@@ -549,35 +574,40 @@ export function BibSearch({
             <line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
           <input
+            ref={search}
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={labels.searchPlaceholder ?? 'Search publications\u2026'}
+            placeholder={labels.searchPlaceholder}
             className="pub-search"
-            aria-label="Search publications"
+            aria-label={labels.searchLabel}
             data-hydrated={hydrated ? 'true' : undefined}
           />
           {query && (
             <button
               type="button"
               className="pub-search-clear"
-              onClick={() => setQuery('')}
-              aria-label="Clear search"
+              onClick={() => {
+                setQuery('');
+                search.current?.focus();
+              }}
+              aria-label={labels.clearSearch}
             >
               &times;
             </button>
           )}
         </div>
         <p className="pub-count" aria-live="polite">
-          Showing {filtered.length} of {entries.length} publication{entries.length !== 1 ? 's' : ''}
+          {query.trim() &&
+            labels.resultCount
+              .replace('{count}', String(filtered.length))
+              .replace('{total}', String(entries.length))}
         </p>
       </div>
 
       {/* Publications grouped by year */}
       {filtered.length === 0 ? (
-        <p style={{ color: 'var(--global-text-color-light)' }}>
-          {labels.noResults ?? 'No publications match your search.'}
-        </p>
+        <p style={{ color: 'var(--global-text-color-light)' }}>{labels.noResults}</p>
       ) : (
         years.map((year) => (
           <div key={year}>

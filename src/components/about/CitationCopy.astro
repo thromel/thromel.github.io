@@ -92,11 +92,11 @@ const { labels } = site.publications;
     display: inline-flex;
     gap: 0.4rem;
     align-items: center;
-    min-height: 2.15rem;
+    min-height: 2.75rem;
     cursor: pointer;
     color: var(--global-theme-color);
   }
-  button:hover span {
+  button:is(:hover, :focus-visible) span {
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
@@ -117,29 +117,30 @@ const { labels } = site.publications;
     color: var(--thread-color);
   }
   div {
+    --close-space: 3rem;
     flex-basis: 100%;
     position: relative;
-    padding-top: 0.55rem;
+    padding-top: 0.75rem;
     font-size: 0.9rem;
   }
   div button {
     position: absolute;
     right: 0;
     top: 0;
-    width: 2.15rem;
+    width: 2.75rem;
     justify-content: center;
   }
   label {
     display: block;
-    padding-right: 2.4rem;
+    padding-right: var(--close-space);
   }
   textarea {
     display: block;
-    width: calc(100% + 2.4rem);
+    width: calc(100% + var(--close-space));
     margin-top: 0.65rem;
     padding: 0.55rem;
     border: 1px dashed var(--global-divider-color);
-    font: 400 0.9rem/1.5 var(--font-mono);
+    font: 400 1rem/1.5 var(--font-mono);
     resize: vertical;
   }
 </style>

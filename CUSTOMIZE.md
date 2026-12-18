@@ -541,6 +541,12 @@ The text under the page heading comes from `site.pages.publications.description`
 appended. The Altmetric and Dimensions badge scripts are only loaded when at least one entry sets
 the matching `altmetric` / `dimensions` field.
 
+Research search also matches abstract text, keywords, DOI and arXiv IDs. With
+`site.publications.rememberSearch` enabled, going Back from a paper restores the filter from
+the current tab’s history entry. The query stays out of the URL. Set this flag to `false` to
+start with an empty search on each visit. Edit the search and copy text in
+`site.publications.labels`, keeping the `{count}` and `{total}` placeholders in `resultCount`.
+
 ### Author highlighting and asset paths
 
 The publication list italicises **your name** in author lists. Configure in `site.ts`:

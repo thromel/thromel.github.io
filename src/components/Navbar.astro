@@ -321,6 +321,7 @@ const showAsk =
 
 <style>
   .navbar {
+    container: site-nav / inline-size;
     height: var(--navbar-height);
     background-color: var(--global-bg-color);
   }
@@ -530,7 +531,7 @@ const showAsk =
       center / 100% 100%;
   }
 
-  @media (min-width: 58rem) {
+  @container site-nav (min-width: 58rem) {
     :global(html[data-woven]) .navbar-inner {
       width: min(98%, 100rem);
       padding-inline: 2.5vw;
@@ -570,19 +571,19 @@ const showAsk =
     }
   }
 
-  @media (58rem <= width < 65rem) {
+  @container site-nav (58rem <= width < 65rem) {
     .with-ask .nav-actions {
       width: 14rem;
     }
   }
 
-  @media (width < 65rem) {
+  @container site-nav (width < 65rem) {
     [data-ask-toggle] kbd {
       display: none;
     }
   }
 
-  @media (width < 58rem) {
+  @container site-nav (width < 58rem) {
     .nav-actions:has([data-ask-toggle]) :is([data-search-toggle], [data-ascii-toggle]) {
       display: none;
     }
@@ -592,8 +593,18 @@ const showAsk =
       padding-inline: 0.375rem 0;
     }
 
+    .nav-brand {
+      max-width: 100%;
+      min-width: 0;
+    }
     .signature {
-      width: clamp(6.5rem, 32vw, 9rem);
+      width: min(32vw, 9rem);
+      max-width: 100%;
+    }
+
+    /* Keep separate touch targets when only the text is magnified. */
+    .nav-actions > :global(button) {
+      width: clamp(44px, 12vw, 2.75rem);
     }
 
     .nav-links {
@@ -605,12 +616,12 @@ const showAsk =
     }
 
     .nav-actions :global(svg) {
-      width: 1.25rem;
-      height: 1.25rem;
+      width: min(1.25rem, 28px);
+      height: min(1.25rem, 28px);
     }
 
     .nav-actions [data-ask-toggle] {
-      padding-inline: 0.6rem;
+      padding-inline: min(0.6rem, 2.5vw);
     }
 
     .mobile-collapse button:is([data-search-toggle], [data-ascii-toggle]):not([hidden]) {
@@ -625,10 +636,10 @@ const showAsk =
     .mobile-collapse :is([data-search-toggle], [data-ascii-toggle])::after {
       content: attr(aria-label);
     }
+  }
 
-    :global(body):has(.navbar-toggler[aria-expanded='true']) {
-      overflow: hidden;
-    }
+  :global(body):has(.navbar-toggler[aria-expanded='true']) {
+    overflow: hidden;
   }
 
   .mobile-collapse {
@@ -846,7 +857,7 @@ const showAsk =
 
     // Use the same controls in the menu, including the active ASCII state.
     const ask = navbar?.querySelector<HTMLButtonElement>('[data-ask-toggle]');
-    if (ask && navbar && collapse) {
+    if (ask && navbar && collapse && toggler) {
       const shortcut = ask.querySelector('kbd');
       if (shortcut && !/Mac|iPhone|iPad/.test(navigator.platform)) {
         shortcut.textContent = shortcut.dataset.controlKey!;
@@ -861,7 +872,8 @@ const showAsk =
         { signal },
       );
 
-      const compact = matchMedia('(width < 58rem)');
+      // Follow the actual menu breakpoint, including changes to text size alone.
+      let compact: boolean | undefined;
       const utilities = navbar.querySelectorAll(
         'button[data-ascii-toggle], button[data-search-toggle]',
       );
@@ -869,7 +881,7 @@ const showAsk =
         button.addEventListener(
           'click',
           () => {
-            if (!compact.matches || collapse.classList.contains('hidden')) return;
+            if (!compact || collapse.classList.contains('hidden')) return;
             toggler?.focus({ preventScroll: true });
             closeMenu();
           },
@@ -877,12 +889,17 @@ const showAsk =
         );
       }
       const moveUtilities = () => {
+        const showMenu = toggler.offsetWidth > 0;
+        if (compact === showMenu) return;
+        compact = showMenu;
         closeMenu();
-        if (compact.matches) collapse.prepend(...utilities);
+        if (compact) collapse.prepend(...utilities);
         else ask.after(...utilities);
       };
       moveUtilities();
-      compact.addEventListener('change', moveUtilities, { signal });
+      const observer = new ResizeObserver(moveUtilities);
+      observer.observe(toggler);
+      signal.addEventListener('abort', () => observer.disconnect(), { once: true });
     }
 
     toggler?.addEventListener(
