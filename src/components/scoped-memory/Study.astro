@@ -75,13 +75,13 @@ const m = site.scopedMemory;
                 <p>{m.opensLabel}</p>
               </>
               <div class="dots" aria-hidden="true">
-                {Array.from({ length: 20 }, () => (
-                  <span />
-                ))}
+                {m.suggestions.map(({ count }, group) =>
+                  Array.from({ length: count }, () => <span data-group={group} />),
+                )}
               </div>
               <div class="key">
-                {m.legend.map((a) => (
-                  <span>{a}</span>
+                {m.suggestions.map(({ count, label }) => (
+                  <span>{`${count} ${label}`}</span>
                 ))}
               </div>
               <p>{m.clickStory}</p>
@@ -210,6 +210,7 @@ const m = site.scopedMemory;
   .key span:nth-child(2)::before {
     background: var(--ink);
   }
+  .dots span[data-group='2'],
   .key span:nth-child(3)::before {
     background: #918898;
   }
@@ -223,7 +224,7 @@ const m = site.scopedMemory;
     border-radius: 50%;
     background: var(--ink);
   }
-  .dots span:nth-child(-n + 7) {
+  .dots span[data-group='0'] {
     background: var(--violet);
   }
   .measure {

@@ -409,7 +409,10 @@ a record player and interactive study figures. Set `site.scopedMemory.enabled` i
 The two project pages that link to it, UI copy and track names live in
 `src/config/scoped-memory.ts`. Artwork and audio live in `public/assets/scoped-memory/`.
 The player reads 56 normalized RMS samples per track from
-`src/components/scoped-memory/waves.json`. All listening and rule changes run locally.
+`src/components/scoped-memory/waves.json`. The music clips and rule changes run locally.
+Set `videoId` in `src/config/scoped-memory.ts` to change the captioned YouTube
+walkthrough and its direct link. Update the duration in the watch label and post caption
+when you replace the video.
 
 Create `.md` or `.mdx` files in `src/content/posts/`:
 

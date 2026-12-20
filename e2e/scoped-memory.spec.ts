@@ -41,17 +41,41 @@ test('a bedtime exception changes the music and stays out of the morning run', a
 test('the study comparison and walkthrough are usable on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto(article);
-  await expect(page.locator('video')).toHaveAttribute('controls', '');
-  await expect(page.locator('video source')).toHaveAttribute('src', /scoped-memory.mp4$/);
+  const video = page.locator('#walkthrough iframe');
+  await expect(video).toHaveAttribute(
+    'src',
+    /^https:\/\/www\.youtube-nocookie\.com\/embed\/Xi0ozHsIn8o\?/,
+  );
+  await expect(video).toHaveAccessibleName(/Right Memory, Wrong Time/);
+  await expect(page.getByRole('link', { name: 'Watch on YouTube' })).toHaveAttribute(
+    'href',
+    'https://youtu.be/Xi0ozHsIn8o',
+  );
   await expect(page.locator('#compare strong').last()).toHaveText('Memory left out');
   await page.locator('#compare').getByText('Morning run').click();
   await expect(page.locator('#compare strong').last()).toHaveText('Memory included');
-  await page.getByRole('button', { name: 'Did it work?' }).click();
-  await expect(page.locator('.bars:visible b')).toHaveText(['6/20', '3/20']);
-  await page.getByRole('button', { name: 'After an initial mistake' }).click();
-  await expect(page.locator('.bars:visible b')).toHaveText(['2/12', '2/14']);
-  await page.getByRole('button', { name: 'Where did people click?' }).click();
+  await page.getByRole('button', { name: 'What carried over?' }).click();
+  await expect(page.locator('.bars:visible b')).toHaveText(['6/20', '4/20']);
+  await page.getByRole('button', { name: 'After initial misuse' }).click();
+  await expect(page.locator('.bars:visible b')).toHaveText(['6/20', '3/19']);
+  await page.getByRole('button', { name: 'Which suggestions appeared?' }).click();
   await expect(page.locator('.dots span')).toHaveCount(20);
-  await expect(page.locator('#result-2')).toBeVisible();
+  await expect(page.locator('#result-2 .key span')).toHaveText([
+    '7 displayed',
+    '12 hidden',
+    '1 never generated',
+  ]);
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 360);
+});
+
+test('the walkthrough link stops the sample music and opens the inline player', async ({
+  page,
+}) => {
+  await page.goto(article);
+  await page.locator('#player .disc').click();
+  const audio = page.locator('#player audio');
+  await expect(audio).toHaveJSProperty('paused', false);
+  await page.getByRole('link', { name: 'Watch the study demo (2:58)' }).click();
+  await expect(page.locator('#walkthrough iframe')).toBeInViewport();
+  await expect(audio).toHaveJSProperty('paused', true);
 });

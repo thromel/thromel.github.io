@@ -14,6 +14,7 @@ export function initPlayer(root: HTMLElement) {
   const find = <T extends HTMLElement = HTMLElement>(selector: string) =>
     root.querySelector<T>(selector)!;
   const audio = find<HTMLAudioElement>('audio');
+  const video = document.querySelector<HTMLIFrameElement>('#walkthrough iframe');
   const seek = find<HTMLInputElement>('.seek input');
   const volume = find<HTMLInputElement>('.sound input');
   const mute = find<HTMLButtonElement>('.sound button');
@@ -43,7 +44,12 @@ export function initPlayer(root: HTMLElement) {
   }
   async function play() {
     if (status.textContent === ui.labels.error) update();
-    root.ownerDocument.querySelector('video')?.pause();
+    if (video && video.contentWindow && video.contentDocument === null) {
+      video.contentWindow.postMessage(
+        JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }),
+        new URL(video.src).origin,
+      );
+    }
     try {
       if (audio.error) audio.load();
       await audio.play();
@@ -155,11 +161,11 @@ export function initPlayer(root: HTMLElement) {
     progress();
   };
   window.addEventListener('pagehide', () => audio.pause());
-  document.addEventListener(
-    'play',
-    (e) => {
-      if (e.target instanceof HTMLVideoElement) audio.pause();
-    },
-    true,
-  );
+  // Play events inside the YouTube frame don't bubble up to this page.
+  if (video) {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) audio.pause();
+    });
+    observer.observe(video);
+  }
 }

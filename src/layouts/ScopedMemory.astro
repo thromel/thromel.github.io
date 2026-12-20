@@ -9,7 +9,7 @@ interface Props {
   post: CollectionEntry<'posts'>;
 }
 const { post } = Astro.props;
-const { title, description, date } = post.data;
+const { title, description, date, lastmod } = post.data;
 const m = site.scopedMemory;
 const canonical = new URL(withBase(m.href), site.url);
 const image = new URL(withBase('/assets/scoped-memory/bedtime.webp'), site.url);
@@ -31,6 +31,7 @@ const image = new URL(withBase('/assets/scoped-memory/bedtime.webp'), site.url);
     <meta property="og:description" content={description} />
     <meta property="og:image" content={image} />
     <meta property="article:published_time" content={isoDate(date)} />
+    {lastmod && <meta property="article:modified_time" content={isoDate(lastmod)} />}
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body id="playground">
@@ -324,9 +325,6 @@ const image = new URL(withBase('/assets/scoped-memory/bedtime.webp'), site.url);
     margin-block: 1.12em 0.42em;
     line-height: 1.05;
   }
-  article > h2:first-of-type {
-    margin-top: 0;
-  }
   article > h3 {
     font-size: clamp(27px, 2.45vw, 38px);
     letter-spacing: -0.035em;
@@ -375,7 +373,8 @@ const image = new URL(withBase('/assets/scoped-memory/bedtime.webp'), site.url);
     margin-top: 0.8em;
     text-align: center;
   }
-  article video {
+  #walkthrough iframe {
+    border: 0;
     width: 100%;
     height: auto;
     display: block;
@@ -426,8 +425,7 @@ const image = new URL(withBase('/assets/scoped-memory/bedtime.webp'), site.url);
     .portfolio {
       padding-left: 18px;
     }
-    .here,
-    .video-link {
+    .here {
       display: none;
     }
   }
@@ -471,9 +469,13 @@ const image = new URL(withBase('/assets/scoped-memory/bedtime.webp'), site.url);
       width: 1em;
     }
   }
-  @media (max-width: 350px) {
+  @media (max-width: 430px) {
     .portfolio {
-      display: none;
+      font-size: 0;
+    }
+    .portfolio .glyph {
+      width: 18px;
+      height: 18px;
     }
   }
   @media (prefers-reduced-motion: reduce) {
