@@ -1,0 +1,196 @@
+---
+import { site } from '@config/site';
+import { withBase } from '@utils/base';
+import { getEntry } from 'astro:content';
+
+import Arrow from './Arrow.astro';
+
+const { featuredProject: feature } = site.selectedWork;
+const project = await getEntry('projects', feature.id);
+if (!project) throw new Error(`Unknown featured project: ${feature.id}`);
+const href = withBase(`/projects/${project.id}/`);
+const { github } = project.data;
+---
+
+<article aria-labelledby="home-featured-project" class="featured-project">
+  <div class="description">
+    <span>{feature.label}</span>
+    <h3 id="home-featured-project"><a href={href}>{project.data.title.split(':')[0]}</a></h3>
+    <p>{feature.summary}</p>
+    <div class="links">
+      <a href={href}>{feature.open} <Arrow diagonal /></a>
+      {
+        github && (
+          <a href={`https://github.com/${github}`}>
+            {feature.source} <Arrow diagonal />
+          </a>
+        )
+      }
+    </div>
+  </div>
+  <figure>
+    <figcaption>{feature.caption}</figcaption>
+    <div class="dots" aria-hidden="true">
+      {
+        feature.outcomes.map(({ count }, i) =>
+          Array.from({ length: count }, () => <i data-group={i} />),
+        )
+      }
+    </div>
+    <ul>
+      {
+        feature.outcomes.map(({ count, label }, i) => (
+          <li>
+            <>
+              <i data-group={i} aria-hidden="true" />
+              <strong>{count}</strong>
+            </>{' '}
+            {label}
+          </li>
+        ))
+      }
+    </ul>
+  </figure>
+</article>
+
+<style>
+  .featured-project {
+    display: grid;
+    grid-template-columns: 39% minmax(0, 1fr);
+    gap: 3.5%;
+    align-items: center;
+    max-width: 47rem;
+    border-top: 1px solid var(--global-divider-color);
+    margin-top: 1rem;
+    padding-block: 1.35rem 1rem;
+    color: var(--global-text-color);
+    font: 420 0.95rem/1.45 var(--font-sans);
+  }
+  :global(.academic) .featured-project {
+    border-top: none;
+    border-bottom: var(--hair);
+    margin: 0;
+  }
+  .description > span {
+    color: var(--global-text-color-light);
+    font: 470 0.82rem/1.4 var(--font-mono);
+  }
+  .description h3 {
+    margin: 0.2rem 0 0.45rem;
+    font: 665 1.22rem/1.25 var(--font-sans);
+    letter-spacing: -0.025em;
+  }
+  h3 a {
+    color: inherit;
+  }
+  p,
+  ul,
+  li {
+    margin: 0;
+    padding: 0;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.15rem;
+    margin-top: 0.32rem;
+  }
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 2.4rem;
+    font-weight: 470;
+  }
+  .links :global(svg) {
+    width: 1em;
+    height: 1em;
+  }
+  a:hover {
+    color: var(--global-theme-color);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+  figure {
+    grid-area: 1 / 1;
+    margin: 0;
+    padding: 1.1rem 8%;
+    border: 1px solid var(--global-divider-color);
+    border-radius: 4px;
+    font-size: 0.84rem;
+  }
+  figcaption {
+    font-weight: 620;
+    color: inherit;
+  }
+  .dots {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 0.32rem;
+    margin-block: 0.8rem;
+  }
+  i {
+    display: block;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--global-theme-color);
+    box-sizing: border-box;
+  }
+  i[data-group='1'] {
+    background: color-mix(in srgb, var(--global-theme-color) 35%, var(--global-bg-color));
+  }
+  i[data-group='2'] {
+    background: none;
+    border: 1px solid var(--global-text-color-light);
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.36rem;
+    font-variant-numeric: tabular-nums;
+  }
+  li i {
+    width: 0.63rem;
+  }
+  li strong {
+    min-width: 2ch;
+    text-align: right;
+  }
+  @media (width < 36rem) {
+    .featured-project {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.65rem;
+    }
+    figure {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 0.5rem 1rem;
+      padding: 0.85rem;
+    }
+    figcaption {
+      grid-column: 1/-1;
+    }
+    .dots {
+      gap: 0.19rem;
+      max-width: 12rem;
+    }
+    .links a {
+      min-height: 2.75rem;
+    }
+  }
+  @container academic (width < 17rem) {
+    figure {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 0.5rem;
+    }
+    .dots {
+      margin-block: 0.25rem;
+    }
+    li i {
+      flex: none;
+    }
+  }
+</style>

@@ -13,7 +13,8 @@ test('the homepage prompt links to the arcade and the two games link to each oth
   await page.getByRole('link', { name: 'Memory Bits' }).click();
   await expect(page.locator('memory-bits')).toBeVisible();
   await page.getByRole('link', { name: 'Portfolio' }).click();
-  await expect(page.locator('woven-journey')).toBeVisible();
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
 
 test('Branch Hop pauses, offers retries and resets after the last life', async ({ page }) => {

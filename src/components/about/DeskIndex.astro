@@ -1,5 +1,5 @@
 ---
-import { site } from '@config/site';
+import { simpleHome, site } from '@config/site';
 import { withBase } from '@utils/base';
 import { getEntry } from 'astro:content';
 
@@ -60,7 +60,12 @@ const groups = [
 ].filter((group) => group.enabled && group.entries.length);
 ---
 
-<div class:list={['catalogue', { paired: groups.length > 1, motion: site.artwork.motion }]}>
+<div
+  class:list={[
+    'catalogue',
+    { paired: groups.length > 1, simple: simpleHome, motion: !simpleHome && site.artwork.motion },
+  ]}
+>
   {
     groups.map((group) => (
       <section aria-labelledby={group.id} class:list={{ tools: group.tools }}>
@@ -81,37 +86,39 @@ const groups = [
                 id={'bookmark' in entry ? `question-${entry.id}` : undefined}
                 href={withBase(entry.href)}
               >
-                <div class="spot" data-animation={entry.animation} aria-hidden="true">
-                  <img src={withBase(entry.image)} width="540" height={entry.height} alt="" />
-                  {weave.ascii && <canvas class="ascii-print" />}
-                  {shortcuts && 'bookmark' in entry && index < 2 && (
-                    <>
-                      <svg class="pencil" viewBox="0 0 540 260" fill="none">
-                        <path
-                          pathLength="1"
-                          d="M364 1C192-22-13 30-11 150C-8 256 201 287 395 249C557 217 622 63 439 13C357-11 260-6 201 5"
-                        />
+                {!simpleHome && (
+                  <div class="spot" data-animation={entry.animation} aria-hidden="true">
+                    <img src={withBase(entry.image)} width="540" height={entry.height} alt="" />
+                    {weave.ascii && <canvas class="ascii-print" />}
+                    {shortcuts && 'bookmark' in entry && index < 2 && (
+                      <>
+                        <svg class="pencil" viewBox="0 0 540 260" fill="none">
+                          <path
+                            pathLength="1"
+                            d="M364 1C192-22-13 30-11 150C-8 256 201 287 395 249C557 217 622 63 439 13C357-11 260-6 201 5"
+                          />
+                        </svg>
+                        <span class="bookmark">{entry.bookmark}</span>
+                      </>
+                    )}
+                    {site.artwork.motion && traces[entry.animation] && (
+                      <svg
+                        class="trace"
+                        viewBox={`0 0 540 ${entry.height}`}
+                        fill="none"
+                        stroke-linecap="round"
+                      >
+                        {traces[entry.animation].map((path, index) => (
+                          <path d={path} pathLength="100" style={{ '--order': index }} />
+                        ))}
                       </svg>
-                      <span class="bookmark">{entry.bookmark}</span>
-                    </>
-                  )}
-                  {site.artwork.motion && traces[entry.animation] && (
-                    <svg
-                      class="trace"
-                      viewBox={`0 0 540 ${entry.height}`}
-                      fill="none"
-                      stroke-linecap="round"
-                    >
-                      {traces[entry.animation].map((path, index) => (
-                        <path d={path} pathLength="100" style={{ '--order': index }} />
-                      ))}
-                    </svg>
-                  )}
-                </div>
+                    )}
+                  </div>
+                )}
                 <div>
                   <h3>
                     {entry.title}
-                    {group.tools && <Arrow diagonal />}
+                    {group.tools && !simpleHome && <Arrow diagonal />}
                   </h3>
                   {'summary' in entry && (
                     <p>
@@ -128,16 +135,20 @@ const groups = [
                   )}
                   <p class:list={{ citation: !group.tools }}>
                     {entry.detail}
-                    {!group.tools && <Arrow diagonal />}
+                    {!group.tools && !simpleHome && <Arrow diagonal />}
                   </p>
                 </div>
               </a>
               {sourceLinks && 'sources' in entry && entry.sources.length > 0 && (
                 <div class="sources">
                   {entry.sources.map(({ href, label }) => (
-                    <a href={href} aria-label={`${site.socialLabels.github_username} · ${label}`}>
+                    <a
+                      href={href}
+                      title={label}
+                      aria-label={`${site.socialLabels.github_username} · ${label}`}
+                    >
                       <IconGithub aria-hidden="true" />
-                      {label}
+                      <span class:list={{ 'sr-only': simpleHome && group.tools }}>{label}</span>
                     </a>
                   ))}
                 </div>
@@ -573,6 +584,100 @@ const groups = [
       66% {
         transform: translateY(-3%);
       }
+    }
+  }
+  .catalogue.simple {
+    border-top: 1px solid var(--global-divider-color);
+    padding-block: 2.15rem 1rem;
+    row-gap: 1.75rem;
+  }
+  .simple header {
+    margin-bottom: 0.4rem;
+  }
+  .simple h2 {
+    font: 560 1.56rem/1.18 var(--font-serif);
+    letter-spacing: -0.025em;
+  }
+  .simple header a,
+  .simple .open-source {
+    font: 460 0.9rem/1.2 var(--font-sans);
+    min-height: 2.75rem;
+  }
+  .simple .open-source {
+    align-self: start;
+  }
+  .simple .open-source .merge {
+    display: none;
+  }
+  .simple ol {
+    display: block;
+    flex: none;
+  }
+  .simple li {
+    position: relative;
+    border: none;
+    padding-block: 0.65rem 0.95rem;
+  }
+  .simple .tools li {
+    padding-block: 0.65rem;
+  }
+  .simple :is(.work-link, .question-link) {
+    display: block;
+  }
+  .simple h3 {
+    font: 560 1.18rem/1.3 var(--font-serif);
+    letter-spacing: -0.01em;
+  }
+  .simple .tools h3 {
+    width: fit-content;
+    color: var(--global-text-color);
+  }
+  .simple .tools li:has(.sources) .work-link {
+    padding-right: 2.4rem;
+  }
+  .simple p {
+    color: var(--global-text-color-light);
+    margin-top: 0.26rem;
+    font: 410 0.96rem/1.53 var(--font-sans);
+    letter-spacing: -0.01em;
+    text-wrap: pretty;
+  }
+  .simple .citation {
+    font-size: 0.85rem;
+    margin-top: 0.55rem;
+    color: var(--global-theme-color);
+  }
+  .simple .question-link strong {
+    background: none;
+    font-weight: 560;
+  }
+  .simple .sources {
+    margin: 0;
+    gap: 0 1rem;
+  }
+  .simple .sources a {
+    font: 430 0.82rem/1.25 var(--font-sans);
+    color: var(--global-text-color-light);
+    min-height: 2.75rem;
+  }
+  .simple .sources a:is(:hover, :focus-visible) {
+    color: var(--global-theme-color);
+  }
+  .simple .tools .sources {
+    position: absolute;
+    right: 0;
+    top: 0;
+  }
+  .simple .tools .sources a {
+    width: 2.75rem;
+    justify-content: center;
+    font-size: 1rem;
+  }
+  @media (width < 60rem) {
+    .catalogue.simple {
+      max-width: none;
+      padding-block: 1.25rem 0.5rem;
+      row-gap: 0.6rem;
     }
   }
 </style>

@@ -1,9 +1,12 @@
 ---
+import AcademicProfile from '@components/about/AcademicProfile.astro';
 import AirMail from '@components/about/AirMail.astro';
 import Arrow from '@components/about/Arrow.astro';
 import CitationCopy from '@components/about/CitationCopy.astro';
 import DeskIndex from '@components/about/DeskIndex.astro';
+import FeaturedProject from '@components/about/FeaturedProject.astro';
 import HomeHero from '@components/about/HomeHero.astro';
+import HomeReading from '@components/about/HomeReading.astro';
 import PaperStamp from '@components/about/PaperStamp.astro';
 import PortfolioTerminal from '@components/about/PortfolioTerminal.astro';
 import ProjectSketch from '@components/about/ProjectSketch.astro';
@@ -14,7 +17,7 @@ import WorkIndex from '@components/about/WorkIndex.astro';
 import WovenJourney from '@components/about/WovenJourney.astro';
 import MarginDrawing from '@components/notebook/MarginDrawing.astro';
 import SocialLinks from '@components/SocialLinks.astro';
-import { illustratedHome, site, wovenTheme as woven } from '@config/site';
+import { illustratedHome, simpleHome, site, wovenTheme as woven } from '@config/site';
 import Base from '@layouts/Base.astro';
 import { linkAuthors } from '@utils/authors';
 import { withBase } from '@utils/base';
@@ -65,7 +68,7 @@ const showPapers = selectedPapers.length > 0;
 const showNews = renderedAnnouncements.length > 0;
 const { artwork } = site;
 const { desk: deskConfig } = artwork.weave;
-const desk = artwork.enabled && artwork.scenes && artwork.writingDesk;
+const desk = !simpleHome && artwork.enabled && artwork.scenes && artwork.writingDesk;
 const paperSection = illustratedHome
   ? { ...site.selectedPapers, title: artwork.weave.desk.papersTitle }
   : site.selectedPapers;
@@ -77,280 +80,297 @@ if (woven && artwork.weave.firstPaper) {
 ---
 
 <Base isHome={true}>
-  <div
-    class:list={[
-      'home',
-      {
-        woven,
-        'desk-home': illustratedHome,
-        animated: artwork.enabled && artwork.scenes && artwork.motion,
-      },
-    ]}
-  >
-    <div class:list={{ masthead: woven }}>
-      {!illustratedHome && <HomeHero />}
-      {woven && artwork.weave.terminal.enabled && <PortfolioTerminal />}
-      {woven && <WovenJourney>{illustratedHome && <HomeHero />}</WovenJourney>}
-    </div>
+  {
+    simpleHome && deskConfig.academic.enabled ? (
+      <AcademicProfile posts={allPosts} news={allAnnouncements} papers={selectedPapers}>
+        <AboutContent />
+      </AcademicProfile>
+    ) : (
+      <div
+        class:list={[
+          'home',
+          {
+            woven,
+            'desk-home': illustratedHome,
+            'simple-home': simpleHome,
+            animated: !simpleHome && artwork.enabled && artwork.scenes && artwork.motion,
+          },
+        ]}
+      >
+        <div class:list={{ masthead: woven }}>
+          {(!illustratedHome || simpleHome) && <HomeHero />}
+          {woven && artwork.weave.terminal.enabled && <PortfolioTerminal />}
+          {woven && !simpleHome && <WovenJourney>{illustratedHome && <HomeHero />}</WovenJourney>}
+        </div>
 
-    {illustratedHome && <DeskIndex showPapers={showPapers} />}
+        {illustratedHome && <DeskIndex showPapers={showPapers} />}
 
-    {
-      (showPapers || showNews) && (
-        <div class:list={['band', 'updates', { columns: showPapers && showNews }]}>
-          {showPapers && (
-            <section class="papers" aria-labelledby="home-papers">
-              <SectionHeading
-                id="home-papers"
-                section={paperSection}
-                href="/publications/"
-                wovenLabel={woven ? artwork.weave.researchLabel : undefined}
-              />
-              <ol class="paper-list">
-                {selectedPapers.map((entry) => {
-                  const illustration = artwork.enabled && artwork.papers[entry.key];
-                  const showCitation =
-                    illustratedHome &&
-                    deskConfig.copyCitations &&
-                    getBoolField(entry, 'bibtex_show');
-                  const status = woven && artwork.weave.statuses[entry.key];
-                  const story =
-                    woven && artwork.weave.showStories && artwork.weave.questions[entry.key];
-                  const authors = linkAuthors(getAuthors(entry).split(', '), {}, authorLastName);
-                  const year = getYear(entry);
-                  const { abbr, note, award, arxiv, pdf } = entry.fields;
-                  const venue = getVenue(entry) || note;
-                  const pdfHref = pdf && (pdf.startsWith('http') ? pdf : `${pdfDir}${pdf}`);
-                  const href = withBase(`/publications/${entry.key}/`);
-                  return (
-                    <li>
-                      {!woven && illustration && (
-                        <img
-                          class="ink-sketch"
-                          src={withBase(illustration)}
-                          width="456"
-                          height="304"
-                          alt=""
-                          loading="lazy"
-                        />
-                      )}
-                      <div class="paper-body">
-                        <div class="paper-meta">
-                          {abbr && <em>{abbr}</em>}
-                          {year > 0 && <span>{year}</span>}
-                          {status && <span>{status}</span>}
-                          {award && (
-                            <span class="award">{entry.fields.award_name ?? labels.award}</span>
+        <HomeReading showPapers={showPapers} showNews={showNews} showWriting={allPosts.length > 0}>
+          {(showPapers || showNews) && (
+            <div class:list={['band', 'updates', { columns: showPapers && showNews }]}>
+              {showPapers && (
+                <section id="home-papers-panel" class="papers" aria-labelledby="home-papers">
+                  <SectionHeading
+                    id="home-papers"
+                    section={paperSection}
+                    href="/publications/"
+                    wovenLabel={woven ? artwork.weave.researchLabel : undefined}
+                  />
+                  <ol class="paper-list">
+                    {selectedPapers.map((entry) => {
+                      const illustration =
+                        !simpleHome && artwork.enabled && artwork.papers[entry.key];
+                      const showCitation =
+                        illustratedHome &&
+                        deskConfig.copyCitations &&
+                        getBoolField(entry, 'bibtex_show');
+                      const status = woven && artwork.weave.statuses[entry.key];
+                      const story =
+                        woven && artwork.weave.showStories && artwork.weave.questions[entry.key];
+                      const authors = linkAuthors(
+                        getAuthors(entry).split(', '),
+                        {},
+                        authorLastName,
+                      );
+                      const year = getYear(entry);
+                      const { abbr, note, award, arxiv, pdf } = entry.fields;
+                      const venue = getVenue(entry) || note;
+                      const pdfHref = pdf && (pdf.startsWith('http') ? pdf : `${pdfDir}${pdf}`);
+                      const href = withBase(`/publications/${entry.key}/`);
+                      return (
+                        <li>
+                          {!woven && illustration && (
+                            <img
+                              class="ink-sketch"
+                              src={withBase(illustration)}
+                              width="456"
+                              height="304"
+                              alt=""
+                              loading="lazy"
+                            />
                           )}
-                        </div>
-                        <h3 id={entry.key}>
-                          <a href={href}>
-                            {illustratedHome && deskConfig.paperStamps && illustration && (
-                              <PaperStamp src={illustration} year={year} />
-                            )}
-                            <span class="paper-title">
-                              {getTitle(entry)}
-                              {illustratedHome && <Arrow diagonal />}
-                            </span>
-                          </a>
-                        </h3>
-                        <p>
-                          {authors.map((a, i) => (
-                            <>
-                              {a.isSelf ? <strong>{a.name}</strong> : a.name}
-                              {i < authors.length - 1 && ', '}
-                            </>
-                          ))}
-                        </p>
-                        {!status && venue && <p>{venue}</p>}
-                        {story &&
-                          (illustratedHome ? (
-                            <p class="takeaway">{story.takeaway ?? story.answer}</p>
-                          ) : (
-                            <ResearchQuestion story={story} />
-                          ))}
-                        {(!woven || arxiv || pdfHref || showCitation) && (
-                          <div class="paper-links">
-                            {arxiv && (
-                              <a
-                                aria-describedby={entry.key}
-                                href={`https://arxiv.org/abs/${arxiv}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                  <path d="M10 5H4v15h15v-7M12 12 21 3m-7 0h7v7" />
-                                </svg>
-                                {labels.arxiv}
+                          <div class="paper-body">
+                            <div class="paper-meta">
+                              {abbr && <em>{abbr}</em>}
+                              {year > 0 && <span>{year}</span>}
+                              {status && <span>{status}</span>}
+                              {award && (
+                                <span class="award">{entry.fields.award_name ?? labels.award}</span>
+                              )}
+                            </div>
+                            <h3 id={entry.key}>
+                              <a href={href}>
+                                {illustratedHome && deskConfig.paperStamps && illustration && (
+                                  <PaperStamp src={illustration} year={year} />
+                                )}
+                                <span class="paper-title">
+                                  {getTitle(entry)}
+                                  {illustratedHome && !simpleHome && <Arrow diagonal />}
+                                </span>
                               </a>
-                            )}
-                            {pdfHref && (
-                              <a
-                                aria-describedby={entry.key}
-                                href={pdfHref}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                  <path d="M14 2H5v20h14V7l-5-5Zm0 0v6h5M9 12h6m-6 4h5" />
-                                </svg>
-                                {labels.pdf}
-                              </a>
-                            )}
-                            {showCitation && <CitationCopy entry={entry} />}
-                            {!woven && (
-                              <a aria-describedby={entry.key} href={href}>
-                                {labels.details} <Arrow />
-                              </a>
+                            </h3>
+                            <p>
+                              {authors.map((a, i) => (
+                                <>
+                                  {a.isSelf ? <strong>{a.name}</strong> : a.name}
+                                  {i < authors.length - 1 && ', '}
+                                </>
+                              ))}
+                            </p>
+                            {!status && venue && <p>{venue}</p>}
+                            {story &&
+                              (illustratedHome ? (
+                                <p class="takeaway">{story.takeaway ?? story.answer}</p>
+                              ) : (
+                                <ResearchQuestion story={story} />
+                              ))}
+                            {(!woven || arxiv || pdfHref || showCitation) && (
+                              <div class="paper-links">
+                                {arxiv && (
+                                  <a
+                                    aria-describedby={entry.key}
+                                    href={`https://arxiv.org/abs/${arxiv}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                  >
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                      <path d="M10 5H4v15h15v-7M12 12 21 3m-7 0h7v7" />
+                                    </svg>
+                                    {labels.arxiv}
+                                  </a>
+                                )}
+                                {pdfHref && (
+                                  <a
+                                    aria-describedby={entry.key}
+                                    href={pdfHref}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                  >
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                      <path d="M14 2H5v20h14V7l-5-5Zm0 0v6h5M9 12h6m-6 4h5" />
+                                    </svg>
+                                    {labels.pdf}
+                                  </a>
+                                )}
+                                {showCitation && <CitationCopy entry={entry} />}
+                                {!woven && (
+                                  <a aria-describedby={entry.key} href={href}>
+                                    {labels.details} <Arrow />
+                                  </a>
+                                )}
+                              </div>
                             )}
                           </div>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-            </section>
-          )}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  {site.selectedWork.enabled && site.selectedWork.featuredProject.enabled && (
+                    <FeaturedProject />
+                  )}
+                </section>
+              )}
 
-          {showNews && (
-            <section class="news" aria-labelledby="home-news">
-              <SectionHeading
-                id="home-news"
-                section={site.announcements}
-                href="/news/"
-                wovenLabel={woven ? artwork.weave.newsLabel : undefined}
-              />
-              <ul class:list={['dated-list', { 'scrollable-list': site.announcements.scrollable }]}>
-                {renderedAnnouncements.map(({ item, rendered: { Content } }) => {
-                  const summary = woven && artwork.weave.news[item.id];
-                  return (
-                    <li>
-                      {woven && (
-                        <svg
-                          class="diamond"
-                          aria-hidden="true"
-                          viewBox="0 0 20 20"
-                          fill="currentColor"
-                        >
-                          <path
-                            fill-rule="evenodd"
-                            d="M10 0 20 10 10 20 0 10ZM8 5h4v3h3v4h-3v3H8v-3H5V8h3Z"
-                          />
-                          <path d="m10 8 2 2-2 2-2-2Z" />
-                        </svg>
-                      )}
-                      <time datetime={isoDate(item.data.date).slice(0, 10)}>
-                        {formatDate(item.data.date, dateOptions)}
-                      </time>
-                      <div class="news-body">
-                        {summary ? (
-                          [
-                            summary.before,
-                            <a href={withBase(summary.href)}>{summary.label}</a>,
-                            summary.after,
-                          ]
-                        ) : (
-                          <Content />
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-              {illustratedHome &&
-                artwork.sections.news &&
-                (deskConfig.airMail && site.author.email ? (
-                  <AirMail />
-                ) : (
-                  <img
-                    class="news-sketch ink-sketch"
-                    width="860"
-                    height="418"
-                    loading="lazy"
-                    alt=""
-                    src={withBase(artwork.sections.news)}
+              {showNews && (
+                <section id="home-news-panel" class="news" aria-labelledby="home-news">
+                  <SectionHeading
+                    id="home-news"
+                    section={site.announcements}
+                    href="/news/"
+                    wovenLabel={woven ? artwork.weave.newsLabel : undefined}
                   />
-                ))}
-            </section>
-          )}
-        </div>
-      )
-    }
-    {!illustratedHome && site.selectedWork.enabled && <WorkIndex />}
-
-    <div class:list={['band', 'journal', { columns: allPosts.length > 0 }]}>
-      <section class="about" aria-labelledby="home-about">
-        <div class="about-heading">
-          <h2 id="home-about">{site.hero.aboutLabel}</h2>
-          {desk && <ProjectSketch image={desk} animation="steam" />}
-        </div>
-        {
-          site.hero.currently.length > 0 && (
-            <div class="currently">
-              <h3>{site.hero.currentlyLabel}</h3>
-              <ul>
-                {site.hero.currently.map((item) => (
-                  <li set:html={item} />
-                ))}
-              </ul>
+                  <ul
+                    class:list={[
+                      'dated-list',
+                      { 'scrollable-list': site.announcements.scrollable },
+                    ]}
+                  >
+                    {renderedAnnouncements.map(({ item, rendered: { Content } }) => {
+                      const summary = woven && artwork.weave.news[item.id];
+                      return (
+                        <li>
+                          {woven && !simpleHome && (
+                            <svg
+                              class="diamond"
+                              aria-hidden="true"
+                              viewBox="0 0 20 20"
+                              fill="currentColor"
+                            >
+                              <path
+                                fill-rule="evenodd"
+                                d="M10 0 20 10 10 20 0 10ZM8 5h4v3h3v4h-3v3H8v-3H5V8h3Z"
+                              />
+                              <path d="m10 8 2 2-2 2-2-2Z" />
+                            </svg>
+                          )}
+                          <time datetime={isoDate(item.data.date).slice(0, 10)}>
+                            {formatDate(item.data.date, dateOptions)}
+                          </time>
+                          <div class="news-body">
+                            {summary ? (
+                              [
+                                summary.before,
+                                <a href={withBase(summary.href)}>{summary.label}</a>,
+                                summary.after,
+                              ]
+                            ) : (
+                              <Content />
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {illustratedHome &&
+                    !simpleHome &&
+                    artwork.sections.news &&
+                    (deskConfig.airMail && site.author.email ? (
+                      <AirMail />
+                    ) : (
+                      <img
+                        class="news-sketch ink-sketch"
+                        width="860"
+                        height="418"
+                        loading="lazy"
+                        alt=""
+                        src={withBase(artwork.sections.news)}
+                      />
+                    ))}
+                </section>
+              )}
             </div>
-          )
-        }
-        <div class="bio">
-          <AboutContent />
-        </div>
-        {
-          illustratedHome && (
-            <SocialLinks
-              variant="inline"
-              include={artwork.weave.desk.aboutLinks}
-              class="about-links"
-            />
-          )
-        }
-      </section>
-      {
-        allPosts.length > 0 && (
-          <section class="writing" aria-labelledby="home-posts">
-            <SectionHeading
-              id="home-posts"
-              section={site.latestPosts}
-              href="/blog/"
-              wovenLabel={illustratedHome ? site.latestPosts.viewAllLabel : undefined}
-            />
+          )}
+          {!illustratedHome && site.selectedWork.enabled && <WorkIndex />}
 
-            <ul
-              class:list={[
-                'dated-list',
-                'posts',
-                { 'scrollable-list': site.latestPosts.scrollable },
-              ]}
-            >
-              {allPosts.map((post) => (
-                <li>
-                  <time datetime={isoDate(post.data.date).slice(0, 10)}>
-                    {formatDate(post.data.date, dateOptions)}
-                  </time>
-                  <a href={withBase(`/blog/${post.id}/`)}>
-                    {illustratedHome && <MarginDrawing src={artwork.posts[post.id]} />}
-                    {post.data.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )
-      }
-    </div>
-    {
-      illustratedHome && deskConfig.riverClock.enabled && (
-        <div class="river">
-          <RiverClock />
-        </div>
-      )
-    }
-  </div>
+          <div class:list={['band', 'journal', { columns: allPosts.length > 0 }]}>
+            <section id="home-about-panel" class="about" aria-labelledby="home-about">
+              <div class="about-heading">
+                <h2 id="home-about">{site.hero.aboutLabel}</h2>
+                {desk && <ProjectSketch image={desk} animation="steam" />}
+              </div>
+              {site.hero.currently.length > 0 && (
+                <div class="currently">
+                  <h3>{site.hero.currentlyLabel}</h3>
+                  <ul>
+                    {site.hero.currently.map((item) => (
+                      <li set:html={item} />
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <div class="bio">
+                <AboutContent />
+              </div>
+              {illustratedHome && (
+                <SocialLinks
+                  variant="inline"
+                  include={artwork.weave.desk.aboutLinks}
+                  class="about-links"
+                />
+              )}
+              {illustratedHome && !simpleHome && deskConfig.riverClock.enabled && (
+                <div class="river">
+                  <RiverClock />
+                </div>
+              )}
+            </section>
+            {allPosts.length > 0 && (
+              <section id="home-posts-panel" class="writing" aria-labelledby="home-posts">
+                <SectionHeading
+                  id="home-posts"
+                  section={site.latestPosts}
+                  href="/blog/"
+                  wovenLabel={illustratedHome ? site.latestPosts.viewAllLabel : undefined}
+                />
+
+                <ul
+                  class:list={[
+                    'dated-list',
+                    'posts',
+                    { 'scrollable-list': site.latestPosts.scrollable },
+                  ]}
+                >
+                  {allPosts.map((post) => (
+                    <li>
+                      <time datetime={isoDate(post.data.date).slice(0, 10)}>
+                        {formatDate(post.data.date, dateOptions)}
+                      </time>
+                      <a href={withBase(`/blog/${post.id}/`)}>
+                        {illustratedHome && !simpleHome && (
+                          <MarginDrawing src={artwork.posts[post.id]} />
+                        )}
+                        {post.data.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+        </HomeReading>
+      </div>
+    )
+  }
 </Base>
 
 <style>
@@ -392,13 +412,13 @@ if (woven && artwork.weave.firstPaper) {
   :global(html[data-woven]:has(.desk-home)) {
     --folio-width: min(94%, 90rem);
   }
-  :global(html[data-woven]:not([data-theme='dark']):has(.desk-home)) {
+  :global(html[data-woven]:not([data-theme='dark']):has(.desk-home:not(.simple-home))) {
     --global-bg-color: #fff9ef;
   }
-  :global(main:has(.desk-home)) {
+  :global(main:has(.desk-home, .academic)) {
     scroll-margin-top: var(--navbar-height);
   }
-  .desk-home :is(.masthead, .river) {
+  .desk-home:not(.simple-home) :is(.masthead, .river) {
     max-width: 106rem;
     margin-inline: calc(50% - min(50vw, 53rem));
     container-type: inline-size;
@@ -436,7 +456,7 @@ if (woven && artwork.weave.firstPaper) {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
   }
 
-  .columns > section + section {
+  .columns > section + section:not([role='tabpanel']) {
     border-left: 1px solid var(--global-divider-color);
     padding-left: var(--column-space);
   }
@@ -756,7 +776,7 @@ if (woven && artwork.weave.firstPaper) {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--band-space);
     }
-    .columns > section + section {
+    .columns > section + section:not([role='tabpanel']) {
       border-left: none;
       padding-left: 0;
       border-top: 1px solid var(--global-divider-color);
@@ -808,8 +828,8 @@ if (woven && artwork.weave.firstPaper) {
   }
 
   .desk-home {
-    --desk-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    --desk-gap: 5.6%;
+    --desk-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    --desk-gap: 7%;
     --tab-paper: #ffe49c;
     --tab-paper-blue: #bfe8f6;
     --tab-ink: #122047;
@@ -898,7 +918,7 @@ if (woven && artwork.weave.firstPaper) {
       grid-template-columns: var(--desk-columns);
       column-gap: var(--desk-gap);
     }
-    .desk-home .columns > section + section {
+    .desk-home .columns > section + section:not([role='tabpanel']) {
       border: none;
       padding: 0;
     }
@@ -910,6 +930,40 @@ if (woven && artwork.weave.firstPaper) {
     .desk-home .band {
       max-width: 38rem;
       margin-inline: auto;
+    }
+  }
+  :global(html[data-woven]:has(.simple-home)) {
+    --folio-width: min(88%, 57rem);
+  }
+  .simple-home .masthead {
+    width: 100%;
+    margin: 0;
+  }
+  .simple-home {
+    --desk-gap: 8%;
+  }
+  .simple-home .news li {
+    padding-left: 0;
+  }
+  .simple-home .posts li {
+    padding-block: 1rem;
+  }
+  .simple-home .posts li time {
+    font: 430 0.9rem/1.45 var(--font-sans);
+    color: var(--global-text-color-light);
+    letter-spacing: 0;
+  }
+  .simple-home .posts a {
+    font-weight: 490;
+  }
+  @media (width >= 44rem) {
+    .simple-home .posts li {
+      display: grid;
+      grid-template-columns: 8.75rem 1fr;
+      align-items: baseline;
+    }
+    .simple-home .posts li time {
+      margin: 0;
     }
   }
 </style>

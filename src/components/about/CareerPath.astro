@@ -1,0 +1,472 @@
+---
+import { site } from '@config/site';
+import { withBase } from '@utils/base';
+
+import Arrow from './Arrow.astro';
+const { stops, label } = site.artwork.weave.desk.academic.path;
+const count = stops.length;
+---
+
+<career-path style={`--count:${count};--step:${count - 1}`}>
+  <div class="map" aria-label={label} role="group">
+    <svg aria-hidden="true" class="rail" viewBox="0 0 840 44" preserveAspectRatio="none">
+      <path class="line" d="M0 7H840"></path>
+      <path class="south" d="M0 7 q8 0 12 8 q4 8 14 8 H814 q10 0 14 -8 q4 -8 12 -8"></path>
+      <path
+        class="branch"
+        d="M0 7 q7 0 11 4 q4 4 12 4 H355 c28 0 32 22 58 22 H539 c27 0 30 -22 58 -22 H817 q8 0 12 -4 q4 -4 11 -4"
+      ></path>
+    </svg>
+    <svg aria-hidden="true" class="rail-vertical" viewBox="0 0 34 216" preserveAspectRatio="none">
+      <path class="line" d="M19 0V216"></path>
+      <path class="south" d="M19 0 Q7 3 7 13 V203 Q7 213 19 216"></path>
+      <path
+        class="branch"
+        d="M19 0 Q13 5 13 12 V83 C13 95 28 95 28 107 V124 C28 135 13 135 13 147 V204 Q13 212 19 216"
+      ></path>
+    </svg>
+    {
+      stops.map((stop, i) => (
+        <a href={'#place-' + i} id={'stop-' + i} class="stop">
+          <span class="place-label">
+            <img width="56" height="56" src={withBase(site.cv.logos[stop.org].src)} alt="" />
+            <span>
+              <>
+                <strong>{stop.name}</strong>
+                <span class="position">{stop.role}</span>
+              </>
+            </span>
+          </span>
+          <span class="station" aria-hidden="true" />
+          <span class="date">{stop.when}</span>
+        </a>
+      ))
+    }
+    <span class="traveler" aria-hidden="true"></span>
+  </div>
+  <div class="notes">
+    {
+      stops.map((stop, i) => (
+        <section id={'place-' + i} aria-labelledby={'stop-' + i}>
+          <p>{stop.text}</p>
+          <div class="links">
+            {stop.links.map(([caption, url]) => (
+              <a href={withBase(url)}>
+                {caption}
+                <Arrow diagonal />
+              </a>
+            ))}
+          </div>
+        </section>
+      ))
+    }
+  </div>
+</career-path>
+<script>
+  class CareerPath extends HTMLElement {
+    private lifetime?: AbortController;
+    connectedCallback() {
+      const map = this.querySelector<HTMLElement>('.map')!;
+      const links = Array.from(map.querySelectorAll<HTMLAnchorElement>('.stop'));
+      const notes = this.querySelectorAll('section');
+      this.lifetime = new AbortController();
+      const { signal } = this.lifetime;
+      const compact = window.matchMedia('(width < 52rem)');
+      const direction = () =>
+        map.setAttribute('aria-orientation', compact.matches ? 'vertical' : 'horizontal');
+      const select = (which: number) => {
+        this.style.setProperty('--step', String(which));
+        links.forEach((a, i) => {
+          const active = i === which;
+          a.setAttribute('aria-selected', String(active));
+          a.tabIndex = active ? 0 : -1;
+          notes[i].inert = !active;
+          notes[i].setAttribute('aria-hidden', String(!active));
+        });
+      };
+      map.setAttribute('role', 'tablist');
+      direction();
+      compact.addEventListener('change', direction, { signal });
+      links.forEach((link, i) => {
+        link.setAttribute('role', 'tab');
+        link.setAttribute('aria-controls', notes[i].id);
+        notes[i].setAttribute('role', 'tabpanel');
+        link.addEventListener(
+          'click',
+          (e) => {
+            if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+            e.preventDefault();
+            select(i);
+          },
+          { signal },
+        );
+        link.addEventListener(
+          'keydown',
+          (e) => {
+            const keys: Record<string, number> = {
+              Home: 0,
+              End: links.length - 1,
+              ' ': i,
+              ArrowRight: (i + 1) % links.length,
+              ArrowLeft: (i - 1 + links.length) % links.length,
+            };
+            if (compact.matches) {
+              keys.ArrowDown = keys.ArrowRight;
+              keys.ArrowUp = keys.ArrowLeft;
+            }
+            if (!Object.hasOwn(keys, e.key) || e.metaKey || e.ctrlKey || e.altKey) return;
+            e.preventDefault();
+            select(keys[e.key]);
+            links[keys[e.key]].focus();
+          },
+          { signal },
+        );
+      });
+      const initial = links.findIndex((a) => a.hash === location.hash);
+      select(initial < 0 ? links.length - 1 : initial);
+      this.dataset.ready = '';
+    }
+    disconnectedCallback() {
+      this.lifetime?.abort();
+    }
+  }
+  if (!customElements.get('career-path')) customElements.define('career-path', CareerPath);
+</script>
+<style>
+  career-path {
+    --teal: #139a93;
+    --orange: #ee691b;
+    --size: 1.36rem;
+    --line-y: calc(100% - 3.92rem);
+    --offset: calc(50% / var(--count));
+    display: block;
+    margin-top: clamp(1.75rem, 4.1vw, 3.35rem);
+    border-bottom: var(--hair);
+    padding-bottom: 1.01rem;
+  }
+  :global([data-theme='dark']) career-path {
+    --teal: #40c1b8;
+    --orange: #ff9951;
+  }
+  .map {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  }
+  .rail,
+  .rail-vertical {
+    position: absolute;
+    pointer-events: none;
+    fill: none;
+    stroke-linecap: round;
+    stroke-width: 2;
+    overflow: visible;
+  }
+  .rail {
+    left: var(--offset);
+    width: calc(100% - 2 * var(--offset));
+    top: calc(var(--line-y) - 0.4375rem);
+    height: 2.75rem;
+  }
+  .rail-vertical {
+    display: none;
+  }
+  .map path {
+    vector-effect: non-scaling-stroke;
+  }
+  .line {
+    stroke: var(--blue);
+    stroke-width: 4;
+  }
+  .south {
+    stroke: var(--teal);
+  }
+  .branch {
+    stroke: var(--orange);
+  }
+  .stop {
+    position: relative;
+    display: grid;
+    grid-template-rows: 1fr 4.86rem 1.7rem;
+    justify-items: center;
+    align-items: center;
+    text-align: left;
+    padding: 0.37rem 0 0;
+    cursor: pointer;
+    color: var(--ink);
+    text-decoration: none;
+    border-radius: 4px;
+  }
+  .stop:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 0.1rem;
+  }
+  .stop:is(:hover, :focus-visible) strong {
+    color: var(--blue);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  .place-label {
+    display: flex;
+    align-items: center;
+    align-self: center;
+    gap: clamp(0.58rem, 1.14vw, 0.9rem);
+    min-width: 0;
+  }
+  .place-label img {
+    flex: none;
+    width: clamp(2.4rem, 4.74vw, 3.55rem);
+    aspect-ratio: 1;
+    object-fit: contain;
+  }
+  .place-label strong {
+    display: block;
+    font: 590 clamp(1.02rem, 1.86vw, 1.36rem)/1.15 var(--font-serif);
+    letter-spacing: -0.032em;
+  }
+  .position {
+    display: block;
+    color: var(--copy);
+    font: 420 clamp(0.83rem, 1.37vw, 1rem)/1.25 var(--font-sans);
+    margin-top: 0.14rem;
+  }
+  .date {
+    grid-row: 3;
+    font: 460 clamp(0.85rem, 1.43vw, 1rem)/1.5 var(--font-mono);
+    color: var(--copy);
+    letter-spacing: -0.03em;
+  }
+  .station,
+  .traveler {
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    box-sizing: border-box;
+    position: absolute;
+    top: var(--line-y);
+    translate: -50% -50%;
+    pointer-events: none;
+  }
+  .station {
+    left: 50%;
+    background: var(--global-bg-color);
+    border: 0.14rem solid var(--ink);
+  }
+  .stop:is(:hover, :focus-visible) .station {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 0.35rem var(--global-theme-tint);
+  }
+  .traveler {
+    display: none;
+    left: calc((var(--step) + 0.5) * 100% / var(--count));
+    background: var(--blue);
+    box-shadow:
+      0 0 0 0.29rem var(--global-bg-color),
+      0 0 0 0.44rem color-mix(in srgb, var(--blue) 65%, transparent);
+    z-index: 1;
+  }
+  [data-ready] .traveler {
+    display: block;
+  }
+  .notes {
+    margin: 1.55rem 2.7% 0 4.1%;
+  }
+  .notes section {
+    position: relative;
+    padding-left: 1.72rem;
+    scroll-margin-top: calc(var(--navbar-height) + 1rem);
+  }
+  .notes section::before {
+    content: '';
+    position: absolute;
+    top: 0.47rem;
+    left: 0;
+    width: 0.66rem;
+    height: 0.66rem;
+    border-radius: 50%;
+    background: var(--blue);
+  }
+  .notes p {
+    font: 420 clamp(0.97rem, 1.51vw, 1.08rem)/1.5 var(--font-sans);
+    letter-spacing: -0.015em;
+    margin: 0;
+    text-wrap: pretty;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.65rem;
+    align-items: center;
+  }
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.33rem;
+    min-height: 2.32rem;
+    color: var(--blue);
+    font: 465 0.961rem/1.4 var(--font-sans);
+  }
+  .links a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+  .links :global(svg) {
+    width: 1em;
+    height: 1em;
+  }
+  [data-ready] .notes {
+    display: grid;
+  }
+  [data-ready] section {
+    grid-area: 1/1;
+  }
+  [aria-hidden='true']:is(section) {
+    visibility: hidden;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-ready] .traveler {
+      transition:
+        left 0.45s cubic-bezier(0.22, 0.7, 0.2, 1),
+        top 0.45s cubic-bezier(0.22, 0.7, 0.2, 1);
+    }
+    [data-ready] section[aria-hidden='false'] {
+      animation: reveal 0.29s ease-out;
+    }
+    @keyframes reveal {
+      from {
+        opacity: 0;
+        translate: 0 0.35rem;
+      }
+    }
+    .station {
+      transition:
+        box-shadow 0.2s,
+        border-color 0.2s;
+    }
+  }
+  @media (width<52rem) {
+    career-path {
+      --size: 0.9rem;
+      --line-x: 1.1875rem;
+      margin-top: 1.38rem;
+      padding-bottom: 0.65rem;
+    }
+    .rail {
+      display: none;
+    }
+    .rail-vertical {
+      display: block;
+      top: var(--offset);
+      height: calc(100% - 2 * var(--offset));
+      width: 2.125rem;
+      left: 0;
+    }
+    .line {
+      stroke-width: 3;
+    }
+    .map {
+      grid-template-columns: 1fr;
+      grid-template-rows: repeat(var(--count), 1fr);
+    }
+    .stop {
+      grid-template-rows: 1fr;
+      grid-template-columns: minmax(0, 1fr) auto;
+      justify-items: start;
+      gap: 0.62rem;
+      padding: 0.68rem 0.15rem 0.68rem 3rem;
+    }
+    .station {
+      left: var(--line-x);
+      top: 50%;
+      border-width: 2px;
+    }
+    .traveler {
+      left: var(--line-x);
+      top: calc((var(--step) + 0.5) * 100% / var(--count));
+      box-shadow:
+        0 0 0 0.18rem var(--global-bg-color),
+        0 0 0 0.3rem color-mix(in srgb, var(--blue) 70%, transparent);
+    }
+    .place-label img {
+      width: 2.1rem;
+    }
+    .place-label strong {
+      font-size: 1.09rem;
+    }
+    .position {
+      font-size: 0.83rem;
+      margin-top: 0.04rem;
+    }
+    .date {
+      grid-row: 1;
+      grid-column: 2;
+      font-size: clamp(0.68rem, 2.9vw, 0.83rem);
+    }
+    .notes {
+      margin: 1rem 0 0 0.82rem;
+    }
+    .notes section {
+      padding-left: 1.28rem;
+    }
+    .notes section:before {
+      width: 0.59rem;
+      height: 0.59rem;
+    }
+    .notes p,
+    .links a {
+      font-size: 0.92rem;
+    }
+    .links {
+      gap: 0 1rem;
+    }
+  }
+  @media (width<27rem) {
+    .stop {
+      padding-left: 2.55rem;
+    }
+    .place-label {
+      gap: 0.5rem;
+    }
+    .place-label img {
+      width: 1.9rem;
+    }
+    .place-label strong {
+      font-size: 1rem;
+    }
+    .date {
+      max-width: 8.7em;
+      text-align: right;
+      line-height: 1.2;
+    }
+  }
+  @container academic (width < 17rem) {
+    .stop {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      gap: 0.2rem;
+      padding-left: 1.95rem;
+      align-content: center;
+      overflow-wrap: anywhere;
+    }
+    .place-label img {
+      display: none;
+    }
+    .date {
+      grid-area: 2 / 1;
+      text-align: left;
+      max-width: none;
+    }
+    .notes {
+      margin-inline: 0;
+      overflow-wrap: anywhere;
+    }
+    .notes section {
+      min-width: 0;
+      padding-left: 0;
+    }
+    .notes section::before {
+      display: none;
+    }
+  }
+</style>

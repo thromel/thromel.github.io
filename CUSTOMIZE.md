@@ -160,6 +160,7 @@ socials: {
 Edit `src/data/about.mdx` to change the biography. The homepage draws from these sources.
 
 - **Selected research** uses entries with `selected = {true}` in `src/data/papers.bib`. Keep submission status in `note` for papers without a venue. Drawings are optional and keyed by BibTeX identifier in `site.artwork.papers`.
+- **Featured project** follows the selected papers on the homepage. Set `site.selectedWork.featuredProject.enabled` to `false` to hide it. The `id` points to a project in `src/content/projects/` and supplies the title and GitHub link. Edit `summary`, `caption` and `outcomes` together when switching studies. The chart uses one dot per task and lists the count for each outcome. The default counts come from `src/config/scoped-memory.ts`.
 - **News** appears alongside research on wide screens and follows it on narrow screens. The timeline uses up to `site.announcements.limit` items from `src/content/announcements/`. A section spans the full width when the other one is hidden.
 - **Selected work** uses the ordered project IDs in `site.selectedWork.projects`. Each ID matches a filename in `src/content/projects/`. Set `site.selectedWork.summaries[id]` to override its description on the homepage.
 - **Latest posts** appears next to About and shows up to `site.latestPosts.limit` published, visible posts from `src/content/posts/`.
@@ -203,13 +204,25 @@ across pages. Illustrated section headings use the homepage flower and a red thr
 Turn off just `weave.enabled` to restore the skyline and pen marks.
 The following settings live under `site.artwork.weave`.
 
-- Set **`desk.enabled`** to lead with the illustrated introduction, research questions
+- Set **`desk.enabled`** to lead with the introduction, research questions
   and selected tools. Turn it off to use the original woven project list. Both layouts
-  keep the thread, selected papers, news, About and latest posts. Edit `desk.lead`
+  keep selected papers, news, About and latest posts. Edit `desk.lead`
   (the opening sentence, split around the highlighted `topic`), `desk.bio`
   (trusted HTML paragraphs), `desk.links` (social keys), `desk.location` and `desk.back`
   to customize the introduction and footer. The longer biography comes from
   `src/data/about.mdx`. Set `desk.aboutLinks` to choose which social links follow it.
+- **`desk.simple`** is on by default. It keeps the author portrait, profile links,
+  Ask, research and tools. It omits the animated desk, journey, river clock and
+  decorative drawings on the homepage. Set it to `false` for the illustrated
+  version, including the interactive shortcuts described below. Neither setting
+  changes the artwork on other pages.
+- **`desk.academic.enabled`** uses a portrait, academic affiliations, linked profile, dated news and illustrated research entries on the simple homepage. Use `academic.path.enabled` for the interactive timeline. Each entry in `academic.path.stops` includes the organization key from `site.cv.logos`, name, role, date, description and links. The last entry opens first. Figure paths and descriptions use bibliography keys in `academic.studies`. The bibliography supplies titles, credits, year and resources. Set this option to false to return to the compact version.
+- **`desk.readingTabs.enabled`** groups writing, papers, news and the biography below
+  the research and tools. The first available section opens by default. Edit
+  `desk.readingTabs.label`, `writing` and `papers` for the tab labels. The other
+  labels follow the existing News and About settings. Links to a heading, paper
+  or river clock reveal its section. Without JavaScript, or with this option
+  disabled, the sections appear together.
 - **`desk.researchLead`** highlights the opening sentence and links it to the research
   questions. With this off, or without research questions, the sentence is part of the
   first biography paragraph.
@@ -262,7 +275,7 @@ The following settings live under `site.artwork.weave`.
   a logo to each stop with an `organization` matching a key in `site.cv.logos`.
   The number follows the order of `stops`. Select either city to open the first or
   last ticket directly. Turn this setting off for text-only stops and city labels.
-- **`desk.riverClock.enabled`** ends the illustrated homepage with a time comparison.
+- **`desk.riverClock.enabled`** ends the About section with a time comparison.
   Match `originZone` and `destinationZone` to the two city labels using IANA time zone
   names. The browser calculates both dates from the same instant, including daylight
   saving changes. On browsers with time zone data from before IANA 2026c, the

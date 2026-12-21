@@ -145,6 +145,91 @@ export const site = {
       /** Lead the homepage with the illustrated coding desk, research questions and tools. */
       desk: {
         enabled: true,
+        /** Use a portrait and text on the homepage. Other pages keep their artwork. */
+        simple: true,
+        /** Show the academic profile with affiliations, news and illustrated paper summaries. */
+        academic: {
+          enabled: true,
+          focus:
+            'I study the <strong>reliability of AI agents</strong>. I’m interested in how hidden cues steer their choices, what coding agents remember, and how they diagnose software failures.',
+          links: ['email', 'scholar_userid', 'github_username', 'linkedin_username', 'cv_pdf'],
+          /** Link each stop on the academic timeline to work completed there. */
+          path: {
+            enabled: true,
+            label: 'Education and experience',
+            stops: [
+              {
+                name: 'BUET',
+                org: 'Bangladesh University of Engineering and Technology',
+                role: 'B.Sc.',
+                when: '2018 – 2023',
+                text: 'I studied Computer Science and Engineering at BUET in Dhaka, where I earned a place on the Dean’s List.',
+                links: [
+                  ['Education', '/cv/#education'],
+                  ['BUET', 'https://www.buet.ac.bd/'],
+                ],
+              },
+              {
+                name: 'IQVIA',
+                org: 'IQVIA',
+                role: 'Software engineer',
+                when: '2023 – 2026',
+                text: 'At IQVIA, I built a copilot that let healthcare analysts preview dashboard changes before approving them.',
+                links: [
+                  ['Engineering experience', '/cv/#experience'],
+                  ['Awards', '/cv/#awards'],
+                ],
+              },
+              {
+                name: 'UIUC',
+                org: 'UIUC',
+                role: 'Research intern',
+                when: 'Summer 2026',
+                text: 'In Prof. Tianyin Xu’s group, I turned two real outages into tests of whether AI agents can diagnose a failure.',
+                links: [
+                  ['SREGym field report', 'https://sregym.com/blog/postmortems-to-sre-benchmarks'],
+                  ['Scheduling #821', 'https://github.com/SREGym/SREGym/pull/821'],
+                  ['Networking #828', 'https://github.com/SREGym/SREGym/pull/828'],
+                ],
+              },
+              {
+                name: 'University of Alberta',
+                org: 'University of Alberta',
+                role: 'M.Sc.',
+                when: '2026 – present',
+                text: 'At Alberta, I study how people control AI memory and how models turn written requirements into database schemas.',
+                links: [
+                  ['Scoped Memory', '/projects/scoped-memory/'],
+                  ['Text2Schema', '/projects/text2schema/'],
+                ],
+              },
+            ],
+          },
+          research: 'Selected research',
+          software: 'Software',
+          overview: 'Overview',
+          more: 'Full bio',
+          expand: 'Enlarge figure',
+          close: 'Close figure',
+          studies: {
+            romel2026shift: {
+              image: 'shift-audit.webp',
+              alt: 'The SHIFT audit compares choices on matched tasks with and without a hidden cue.',
+              venue: 'ACL Rolling Review',
+            },
+            siddiq2027rce: {
+              image: 'hosting-method.png',
+              alt: 'Study design across five model hosting platforms, spanning repositories, documentation and developer discussions.',
+            },
+          } as Record<string, { image: string; alt: string; venue?: string }>,
+        },
+        /** Show one supporting section at a time below research and tools. */
+        readingTabs: {
+          enabled: true,
+          label: 'More from the portfolio',
+          writing: 'Writing',
+          papers: sectionTitles.publications,
+        },
         /** Turn the painted sky and notebook into shortcuts for the theme and research. */
         shortcuts: true,
         /** Link to the code behind the research questions and tools on the homepage. */
@@ -154,7 +239,7 @@ export const site = {
         lead: {
           before: 'I study how ',
           topic: 'coding agents',
-          after: ' make decisions and how to spot mistakes.',
+          after: ' make decisions and where they go wrong.',
         },
         /** Pair the thread stops with CV logos and a streetcar ticket. */
         tickets: true,
@@ -178,11 +263,10 @@ export const site = {
         night: sketch('coding-night'),
         bio: [
           'I’m an M.Sc. student in Computing Science at the <a href="https://www.ualberta.ca/en/computing-science/index.html">University of Alberta</a>, advised by <a href="https://homepage.zhouyang.me/">Dr. Zhou Yang</a> in the <a href="https://u-a-goose.github.io/">U-A-Goose lab</a>.',
-          'I built healthcare analytics tools at <a href="https://www.iqvia.com/">IQVIA</a> and studied systems reliability at UIUC.',
         ],
         links: ['email', 'github_username', 'scholar_userid', 'cv_pdf'] as SocialKey[],
         aboutLinks: ['linkedin_username', 'orcid_id', 'rss_icon'] as SocialKey[],
-        papersTitle: 'Selected papers',
+        papersTitle: 'Selected research',
         // Decorative code on the laptop. Its screen also opens the portfolio assistant.
         code: [
           'choice = agent.act(obs)',
@@ -191,15 +275,14 @@ export const site = {
           '    return audit.report()',
         ],
         research: {
-          title: 'Research questions',
+          title: 'Research',
           entries: [
             {
               id: 'shift',
               bookmark: 'SHIFT',
-              title: 'Can someone steer an agent’s choice without making it fail?',
+              title: 'Can a hidden cue steer an agent’s choice?',
               summary: {
-                before:
-                  'We compared shopping choices with and without a hidden cue favoring one valid option. SHIFT detected its effect in ',
+                before: 'In shopping tasks, SHIFT detected steering in ',
                 highlight: '75–100%',
                 after: ' of cases for models trained on the cue and 0% for clean models.',
               },
@@ -214,8 +297,8 @@ export const site = {
               bookmark: 'SREGym',
               title: 'Can an AI agent diagnose a real outage?',
               summary:
-                'With Tianyin Xu’s group, I turned two outage reports into tests for AI agents. Each agent must trace a failure to the wrong job priority or a missing network label.',
-              detail: 'UIUC summer internship · SREGym post',
+                'At UIUC, I turned two outages into tests for agents. Could they spot a job priority error or a missing network label?',
+              detail: 'SREGym field report',
               href: 'https://sregym.com/blog/postmortems-to-sre-benchmarks',
               sources: [
                 { label: 'Scheduling #821', href: 'https://github.com/SREGym/SREGym/pull/821' },
@@ -232,24 +315,21 @@ export const site = {
           entries: [
             {
               id: 'ctxhelm',
-              detail:
-                'My Rust tool uses tests, Git history and code structure to suggest which files an agent should read before editing.',
+              detail: 'Suggests which files a coding agent should read before editing.',
               image: sketch('wheel'),
               height: 281,
               animation: 'steer',
             },
             {
               id: 'contextledger',
-              detail:
-                'I use this prototype to measure which facts a coding agent keeps or loses when it summarizes a long session.',
+              detail: 'Tracks what an agent forgets when it summarizes a session.',
               image: sketch('journal'),
               height: 231,
               animation: 'underline',
             },
             {
               id: 'patchsmith',
-              detail:
-                'This tool tests an agent’s proposed fix in a sandbox and saves the patch and test results for review.',
+              detail: 'Tests an agent’s patch in a sandbox and saves the results.',
               image: sketch('anvil'),
               height: 280,
               animation: 'strike',
@@ -555,6 +635,12 @@ export const site = {
       } as Record<string, string>,
       /** Short linked announcements for the homepage, keyed by Markdown entry ID. */
       news: {
+        '2026-09-01-starting-m-sc-study-at-the-university-of-alberta': {
+          before: 'I joined the ',
+          label: 'U-A-Goose lab',
+          href: 'https://u-a-goose.github.io/',
+          after: ' at the University of Alberta.',
+        },
         '2026-10-12-paper-submitted-to-acl-arr-2026': {
           before: 'We submitted ',
           label: 'Choice as an Attack',
@@ -562,10 +648,10 @@ export const site = {
           after: ' to ACL Rolling Review.',
         },
         '2026-09-27-tianyin-xu-post-on-sregym-summer-work': {
-          before: 'We wrote about building ',
-          label: 'SRE benchmarks',
+          before: 'Our ',
+          label: 'SREGym field report',
           href: 'https://sregym.com/blog/postmortems-to-sre-benchmarks',
-          after: ' from incident reports.',
+          after: ' on turning outages into benchmarks is out.',
         },
       } as Record<string, { before: string; label: string; href: string; after: string }>,
     },
@@ -1005,6 +1091,18 @@ export const site = {
   },
 
   selectedWork: {
+    /** Show one research project and its study results after the selected papers. */
+    featuredProject: {
+      enabled: true,
+      id: memory.slug,
+      label: 'Research project',
+      summary:
+        'I built a chat assistant that lets people set exceptions to saved preferences. In a study with ten people, 12 of 19 suggested exceptions stayed hidden in unopened memory cards.',
+      caption: 'Suggested exceptions across 20 tasks',
+      outcomes: memory.suggestions,
+      open: 'View project',
+      source: 'Source code',
+    },
     /** Show the selected work (projects) section on the about page. */
     enabled: true,
     /** Share one large illustration between project links on wide screens with a pointer. */
@@ -1294,4 +1392,5 @@ export const site = {
 
 export const wovenTheme = site.artwork.enabled && site.artwork.scenes && site.artwork.weave.enabled;
 export const illustratedHome = wovenTheme && site.artwork.weave.desk.enabled;
+export const simpleHome = illustratedHome && site.artwork.weave.desk.simple;
 export type SiteConfig = typeof site;

@@ -1,6 +1,6 @@
 ---
 import type { NavDropdown, NavItem, NavLeaf } from '@config/site';
-import { illustratedHome, site, wovenTheme } from '@config/site';
+import { illustratedHome, simpleHome, site, wovenTheme } from '@config/site';
 import { withBase } from '@utils/base';
 
 import ThemeToggle from './ThemeToggle.astro';
@@ -27,6 +27,7 @@ function hasActiveChild(item: NavDropdown): boolean {
 }
 
 const { items, labels } = site.navbar;
+const simple = simpleHome && isActive('/');
 const { artwork } = site;
 const { terminal } = artwork.weave;
 const hasAsk = illustratedHome && terminal.enabled;
@@ -45,7 +46,11 @@ const showAsk =
       {
         artwork.enabled && artwork.signature ? (
           <svg
-            class:list={['signature', 'ink-sketch', { signing: artwork.motion && isActive('/') }]}
+            class:list={[
+              'signature',
+              'ink-sketch',
+              { signing: artwork.motion && isActive('/') && !simple },
+            ]}
             role="img"
             aria-label={site.author.name}
             viewBox="0 0 536 190"
@@ -185,7 +190,7 @@ const showAsk =
         )
       }
       {
-        wovenTheme && artwork.weave.ascii && (
+        !simple && wovenTheme && artwork.weave.ascii && (
           <button
             type="button"
             data-ascii-toggle

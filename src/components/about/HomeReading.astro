@@ -1,0 +1,247 @@
+---
+import { illustratedHome, site } from '@config/site';
+
+interface Props {
+  showPapers: boolean;
+  showNews: boolean;
+  showWriting: boolean;
+}
+
+const { showPapers, showNews, showWriting } = Astro.props;
+const { readingTabs } = site.artwork.weave.desk;
+const tabs = [
+  { id: 'home-posts', label: readingTabs.writing, show: showWriting },
+  { id: 'home-papers', label: readingTabs.papers, show: showPapers },
+  { id: 'home-news', label: site.announcements.title, show: showNews },
+  { id: 'home-about', label: site.hero.aboutLabel, show: true },
+].filter((item) => item.show);
+---
+
+{
+  illustratedHome && readingTabs.enabled && tabs.length > 1 ? (
+    <home-reading>
+      <div role="tablist" aria-label={readingTabs.label} hidden>
+        {tabs.map(({ id, label }) => (
+          <button type="button" role="tab" id={id + '-tab'} aria-controls={id + '-panel'}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <slot />
+    </home-reading>
+  ) : (
+    <slot />
+  )
+}
+
+<script>
+  // Until the tabs are ready, the original sections remain readable in document order.
+  class HomeReading extends HTMLElement {
+    private controller?: AbortController;
+
+    connectedCallback() {
+      const list = this.querySelector<HTMLElement>('[role="tablist"]')!;
+      const tabs = Array.from(list.querySelectorAll('button'));
+      const panels = tabs.map(
+        (tab) => this.querySelector<HTMLElement>('#' + tab.getAttribute('aria-controls'))!,
+      );
+      this.controller = new AbortController();
+      const { signal } = this.controller;
+
+      function select(active: number) {
+        tabs.forEach((tab, index) => {
+          const selected = index === active;
+          tab.tabIndex = selected ? 0 : -1;
+          tab.setAttribute('aria-selected', String(selected));
+          panels[index].hidden = !selected;
+        });
+      }
+
+      const followLink = () => {
+        const target = document.getElementById(location.hash.slice(1));
+        if (!target) return;
+        const index = panels.findIndex((panel) => panel.contains(target));
+        if (index < 0) return;
+        select(index);
+        if (target.tagName === 'H2') {
+          this.scrollIntoView({ block: 'start' });
+          tabs[index].focus({ preventScroll: true });
+        } else {
+          target.scrollIntoView({ block: 'start' });
+        }
+      };
+
+      tabs.forEach((tab, index) => {
+        panels[index].setAttribute('role', 'tabpanel');
+        panels[index].tabIndex = 0;
+        tab.addEventListener(
+          'click',
+          () => {
+            select(index);
+            // Keep a reload or Back from a post on the same section.
+            history.replaceState(
+              history.state,
+              '',
+              '#' + panels[index].getAttribute('aria-labelledby'),
+            );
+          },
+          { signal },
+        );
+        tab.addEventListener(
+          'keydown',
+          (event) => {
+            let next: number;
+            switch (event.key) {
+              case 'ArrowRight':
+                next = (index + 1) % tabs.length;
+                break;
+              case 'ArrowLeft':
+                next = (index + tabs.length - 1) % tabs.length;
+                break;
+              case 'Home':
+                next = 0;
+                break;
+              case 'End':
+                next = tabs.length - 1;
+                break;
+              default:
+                return;
+            }
+            event.preventDefault();
+            tabs[next].focus();
+            tabs[next].click();
+          },
+          { signal },
+        );
+      });
+      select(0);
+      list.hidden = false;
+      this.dataset.ready = '';
+      followLink();
+      // Astro's router uses popstate for same-page links. Native anchors use hashchange.
+      window.addEventListener('popstate', followLink, { signal });
+      window.addEventListener('hashchange', followLink, { signal });
+    }
+
+    disconnectedCallback() {
+      this.controller?.abort();
+    }
+  }
+
+  if (!customElements.get('home-reading')) customElements.define('home-reading', HomeReading);
+</script>
+
+<style>
+  home-reading {
+    display: block;
+    container-type: inline-size;
+    scroll-margin-top: calc(var(--navbar-height) + 1rem);
+  }
+
+  [role='tablist']:not([hidden]) {
+    display: flex;
+    gap: clamp(1rem, 3vw, 2.3rem);
+    flex-wrap: wrap;
+    align-items: center;
+    border-bottom: 1px solid var(--global-divider-color);
+  }
+
+  button {
+    position: relative;
+    min-height: 3.3rem;
+    cursor: pointer;
+    color: var(--global-text-color-light);
+    font: 490 clamp(1.1rem, 1.6vw, 1.28rem)/1.15 var(--font-serif);
+  }
+  button:is(:hover, :focus-visible) {
+    color: var(--global-theme-color);
+  }
+  button[aria-selected='true'] {
+    color: var(--global-text-color);
+    font-weight: 620;
+  }
+  button[aria-selected='true']::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 2px;
+    background: var(--thread-color);
+  }
+
+  home-reading[data-ready] {
+    margin-block: 1.4rem 2.5rem;
+    position: relative;
+  }
+  home-reading[data-ready] :global(.band) {
+    display: contents;
+  }
+  home-reading[data-ready] :global(.band > section[hidden]) {
+    display: none;
+  }
+  home-reading[data-ready] :global(.band > section:not([hidden])) {
+    max-width: none;
+    padding: 0;
+    border: 0;
+    margin: 0;
+  }
+  home-reading[data-ready] :global(.updates > section:not([hidden])) {
+    padding-top: 1.25rem;
+  }
+  home-reading[data-ready] :global(.band h2) {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  home-reading[data-ready] :global(.band header) {
+    margin: 0;
+  }
+  home-reading[data-ready] :global(.band header a) {
+    position: absolute;
+    inset: 0 0 auto auto;
+    height: 3.3rem;
+    font-size: 1rem;
+  }
+  home-reading[data-ready] :global(.writing .posts) {
+    margin-top: 0;
+  }
+  home-reading[data-ready] :global(.paper-list),
+  home-reading[data-ready] :global(.news .dated-list),
+  home-reading[data-ready] :global(.about .bio) {
+    max-width: 47rem;
+  }
+  home-reading[data-ready] :global(.about .bio) {
+    padding-top: 1.4rem;
+  }
+  home-reading[data-ready] :global(.about-heading) {
+    display: contents;
+  }
+  home-reading[data-ready] :global(.about-heading .desk) {
+    float: right;
+    margin: 1.4rem 0 1rem 2rem;
+  }
+
+  @container (width < 39rem) {
+    home-reading[data-ready] :global(.band > section:not([hidden])) {
+      display: flex;
+      flex-direction: column;
+    }
+    home-reading[data-ready] :global(.band header) {
+      order: 1;
+      align-self: flex-start;
+    }
+    home-reading[data-ready] :global(.band header a) {
+      position: static;
+    }
+    home-reading[data-ready] :global(.about-heading .desk) {
+      display: none;
+    }
+    [role='tablist']:not([hidden]) {
+      justify-content: space-between;
+      gap: 0.35rem;
+    }
+  }
+</style>

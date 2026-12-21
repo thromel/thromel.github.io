@@ -6,6 +6,15 @@ const siteSource = readFileSync(new URL('../src/config/site.ts', import.meta.url
 const configuredAuthorName =
   siteSource.match(/author:\s*\{[\s\S]*?name:\s*'([^']+)'/)?.[1] ?? 'Home';
 
+// Gate illustration checks on the configured layout so missing elements cannot skip their own tests.
+const simpleHome =
+  siteSource.match(/\bdesk:\s*\{[\s\S]*?\bsimple:\s*(true|false)\b/)?.[1] === 'true';
+const academicHome = simpleHome && /\bacademic:\s*\{\s*enabled:\s*true\b/.test(siteSource);
+const careerPath = academicHome && /\bpath:\s*\{\s*enabled:\s*true\b/.test(siteSource);
+const homePortrait = academicHome ? '.identity img.portrait' : '.hero .medallion .profile img';
+const contactLinks = academicHome ? '.identity .contacts' : '.hero-links';
+const homePapers = '[aria-labelledby="home-papers"] ol';
+
 const CORE_ROUTES = [
   '/',
   '/publications/',
@@ -26,87 +35,302 @@ test('homepage loads with author name in title', async ({ page }) => {
   await expect(page.locator('main')).toBeVisible();
 });
 
-test('the illustrated overview and supporting sections stay in reading order on mobile', async ({
-  page,
-}) => {
+if (simpleHome) {
+  test('the homepage uses the current static author photo', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    const portrait = page.locator(homePortrait);
+    await expect(portrait).toBeVisible();
+    await expect(portrait).toHaveAttribute('alt', configuredAuthorName);
+    const avatar = siteSource.match(/author:\s*\{[\s\S]*?avatar:\s*'([^']+)'/)?.[1];
+    expect(avatar).toBeTruthy();
+    await expect(portrait).toHaveAttribute('src', avatar!);
+    await expect
+      .poll(() => portrait.evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .toBeGreaterThan(0);
+    await expect(page.locator('.signature')).toBeVisible();
+    await expect(page.locator('.signature path').first()).toHaveCSS('animation-name', 'none');
+    await expect(
+      page.locator(
+        'woven-journey, river-clock, [data-flip-portrait], .sky-switch, .catalogue .spot, footer img',
+      ),
+    ).toHaveCount(0);
+    await expect(page.locator('[data-ascii-toggle]')).toHaveCount(0);
+  });
+}
+
+if (simpleHome && !academicHome) {
+  test('the compact reading tabs stay free of artwork', async ({ page }) => {
+    await page.goto('/');
+    for (const tab of ['Writing', 'Research', 'News', 'About']) {
+      await page.getByRole('tab', { name: tab }).click();
+      await expect(page.getByRole('tabpanel')).toHaveCount(1);
+      await expect(page.locator('main img')).toHaveCount(1);
+      await expect(
+        page.locator(
+          'main canvas, main svg image, main .margin-drawing, main .stamp, main project-sketch',
+        ),
+      ).toHaveCount(0);
+    }
+  });
+}
+
+if (careerPath) {
+  test('the academic timeline connects roles to relevant work by pointer and keyboard', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const path = page.getByRole('tablist', { name: 'Education and experience' });
+    const active = path.getByRole('tab', { selected: true });
+    const panel = page.getByRole('tabpanel');
+    await expect(path.getByRole('tab')).toHaveCount(4);
+    for (const [width, orientation, next] of [
+      [1280, 'horizontal', 'ArrowRight'],
+      [320, 'vertical', 'ArrowDown'],
+    ] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect(path).toHaveAttribute('aria-orientation', orientation);
+      await expect(active).toHaveAccessibleName(/University of Alberta/);
+      await expect(panel).toHaveCount(1);
+      await expect(panel.getByRole('link', { name: 'Scoped Memory' })).toHaveAttribute(
+        'href',
+        '/projects/scoped-memory/',
+      );
+      await path.getByRole('tab', { name: /BUET/ }).click();
+      await expect(panel.getByRole('link', { name: 'Education' })).toHaveAttribute(
+        'href',
+        '/cv/#education',
+      );
+      await active.press(next);
+      await expect(active).toHaveAccessibleName(/IQVIA/);
+      await expect(active).toBeFocused();
+      await expect(panel.getByRole('link', { name: 'Awards' })).toHaveAttribute(
+        'href',
+        '/cv/#awards',
+      );
+      await active.press(next);
+      await expect(active).toHaveAccessibleName(/UIUC/);
+      await expect(panel.getByRole('link', { name: 'SREGym field report' })).toHaveAttribute(
+        'href',
+        'https://sregym.com/blog/postmortems-to-sre-benchmarks',
+      );
+      for (const id of [821, 828]) {
+        await expect(panel.getByRole('link', { name: new RegExp('#' + id) })).toHaveAttribute(
+          'href',
+          'https://github.com/SREGym/SREGym/pull/' + id,
+        );
+      }
+      await active.press('End');
+      await expect(active).toHaveAccessibleName(/University of Alberta/);
+      await expect(active).toBeFocused();
+      await expect(page.locator('html')).toHaveJSProperty('scrollWidth', width);
+    }
+  });
+}
+
+if (academicHome) {
+  test('research figures enlarge and restore keyboard focus to the correct paper', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const figures = page.locator(homePapers).getByRole('link', { name: /Enlarge figure/ });
+    await expect(figures).toHaveCount(2);
+    const zoom = page.getByRole('dialog', { name: 'Enlarge figure' });
+    for (const link of await figures.all()) {
+      await link.press('Enter');
+      const img = zoom.getByRole('img');
+      const source = await link.evaluate((a: HTMLAnchorElement) => a.href);
+      await expect(img).toHaveJSProperty('src', source);
+      await expect
+        .poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth))
+        .toBeGreaterThan(0);
+      await page.keyboard.press('Escape');
+      await expect(zoom).toBeHidden();
+      await expect(link).toBeFocused();
+    }
+  });
+}
+
+test('the overview, research, tools and reading tabs stay in reading order', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
-  await expect(page.locator('.home.woven .hero .medallion')).toBeVisible();
-  const headings = page.locator('main #hero-name, main h2[id^="home-"]');
+  await expect(page.locator(homePortrait)).toBeVisible();
+  if (academicHome) {
+    for (const width of [1280, 960, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 850 });
+      const [profile, research, news] = await page
+        .locator('.identity, .research, .announcements')
+        .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON()));
+      expect(profile.bottom).toBeLessThanOrEqual(research.top);
+      if (width >= 960) {
+        expect(research.right).toBeLessThanOrEqual(news.left);
+        expect(research.top).toBeLessThan(news.bottom);
+        expect(news.top).toBeLessThan(research.bottom);
+      } else expect(research.bottom).toBeLessThanOrEqual(news.top);
+      await expect(page.locator('html')).toHaveJSProperty('scrollWidth', width);
+    }
+    return;
+  }
+  const headings = page.locator('main #hero-name, main #home-questions, main #home-work');
   expect(await headings.evaluateAll((nodes) => nodes.map((node) => node.id))).toEqual([
     'hero-name',
     'home-questions',
     'home-work',
-    'home-papers',
-    'home-news',
-    'home-about',
-    'home-posts',
   ]);
+  const tablist = page.locator('home-reading').getByRole('tablist');
+  await expect(tablist).toBeVisible();
 
   for (const width of [1280, 960, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 850 });
-    const [hero, ...sections] = await headings.evaluateAll((nodes) =>
+    // Measure in a single layout pass while fonts and breakpoints settle.
+    const [hero, research, tools, reading] = await headings.or(tablist).evaluateAll((nodes) =>
       nodes.map((node) => {
-        const { top, bottom, left, right } = node.closest('section')!.getBoundingClientRect();
+        const { top, bottom, left, right } = (
+          node.closest('section') ?? node
+        ).getBoundingClientRect();
         return { top, bottom, left, right };
       }),
     );
-    let bottom = hero.bottom;
-    for (let index = 0; index < sections.length; index += 2) {
-      const [left, right] = sections.slice(index, index + 2);
-      expect(bottom).toBeLessThanOrEqual(Math.min(left.top, right.top));
-      if (width >= 960) {
-        expect(left.right).toBeLessThanOrEqual(right.left);
-        expect(Math.max(left.top, right.top)).toBeLessThan(Math.min(left.bottom, right.bottom));
-      } else {
-        expect(left.bottom).toBeLessThanOrEqual(right.top);
-      }
-      bottom = Math.max(left.bottom, right.bottom);
+    expect(hero.bottom).toBeLessThanOrEqual(Math.min(research.top, tools.top));
+    if (width >= 960) {
+      expect(research.right).toBeLessThanOrEqual(tools.left);
+      expect(Math.max(research.top, tools.top)).toBeLessThan(
+        Math.min(research.bottom, tools.bottom),
+      );
+    } else {
+      expect(research.bottom).toBeLessThanOrEqual(tools.top);
     }
+    expect(reading.top).toBeGreaterThanOrEqual(Math.max(research.bottom, tools.bottom));
     await expect(page.locator('html')).toHaveJSProperty('scrollWidth', width);
   }
 });
 
-test('homepage shows paper credits, status, full texts and dated news and posts', async ({
+test('the reading tabs show only Writing by default and follow keyboard focus', async ({
+  page,
+}) => {
+  test.skip(academicHome, 'The academic homepage displays all sections together');
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto('/');
+  const reading = page.locator('home-reading');
+  const tabs = reading.getByRole('tablist');
+  const content = {
+    Writing: '.posts',
+    Research: '.paper-list',
+    News: '[aria-labelledby="home-news"] .dated-list',
+    About: '[aria-labelledby="home-about"] .bio',
+  };
+  await expect(tabs.getByRole('tab')).toHaveText(Object.keys(content));
+  const active = tabs.getByRole('tab', { selected: true });
+  async function expectOnly(name: keyof typeof content) {
+    await expect(active).toHaveAccessibleName(name);
+    for (const [tab, selector] of Object.entries(content)) {
+      await expect(reading.locator(selector)).toBeVisible({ visible: tab === name });
+    }
+    await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
+  }
+
+  await expectOnly('Writing');
+  await active.focus();
+  for (const [key, name] of [
+    ['ArrowRight', 'Research'],
+    ['End', 'About'],
+    ['ArrowLeft', 'News'],
+    ['Home', 'Writing'],
+  ] as const) {
+    await page.keyboard.press(key);
+    await expectOnly(name);
+    await expect(active).toBeFocused();
+  }
+});
+
+test('all reading sections remain available without JavaScript', async ({ browser }) => {
+  const page = await browser.newPage({
+    javaScriptEnabled: false,
+    viewport: { width: 320, height: 740 },
+  });
+  await page.goto('/');
+  await expect(page.getByRole('tablist')).toHaveCount(0);
+  if (academicHome) await page.locator('.background summary').click();
+  for (const section of ['posts', 'papers', 'news', 'about']) {
+    await expect(
+      page.locator(academicHome ? `#home-${section}` : `#home-${section}-panel`),
+    ).toBeVisible();
+  }
+  if (careerPath) {
+    await expect(page.locator('career-path .notes section:visible')).toHaveCount(4);
+  }
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
+  await page.close();
+});
+
+test('homepage shows paper credits, status, full texts, project results, news and posts', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await page.locator('a[href="#home-papers"]').click();
-  await expect(page.locator('#home-papers')).toBeInViewport();
-  const papers = page.locator('[aria-labelledby="home-papers"]');
-  await expect(papers.locator('h3 a')).toHaveText([
+  if (!academicHome) {
+    await page.locator('a[href="#home-papers"]').click();
+    await expect(page.getByRole('tab', { name: 'Research', selected: true })).toBeInViewport();
+    await expect(page.locator('.posts')).toBeHidden();
+  }
+  const papers = page.locator('section[aria-labelledby="home-papers"]');
+  await expect(papers.locator('ol')).toBeVisible();
+  await expect(papers.locator('ol h3 a')).toHaveText([
     /Choice as an Attack/,
     /Remote Code Execution/,
-    /Crisis Reports/,
   ]);
-  await expect(papers.locator('.paper-meta')).toHaveText([
+  await expect(papers.locator(academicHome ? '.status' : '.paper-meta')).toHaveText([
     /Under review/i,
     /Preprint/i,
-    /Submitted/i,
   ]);
-  await expect(papers.locator('.paper-body strong')).toHaveText(
-    Array(3).fill(configuredAuthorName),
+  await expect(papers.locator(academicHome ? '.authors strong' : '.paper-body strong')).toHaveText(
+    Array(2).fill(configuredAuthorName),
   );
-  await expect(papers.locator('.takeaway')).toHaveCount(3);
-  await expect(papers.locator('.takeaway').first()).toContainText('SHIFT');
-  await expect(papers.getByRole('link', { name: 'PDF' })).toHaveCount(2);
+  if (!academicHome) {
+    await expect(papers.locator('.takeaway')).toHaveCount(2);
+    await expect(papers.locator('.takeaway').first()).toContainText('SHIFT');
+  }
+  await expect(papers.getByRole('link', { name: 'PDF' })).toHaveCount(1);
   await expect(papers.getByRole('link', { name: 'arXiv' })).toHaveAttribute(
     'href',
     /arxiv\.org\/abs\//,
   );
-  const email = await page.locator('.hero-links a[href^="mailto:"]').getAttribute('href');
-  const note = page
-    .locator('[aria-labelledby="home-news"]')
-    .getByRole('link', { name: /Send me a note/ });
-  await expect(note).toBeVisible();
-  await expect(note).toHaveAttribute('href', email!);
-  for (const section of ['home-news', 'home-posts']) {
-    const entries = page.locator(`[aria-labelledby="${section}"] li`);
+  const project = papers.getByRole('article', { name: 'Scoped Memory' });
+  await expect(project.getByRole('link', { name: 'View project' })).toHaveAttribute(
+    'href',
+    '/projects/scoped-memory/',
+  );
+  await expect(project.getByRole('link', { name: 'Source code' })).toHaveAttribute(
+    'href',
+    'https://github.com/thromel/right-memory-wrong-time',
+  );
+  await expect(project.locator('li')).toHaveText(['7 displayed', '12 hidden', '1 never generated']);
+  await expect(project.locator('.dots i')).toHaveCount(20);
+  await expect(papers).not.toContainText('CSCW');
+  const email = await page.locator(contactLinks).locator('a[href^="mailto:"]').getAttribute('href');
+  expect(email).toMatch(/^mailto:.+@/);
+  for (const [name, section] of [
+    ['News', 'home-news'],
+    ['Writing', 'home-posts'],
+  ]) {
+    if (!academicHome) await page.getByRole('tab', { name }).click();
+    const panel = page.locator(`section[aria-labelledby="${section}"]`);
+    if (name === 'News') {
+      const note = panel.getByRole('link', { name: /Send me a note/ });
+      if (simpleHome) {
+        await expect(note).toHaveCount(0);
+      } else {
+        await expect(note).toBeVisible();
+        await expect(note).toHaveAttribute('href', email!);
+      }
+    }
+    const entries = panel.locator('li');
     await expect(entries).toHaveCount(3);
     for (const item of await entries.all()) {
-      await expect(item.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}$/);
+      if (name === 'News' || !academicHome)
+        await expect(item.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}$/);
       await expect(item.locator('a').first()).toBeVisible();
     }
   }
@@ -118,8 +342,9 @@ test('selected papers copy clean BibTeX including the SHIFT review note', async 
 }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/');
-  const papers = page.locator('.paper-list li');
-  await expect(papers.getByRole('button', { name: 'Copy BibTeX' })).toHaveCount(3);
+  if (!academicHome) await page.getByRole('tab', { name: 'Research' }).click();
+  const papers = page.locator(homePapers).locator('li');
+  await expect(papers.getByRole('button', { name: 'Copy BibTeX' })).toHaveCount(2);
   const shift = papers.filter({ hasText: 'Choice as an Attack' });
   await shift.getByRole('button', { name: 'Copy BibTeX' }).click();
   await expect(shift.getByRole('button', { name: 'Copied' })).toBeVisible();
@@ -139,7 +364,8 @@ test('a blocked clipboard leaves a readable citation for manual copying on mobil
     };
   });
   await page.goto('/');
-  const shift = page.locator('.paper-list li').filter({ hasText: 'Choice as an Attack' });
+  if (!academicHome) await page.getByRole('tab', { name: 'Research' }).click();
+  const shift = page.locator(homePapers).locator('li').filter({ hasText: 'Choice as an Attack' });
   await shift.getByRole('button', { name: 'Copy BibTeX' }).click();
   const citation = shift.locator('textarea[readonly]');
   await expect(citation).toBeVisible();
@@ -150,15 +376,23 @@ test('a blocked clipboard leaves a readable citation for manual copying on mobil
 test('Ask links to the complete biography and its project and profile links', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await expect(page.locator('.hero')).toContainText('M.Sc. student in Computing Science');
-  await expect(page.locator('.hero a[href="https://homepage.zhouyang.me/"]')).toBeVisible();
+  const profile = page.locator(academicHome ? '.identity' : '.hero');
+  await expect(profile).toContainText('M.Sc. student in Computing Science');
+  await expect(profile.locator('a[href="https://homepage.zhouyang.me/"]')).toBeVisible();
   await page.locator('[data-ask-toggle]').click();
   const dialog = page.locator('#portfolio-ask');
   await dialog.getByRole('button', { name: '/about' }).click();
   await dialog.getByRole('link', { name: 'More about me' }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.locator('#home-about')).toBeInViewport();
-  const about = page.locator('[aria-labelledby="home-about"]');
+  const about = page.locator(
+    academicHome ? '.background[open] #home-about' : 'section[aria-labelledby="home-about"]',
+  );
+  if (academicHome) {
+    await expect(about).toBeInViewport();
+  } else {
+    await expect(page.getByRole('tab', { name: 'About', selected: true })).toBeInViewport();
+    await expect(about.locator('.bio')).toBeVisible();
+  }
   await expect(about).toContainText('three years');
   for (const href of ['/projects/scoped-memory-night-off/', '/projects/text2schema/', '/rss.xml']) {
     await expect(about.locator(`a[href="${href}"]`)).toBeVisible();
@@ -167,15 +401,15 @@ test('Ask links to the complete biography and its project and profile links', as
     'href',
     /^https:\/\/orcid.org\//,
   );
-  await expect(about.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute(
-    'href',
-    /^https:\/\/www.linkedin.com\/in\//,
-  );
+  await expect(
+    (academicHome ? profile : about).getByRole('link', { name: 'LinkedIn' }),
+  ).toHaveAttribute('href', /^https:\/\/www.linkedin.com\/in\//);
 });
 
 test('the opening sentence links keyboard users to the research questions on mobile', async ({
   page,
 }) => {
+  test.skip(academicHome, 'The academic introduction links directly to the university and lab');
   await page.setViewportSize({ width: 390, height: 740 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
@@ -193,6 +427,7 @@ test('the opening sentence links keyboard users to the research questions on mob
 });
 
 test('the notebook opens each research question below the fixed navigation', async ({ page }) => {
+  test.skip(simpleHome, 'Requires the illustrated homepage');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
@@ -216,29 +451,46 @@ test('the notebook opens each research question below the fixed navigation', asy
   }
 });
 
-test('homepage questions link to SHIFT and SREGym and keep the demo on the paper page', async ({
+test('homepage links to SHIFT and SREGym and keeps the demo on the paper page', async ({
   page,
 }) => {
   await page.goto('/');
-  const research = page.locator('[aria-labelledby="home-questions"]');
-  const questions = research.locator('.question-link');
-  await expect(questions).toHaveCount(2);
-  await expect(questions.getByRole('heading', { level: 3 })).toHaveText([/steer.*\?/, /outage\?/]);
-  await expect(questions.first()).toHaveAttribute('href', '/publications/romel2026shift/');
-  await expect(questions.first().locator('strong')).toHaveText('75–100%');
-  await expect(questions.first()).toContainText('ACL ARR');
-  await expect(questions.last()).toHaveAttribute(
-    'href',
-    'https://sregym.com/blog/postmortems-to-sre-benchmarks',
-  );
+  if (academicHome) {
+    await expect(page.getByRole('link', { name: 'SREGym field report' })).toHaveAttribute(
+      'href',
+      'https://sregym.com/blog/postmortems-to-sre-benchmarks',
+    );
+  } else {
+    const research = page.locator('[aria-labelledby="home-questions"]');
+    const questions = research.locator('.question-link');
+    await expect(questions).toHaveCount(2);
+    await expect(questions.getByRole('heading', { level: 3 })).toHaveText([
+      /steer.*\?/,
+      /outage\?/,
+    ]);
+    await expect(questions.first()).toHaveAttribute('href', '/publications/romel2026shift/');
+    await expect(questions.first().locator('strong')).toHaveText('75–100%');
+    await expect(questions.first()).toContainText('ACL ARR');
+    await expect(questions.last()).toHaveAttribute(
+      'href',
+      'https://sregym.com/blog/postmortems-to-sre-benchmarks',
+    );
+  }
   await expect(page.locator('.research-question, .choice')).toHaveCount(0);
-  await questions.first().press('Enter');
+  await page
+    .locator(academicHome ? '#romel2026shift a' : '.question-link')
+    .first()
+    .press('Enter');
   await expect(page).toHaveURL('/publications/romel2026shift/');
   await expect(page.locator('main h1')).toContainText('Choice as an Attack');
   await expect(page.locator('.research-question summary')).toBeVisible();
 });
 
 test('code links lead to individual contributions and public tools on mobile', async ({ page }) => {
+  test.skip(
+    academicHome,
+    'The academic layout links contributions from the timeline and software section',
+  );
   await page.setViewportSize({ width: 320, height: 750 });
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
@@ -262,6 +514,7 @@ test('code links lead to individual contributions and public tools on mobile', a
 test('the thread opens, advances and closes from the keyboard with reduced motion', async ({
   page,
 }) => {
+  test.skip(simpleHome, 'The journey is part of the illustrated homepage');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const journey = page.locator('woven-journey');
@@ -301,6 +554,7 @@ test('the thread opens, advances and closes from the keyboard with reduced motio
 });
 
 test('the two city pins go to opposite stops and regain focus on close', async ({ page }) => {
+  test.skip(simpleHome, 'The journey is part of the illustrated homepage');
   await page.setViewportSize({ width: 320, height: 720 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
@@ -320,6 +574,7 @@ test('the two city pins go to opposite stops and regain focus on close', async (
 });
 
 test('dragging the thread toward Edmonton selects the last stop', async ({ page }) => {
+  test.skip(simpleHome, 'The journey is part of the illustrated homepage');
   const width = 1280;
   await page.setViewportSize({ width, height: 850 });
   await page.goto('/');
@@ -344,6 +599,7 @@ test('dragging the thread toward Edmonton selects the last stop', async ({ page 
 });
 
 test('the mobile thread works without dragging or horizontal overflow', async ({ page }) => {
+  test.skip(simpleHome, 'The journey is part of the illustrated homepage');
   await page.setViewportSize({ width: 390, height: 680 });
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
@@ -371,9 +627,11 @@ test('the mobile thread works without dragging or horizontal overflow', async ({
 test('the river clocks compare elapsed hours across daylight saving and return to now', async ({
   page,
 }) => {
+  test.skip(simpleHome, 'The river clock is part of the illustrated homepage');
   // Edmonton jumps from 1:59 to 3:00 while Dhaka keeps the same UTC offset.
   await page.clock.setFixedTime(new Date('2026-03-08T08:30:00Z'));
   await page.goto('/');
+  await page.getByRole('tab', { name: 'About' }).click();
   const clock = page.locator('river-clock');
   const slider = clock.getByRole('slider');
   const times = clock.locator('time');
@@ -394,8 +652,10 @@ test('the river clocks compare elapsed hours across daylight saving and return t
 });
 
 test('the river clock keeps Edmonton on Alberta Time after the 2026 change', async ({ page }) => {
+  test.skip(simpleHome, 'The river clock is part of the illustrated homepage');
   await page.clock.setFixedTime(new Date('2026-11-01T07:30:00Z'));
   await page.goto('/#river-clock');
+  await page.getByRole('tab', { name: 'About' }).click();
   const clock = page.locator('river-clock');
   const slider = clock.getByRole('slider');
   const edmonton = clock.locator('time').last();
@@ -409,10 +669,12 @@ test('the river clock keeps Edmonton on Alberta Time after the 2026 change', asy
 test('both river clocks and controls fit on a narrow screen with reduced motion', async ({
   page,
 }) => {
+  test.skip(simpleHome, 'The river clock is part of the illustrated homepage');
   await page.setViewportSize({ width: 320, height: 720 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
+  await page.getByRole('tab', { name: 'About' }).click();
   const clock = page.locator('river-clock');
   const slider = clock.getByRole('slider');
   await slider.press('Home');
@@ -427,6 +689,7 @@ test('both river clocks and controls fit on a narrow screen with reduced motion'
 test('the code view prints the illustrations on demand and preserves the journey', async ({
   page,
 }) => {
+  test.skip(simpleHome, 'Requires the illustrated homepage');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const button = page.getByRole('button', { name: 'Toggle ASCII artwork' });
@@ -435,8 +698,10 @@ test('the code view prints the illustrations on demand and preserves the journey
   await button.press('Enter');
   await expect(button).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.catalogue .ascii-print[data-printed]')).toHaveCount(5);
-  await expect(page.locator('.paper-list .ascii-print[data-printed]')).toHaveCount(3);
   await expect(page.locator('.posts .ascii-print[data-printed]')).toHaveCount(3);
+  await page.getByRole('tab', { name: 'Research' }).click();
+  await expect(page.locator('.paper-list .ascii-print[data-printed]')).toHaveCount(2);
+  await expect(page.locator('.paper-list .ascii-print[data-printed]').first()).toBeVisible();
   await expect(page.locator('woven-journey .ascii-print[data-printed]')).toHaveCount(2);
   await page.locator('woven-journey .handle').press('End');
   await expect(page.locator('.stop[aria-current]')).toContainText('U of A');
@@ -462,9 +727,15 @@ test('the woven navigation stays aligned and carries code view between sections'
         return [x, y, width, height].map(Math.round);
       }),
     );
-  const original = await geometry();
+  const homeGeometry = await geometry();
+  if (simpleHome) {
+    await expect(toggle).toBeHidden();
+    await nav.locator('.nav-link[href="/publications/"]').click();
+    await expect(page).toHaveURL('/publications/');
+  }
+  const original = academicHome ? await geometry() : homeGeometry;
   await toggle.click();
-  for (const path of ['/publications/', '/projects/', '/cv/', '/news/', '/resources/']) {
+  for (const path of ['/projects/', '/cv/', '/news/', '/resources/', '/publications/']) {
     await nav.locator(`.nav-link[href="${path}"]`).click();
     await expect(page).toHaveURL(path);
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
@@ -473,10 +744,16 @@ test('the woven navigation stays aligned and carries code view between sections'
     expect(await geometry(), path).toEqual(original);
   }
   await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await nav.locator('.nav-brand').click();
   await expect(page).toHaveURL('/');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('.home')).not.toHaveAttribute('data-ascii', '');
+  if (simpleHome) await expect(toggle).toBeHidden();
+  else await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator(academicHome ? '.academic' : '.home')).not.toHaveAttribute(
+    'data-ascii',
+    '',
+  );
+  expect(await geometry()).toEqual(homeGeometry);
 });
 
 test('the portfolio prompt handles a specific topic, unknown input and dismissal', async ({
@@ -493,6 +770,9 @@ test('the portfolio prompt handles a specific topic, unknown input and dismissal
   const query = terminal.locator('input');
   await expect(query).toBeFocused();
   await expect(terminal.locator('[data-action="demo"]')).toHaveCount(0);
+  if (simpleHome) {
+    await expect(terminal.getByRole('button', { name: /^\/(journey|ascii)$/ })).toHaveCount(0);
+  }
   await query.fill('/memory');
   await query.press('Enter');
   await expect(terminal.getByRole('link')).toHaveAttribute(
@@ -509,24 +789,30 @@ test('the portfolio prompt handles a specific topic, unknown input and dismissal
   await expect(toggle).toBeFocused();
 });
 
-test('the illustrated laptop and homepage shortcuts open Ask independently of search', async ({
-  page,
-}) => {
+test('homepage shortcuts open Ask independently of keyboard search', async ({ page }) => {
   await page.goto('/');
-  const laptop = page.locator('woven-journey .laptop');
   const dialog = page.locator('#portfolio-ask');
-  await laptop.click();
-  await expect(dialog.getByRole('textbox')).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-  await expect(laptop).toBeFocused();
+  if (!simpleHome) {
+    const laptop = page.locator('woven-journey .laptop');
+    await laptop.click();
+    await expect(dialog.getByRole('textbox')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(laptop).toBeFocused();
+  }
+  const search = page.locator('#ninja-search').getByRole('textbox');
   for (const shortcut of ['Control+k', 'Meta+k']) {
     await page.keyboard.press(shortcut);
     await expect(dialog.getByRole('textbox')).toBeFocused();
-    await expect(page.locator('#ninja-search').getByRole('textbox')).toBeHidden();
+    await expect(search).toBeHidden();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
   }
+  await page.getByRole('button', { name: 'Search', exact: true }).press('Enter');
+  await expect(search).toBeFocused();
+  await expect(dialog).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(search).toBeHidden();
 });
 
 test('the portfolio prompt answers free-form questions using the configured mode', async ({
@@ -575,6 +861,7 @@ test('the portfolio prompt answers free-form questions using the configured mode
 });
 
 test('the terminal can run page actions using the mobile layout', async ({ page }) => {
+  test.skip(simpleHome, 'Requires the illustrated homepage');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
@@ -624,9 +911,8 @@ test('other publication questions reveal the explanation without the SHIFT examp
   }
 });
 
-test('the illustrated desk follows the motion preference and the footer returns to the top', async ({
-  page,
-}) => {
+test('the illustrated desk follows the motion preference', async ({ page }) => {
+  test.skip(simpleHome, 'Requires the illustrated homepage');
   await page.setViewportSize({ width: 390, height: 740 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
@@ -637,7 +923,12 @@ test('the illustrated desk follows the motion preference and the footer returns 
   for (const detail of details) await expect(detail).not.toHaveCSS('animation-name', 'none');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const detail of details) await expect(detail).toHaveCSS('animation-name', 'none');
+});
 
+test('the homepage footer returns to the top on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
   const back = page.locator('footer a[href="#main-content"]');
   await back.scrollIntoViewIfNeeded();
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
@@ -646,6 +937,7 @@ test('the illustrated desk follows the motion preference and the footer returns 
 });
 
 test('portrait works by pointer and keyboard with and without motion', async ({ page }) => {
+  test.skip(simpleHome, 'Requires the illustrated homepage');
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
   await page.goto('/');
   const portrait = page.locator('button[data-flip-portrait]');
@@ -681,8 +973,8 @@ test('homepage tools link to their own project pages and work by keyboard', asyn
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   const work = page.locator('[aria-labelledby="home-work"]');
-  const tools = work.locator('.work-link');
-  await expect(tools.getByRole('heading', { level: 3 })).toHaveText([
+  const tools = work.locator(academicHome ? 'li a' : '.work-link');
+  await expect(academicHome ? tools : tools.getByRole('heading', { level: 3 })).toHaveText([
     /ctxhelm/,
     /ContextLedger/,
     /PatchSmith/,
@@ -690,17 +982,23 @@ test('homepage tools link to their own project pages and work by keyboard', asyn
   expect(
     await tools.evaluateAll((links) => links.map((link) => link.getAttribute('href'))),
   ).toEqual(['/projects/ctxhelm/', '/projects/contextledger/', '/projects/patchsmith/']);
-  await work.locator('header a[href="/projects/"]').focus();
-  await page.keyboard.press('Tab');
+  if (academicHome) await tools.first().focus();
+  else {
+    await work.locator('header a[href="/projects/"]').focus();
+    await page.keyboard.press('Tab');
+  }
   await expect(tools.first()).toBeFocused();
-  const illustration = tools.first().locator('.spot');
-  await expect(illustration).not.toHaveCSS('animation-name', 'none');
-
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(illustration).toHaveCSS('animation-name', 'none');
-  await expect(page.locator('.signature path').first()).toHaveCSS('animation-name', 'none');
-  await page.keyboard.press('Tab');
-  await expect(work.getByRole('link', { name: /thromel\/ctxhelm/ })).toBeFocused();
+  if (!simpleHome) {
+    const illustration = tools.first().locator('.spot');
+    await expect(illustration).not.toHaveCSS('animation-name', 'none');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(illustration).toHaveCSS('animation-name', 'none');
+    await expect(page.locator('.signature path').first()).toHaveCSS('animation-name', 'none');
+  }
+  if (!academicHome) {
+    await page.keyboard.press('Tab');
+    await expect(work.getByRole('link', { name: /thromel\/ctxhelm/ })).toBeFocused();
+  }
   await page.keyboard.press('Tab');
   await expect(tools.nth(1)).toBeFocused();
   await page.keyboard.press('Enter');
@@ -710,6 +1008,7 @@ test('homepage tools link to their own project pages and work by keyboard', asyn
 test('every question and tool has its own loaded illustration inside the link', async ({
   page,
 }) => {
+  test.skip(simpleHome, 'Requires the illustrated homepage');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const links = page.locator('.question-link, .work-link');
@@ -732,8 +1031,12 @@ test('every question and tool has its own loaded illustration inside the link', 
 test('profile links fit one row at phone, tablet and laptop widths', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
-  const profileLinks = page.locator('.hero-links a');
-  await expect(profileLinks).toHaveText(['Email', 'GitHub', 'Scholar', 'CV (PDF)']);
+  const profileLinks = page.locator(contactLinks).locator('a');
+  await expect(profileLinks).toHaveText(
+    academicHome
+      ? ['Email', 'Google Scholar', 'GitHub', 'LinkedIn', 'CV (PDF)']
+      : ['Email', 'GitHub', 'Scholar', 'CV (PDF)'],
+  );
   await expect(profileLinks.last()).toHaveAttribute('href', '/assets/pdf/cv.pdf');
   for (const width of [320, 390, 510, 768, 1024, 1170, 1280, 1437, 1440]) {
     await page.setViewportSize({ width, height: 850 });
@@ -859,6 +1162,7 @@ for (const vp of [
 test('the illustrated sky and navigation stay in sync when either changes the theme', async ({
   page,
 }) => {
+  test.skip(simpleHome, 'Requires the illustrated homepage');
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
   await page.goto('/');
   const sky = page.locator('.sky-switch');
@@ -876,7 +1180,7 @@ test('the illustrated sky and navigation stay in sync when either changes the th
   await expect(nav).toHaveAccessibleName('Switch to dark mode');
 });
 
-test('rapid theme changes persist and the portrait works on return', async ({ page }) => {
+test('rapid theme changes persist and the portrait is available on return', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
   await page.goto('/');
   const html = page.locator('html');
@@ -885,14 +1189,18 @@ test('rapid theme changes persist and the portrait works on return', async ({ pa
   await expect(html).toHaveAttribute('data-theme', 'light');
   expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('light');
 
+  if (!academicHome) await page.getByRole('tab', { name: 'Research' }).click();
   await page.getByRole('link', { name: /All research/i }).click();
   await expect(page).toHaveURL('/publications/');
   await page.locator('#site-navbar .nav-brand').click();
   await expect(page).toHaveURL('/');
   await expect(html).toHaveAttribute('data-theme', 'light');
-  const portrait = page.locator('button[data-flip-portrait]');
-  await portrait.click();
-  await expect(portrait).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator(homePortrait)).toBeVisible();
+  if (!simpleHome) {
+    const portrait = page.locator('button[data-flip-portrait]');
+    await portrait.click();
+    await expect(portrait).toHaveAttribute('aria-pressed', 'true');
+  }
 });
 
 test('clicking theme toggle switches data-theme, updates theme-color, and persists', async ({
@@ -960,16 +1268,23 @@ test('desktop navigation identifies Home and links to Research without a blog it
     '/publications/',
   );
   await expect(nav.locator('a[href="/blog/"]')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Research questions' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', {
+      name: academicHome ? 'Selected research' : 'Research',
+      exact: true,
+    }),
+  ).toBeVisible();
+  if (!academicHome) await page.getByRole('tab', { name: 'Research' }).click();
   await expect(page.getByRole('link', { name: /All research/i })).toHaveAttribute(
     'href',
     '/publications/',
   );
-  await expect(page.getByRole('heading', { name: 'Selected tools' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /All projects/i })).toHaveAttribute(
-    'href',
-    '/projects/',
-  );
+  await expect(
+    page.getByRole('heading', { name: academicHome ? 'Software' : 'Selected tools' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: academicHome ? /Open source contributions/i : /All projects/i }),
+  ).toHaveAttribute('href', academicHome ? '/projects/open-source/' : '/projects/');
 });
 
 test('mobile navbar menu opens, closes on Escape, and returns focus', async ({ page }) => {
@@ -985,7 +1300,7 @@ test('mobile navbar menu opens, closes on Escape, and returns focus', async ({ p
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(menu.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
   await expect(menu.locator('[data-search-toggle]')).toBeVisible();
-  await expect(menu.locator('[data-ascii-toggle]')).toBeVisible();
+  await expect(menu.locator('[data-ascii-toggle]')).toBeVisible({ visible: !simpleHome });
   await expect(menu.getByRole('link', { name: 'Research' })).toHaveAttribute(
     'href',
     '/publications/',
@@ -1174,7 +1489,8 @@ test('view transitions navigation and interactive controls work without console 
   await page.locator('[data-ask-toggle]').click();
   await expect(page.locator('#portfolio-ask').getByRole('textbox')).toBeFocused();
   await page.keyboard.press('Escape');
-  await page.getByRole('link', { name: /All projects/i }).click();
+  if (academicHome) await page.locator('#site-navbar a.nav-link[href="/projects/"]').click();
+  else await page.getByRole('link', { name: /All projects/i }).click();
   await expect(page).toHaveURL('/projects/');
 
   await page.goto('/blog/');

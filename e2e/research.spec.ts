@@ -72,9 +72,16 @@ test('large text leaves the navigation and research controls within reach', asyn
   await menu.press('Escape');
   await page.setViewportSize({ width: 320, height: 800 });
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
-  const city = page.locator('river-clock .city').last();
-  await city.scrollIntoViewIfNeeded();
-  await expect(city).toBeInViewport({ ratio: 1 });
+  await page.getByText('Full bio', { exact: true }).click();
+  await expect(page.locator('#home-about p').first()).toBeVisible();
+  const stops = page.getByRole('tablist', { name: 'Education and experience' }).getByRole('tab');
+  await expect(stops).toHaveCount(4);
+  for (const stop of await stops.all()) {
+    const label = await stop.locator('.place-label').boundingBox();
+    const date = await stop.locator('.date').boundingBox();
+    expect(label!.y + label!.height).toBeLessThanOrEqual(date!.y);
+  }
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
   for (const path of ['/publications/', '/publications/romel2026shift/']) {
     await page.goto(path);
     await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });

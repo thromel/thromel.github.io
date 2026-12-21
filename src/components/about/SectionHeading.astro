@@ -1,6 +1,6 @@
 ---
 import StitchFlower from '@components/StitchFlower.astro';
-import { site } from '@config/site';
+import { simpleHome, site } from '@config/site';
 import { withBase } from '@utils/base';
 
 import Arrow from './Arrow.astro';
@@ -17,7 +17,7 @@ const { id, section, href, wovenLabel } = Astro.props;
 
 <header class:list={{ stitched: wovenLabel }}>
   <h2 id={id}>
-    {wovenLabel && <StitchFlower />}
+    {wovenLabel && !simpleHome && <StitchFlower />}
     {section.title}
   </h2>
   <a href={withBase(href)} aria-label={section.viewAllLabel}>
