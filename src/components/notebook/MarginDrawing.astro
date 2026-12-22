@@ -1,5 +1,5 @@
 ---
-import { site, wovenTheme } from '@config/site';
+import { academicPages, site, wovenTheme } from '@config/site';
 import { withBase } from '@utils/base';
 
 interface Props {
@@ -9,7 +9,7 @@ const { src } = Astro.props;
 ---
 
 {
-  site.artwork.enabled && site.artwork.interiors && src && (
+  site.artwork.enabled && site.artwork.interiors && !academicPages && src && (
     <span class="margin-drawing" aria-hidden="true">
       <img src={withBase(src)} class="ink-sketch" width="456" height="304" alt="" />
       {wovenTheme && site.artwork.weave.ascii && <canvas class="ascii-print ink-sketch" />}

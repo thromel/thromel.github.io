@@ -1,6 +1,6 @@
 ---
 import type { NavDropdown, NavItem, NavLeaf } from '@config/site';
-import { illustratedHome, simpleHome, site, wovenTheme } from '@config/site';
+import { academicPages, illustratedHome, simpleHome, site, wovenTheme } from '@config/site';
 import { withBase } from '@utils/base';
 
 import ThemeToggle from './ThemeToggle.astro';
@@ -27,11 +27,11 @@ function hasActiveChild(item: NavDropdown): boolean {
 }
 
 const { items, labels } = site.navbar;
-const simple = simpleHome && isActive('/');
+const simple = (simpleHome && isActive('/')) || (academicPages && !isActive(site.openSource.href));
 const { artwork } = site;
 const { terminal } = artwork.weave;
 const hasAsk = illustratedHome && terminal.enabled;
-const showAsk =
+const askShortcut =
   hasAsk && (isActive('/') || (site.openSource.enabled && isActive(site.openSource.href)));
 ---
 
@@ -160,13 +160,13 @@ const showAsk =
 
     <div class="nav-actions">
       {
-        showAsk && (
+        (askShortcut || (academicPages && hasAsk)) && (
           <button
             type="button"
             data-ask-toggle
             aria-haspopup="dialog"
             aria-controls="portfolio-ask"
-            aria-keyshortcuts="Meta+k Control+k"
+            aria-keyshortcuts={askShortcut ? 'Meta+k Control+k' : undefined}
           >
             <svg
               width="22"
@@ -221,7 +221,7 @@ const showAsk =
           <button
             data-search-toggle
             aria-label={labels.search}
-            aria-keyshortcuts={showAsk ? undefined : 'Meta+k Control+k'}
+            aria-keyshortcuts={askShortcut ? undefined : 'Meta+k Control+k'}
             title={labels.search}
             type="button"
           >

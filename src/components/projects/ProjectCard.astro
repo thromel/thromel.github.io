@@ -1,5 +1,5 @@
 ---
-import { site } from '@config/site';
+import { academicPages, site } from '@config/site';
 import { withBase } from '@utils/base';
 import type { CollectionEntry } from 'astro:content';
 
@@ -15,8 +15,12 @@ const { artwork } = site;
 const illustrated = artwork.enabled && artwork.interiors;
 const sketch = artwork.enabled && artwork.projects[project.id]?.image;
 const drawing = illustrated && (artwork.projectPreviews[project.id] || sketch);
-const thumbnail = drawing || project.data.img || sketch;
-const useSketch = !!drawing || !project.data.img;
+const thumbnail = academicPages
+  ? project.data.img?.endsWith('.gif')
+    ? undefined
+    : project.data.img
+  : drawing || project.data.img || sketch;
+const useSketch = !academicPages && (!!drawing || !project.data.img);
 const description = project.data.description ?? site.selectedWork.summaries[project.id];
 ---
 

@@ -1,6 +1,6 @@
 ---
 import StitchFlower from '@components/StitchFlower.astro';
-import { site, wovenTheme } from '@config/site';
+import { academicPages, site, wovenTheme } from '@config/site';
 import { withBase } from '@utils/base';
 
 import InkUnderline from './InkUnderline.astro';
@@ -11,7 +11,7 @@ interface Props {
 
 const { section } = Astro.props;
 const { artwork } = site;
-const illustrated = artwork.enabled && artwork.interiors;
+const illustrated = artwork.enabled && artwork.interiors && !academicPages;
 const stitched = illustrated && wovenTheme;
 const picture = illustrated && artwork.sections[section];
 const title = section === 'blog' ? site.blog.name : site.sectionTitles[section];
@@ -28,7 +28,11 @@ const strokes = {
 ---
 
 <header
-  class:list={['post-header', { 'section-intro': illustrated, 'with-drawing': picture, stitched }]}
+  class:list={[
+    'post-header',
+    'section-heading',
+    { 'section-intro': illustrated, 'with-drawing': picture, stitched },
+  ]}
 >
   <h1 class="post-title">
     {stitched && <StitchFlower />}

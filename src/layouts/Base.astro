@@ -2,10 +2,11 @@
 import '@styles/global.css';
 
 import DeskFooter from '@components/about/DeskFooter.astro';
+import PortfolioTerminal from '@components/about/PortfolioTerminal.astro';
 import Footer from '@components/Footer.astro';
 import Navbar from '@components/Navbar.astro';
 import SearchTrigger from '@components/search/SearchTrigger.astro';
-import { illustratedHome, site, wovenTheme } from '@config/site';
+import { academicHome, academicPages, illustratedHome, site, wovenTheme } from '@config/site';
 import newsreaderUrl from '@fontsource-variable/newsreader/files/newsreader-latin-standard-normal.woff2?url';
 import { withBase } from '@utils/base';
 import { ClientRouter } from 'astro:transitions';
@@ -55,7 +56,10 @@ const decls = [
   .join('');
 const colorOverrideStyle = decls ? `:root{${decls}}` : '';
 
-const notebook = !isHome && site.artwork.enabled && site.artwork.interiors;
+const academic = isHome ? academicHome : academicPages;
+const deskFooter = academic || (isHome && illustratedHome);
+const archive = Astro.url.pathname === withBase(site.openSource.href);
+const notebook = !isHome && site.artwork.enabled && site.artwork.interiors && (!academic || archive);
 const tape = notebook && site.artwork.tape && withBase(site.artwork.tape);
 const paper =
   isHome && !wovenTheme && site.artwork.enabled && site.artwork.paper && withBase(site.artwork.paper);
@@ -76,7 +80,7 @@ const personJsonLd = isHome ? JSON.stringify({
 ---
 
 <!doctype html>
-<html lang={site.lang} data-theme="light" data-woven={wovenTheme ? '' : undefined}>
+<html lang={site.lang} data-theme="light" data-academic={academic ? '' : undefined} data-woven={wovenTheme ? '' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -239,6 +243,7 @@ const personJsonLd = isHome ? JSON.stringify({
     </a>
 
     <Navbar />
+    {academic && !isHome && site.artwork.weave.terminal.enabled && <PortfolioTerminal />}
 
     <!-- ⌘K Search (ninja-keys + Pagefind) — persisted across View Transitions -->
     {site.features.search && <SearchTrigger transition:persist />}
@@ -255,7 +260,7 @@ const personJsonLd = isHome ? JSON.stringify({
     <!-- Newsletter (shown in footer area if enabled) -->
     {site.features.newsletter && <slot name="newsletter" />}
 
-    {site.footer.position !== 'hidden' && (isHome && illustratedHome ? <DeskFooter /> : <Footer />)}
+    {site.footer.position !== 'hidden' && (deskFooter ? <DeskFooter /> : <Footer />)}
 
     <!-- Cookie consent (vanilla-cookieconsent via CDN) -->
     {
@@ -310,7 +315,7 @@ const personJsonLd = isHome ? JSON.stringify({
 
     <!-- Back to top button -->
     {
-      !(isHome && illustratedHome) && (
+      !deskFooter && (
         <button id="back-to-top" aria-label="Back to top" title="Back to top">
           <svg
             xmlns="http://www.w3.org/2000/svg"

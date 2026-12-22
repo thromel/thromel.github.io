@@ -217,6 +217,7 @@ The following settings live under `site.artwork.weave`.
   version, including the interactive shortcuts described below. Neither setting
   changes the artwork on other pages.
 - **`desk.academic.enabled`** uses a portrait, academic affiliations, linked profile, dated news and illustrated research entries on the simple homepage. Use `academic.path.enabled` for the interactive timeline. Each entry in `academic.path.stops` includes the organization key from `site.cv.logos`, name, role, date, description and links. The last entry opens first. Figure paths and descriptions use bibliography keys in `academic.studies`. The bibliography supplies titles, credits, year and resources. Set this option to false to return to the compact version.
+- **`desk.academic.matchPages`** extends the academic layout to portfolio pages. It shares the profile photo, headings, navigation, theme and footer. Set it to `false` to restore the separate notebook layout on interior pages. The article reader, games and interactive study keep their own controls.
 - **`desk.readingTabs.enabled`** groups writing, papers, news and the biography below
   the research and tools. The first available section opens by default. Edit
   `desk.readingTabs.label`, `writing` and `papers` for the tab labels. The other

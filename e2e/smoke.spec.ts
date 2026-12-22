@@ -10,6 +10,7 @@ const configuredAuthorName =
 const simpleHome =
   siteSource.match(/\bdesk:\s*\{[\s\S]*?\bsimple:\s*(true|false)\b/)?.[1] === 'true';
 const academicHome = simpleHome && /\bacademic:\s*\{\s*enabled:\s*true\b/.test(siteSource);
+const academicPages = academicHome && /\bmatchPages:\s*true\b/.test(siteSource);
 const careerPath = academicHome && /\bpath:\s*\{\s*enabled:\s*true\b/.test(siteSource);
 const homePortrait = academicHome ? '.identity img.portrait' : '.hero .medallion .profile img';
 const contactLinks = academicHome ? '.identity .contacts' : '.hero-links';
@@ -711,7 +712,7 @@ test('the code view prints the illustrations on demand and preserves the journey
   await expect(page.locator('.stop[aria-current]')).toContainText('U of A');
 });
 
-test('the woven navigation stays aligned and carries code view between sections', async ({
+test('navigation stays aligned and offers the controls for the selected layout', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 840 });
@@ -728,6 +729,21 @@ test('the woven navigation stays aligned and carries code view between sections'
       }),
     );
   const homeGeometry = await geometry();
+  if (academicPages) {
+    for (const path of ['/publications/', '/projects/', '/cv/', '/news/', '/resources/']) {
+      await nav.locator('.nav-link[href="' + path + '"]').click();
+      await expect(page).toHaveURL(path);
+      await expect(page.locator('html')).toHaveAttribute('data-academic', '');
+      await expect(toggle).toBeHidden();
+      await expect(nav.locator('[data-ask-toggle]')).toBeVisible();
+      await expect(page.locator('#portfolio-ask')).toHaveCount(1);
+      await expect(page.locator('.vignette,.margin-drawing')).toHaveCount(0);
+      expect(await geometry(), path).toEqual(homeGeometry);
+    }
+    await nav.locator('[data-ask-toggle]').click();
+    await expect(page.locator('#portfolio-ask')).toBeVisible();
+    return;
+  }
   if (simpleHome) {
     await expect(toggle).toBeHidden();
     await nav.locator('.nav-link[href="/publications/"]').click();
@@ -1053,13 +1069,18 @@ test('blog listing page loads', async ({ page }) => {
   await expect(page).toHaveTitle(/blog/i);
 });
 
-test('section drawings stay visible and still with reduced motion', async ({ page }) => {
+test('section headers respect layout and reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const sections = CORE_ROUTES.filter((route) => route !== '/');
   const images = new Set<string | null>();
   for (const route of sections) {
     await page.goto(route);
     const drawing = page.locator('.section-intro .vignette img');
+    if (academicPages) {
+      await expect(drawing).toHaveCount(0);
+      await expect(page.locator('main h1')).toBeVisible();
+      continue;
+    }
     await expect(drawing).toBeVisible();
     await expect(drawing).toHaveCSS('animation-name', 'none');
     await expect
@@ -1067,14 +1088,21 @@ test('section drawings stay visible and still with reduced motion', async ({ pag
       .toBeGreaterThan(0);
     images.add(await drawing.getAttribute('src'));
   }
-  expect(images.size).toBe(sections.length);
+  expect(images.size).toBe(academicPages ? 0 : sections.length);
 });
 
-test('opening an illustrated post by keyboard carries its sketch into the article', async ({
-  page,
-}) => {
+test('opening a post by keyboard preserves its layout', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/blog/');
+  if (academicPages) {
+    const link = page.locator('.post-card a.post-title:not([href="/blog/scoped-memory/"])').first();
+    const href = await link.getAttribute('href');
+    await link.press('Enter');
+    await expect(page).toHaveURL(href!);
+    await expect(page.locator('.post-header h1')).toBeVisible();
+    await expect(page.locator('.post-header .margin-drawing')).toHaveCount(0);
+    return;
+  }
   await expect(page.locator('.vignette path').first()).not.toHaveCSS('animation-name', 'none');
   const link = page.locator('.post-card.illustrated .post-title').first();
   const sketch = await link.locator('img').getAttribute('src');

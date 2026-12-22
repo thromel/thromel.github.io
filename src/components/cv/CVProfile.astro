@@ -1,5 +1,5 @@
 ---
-import { site } from '@config/site';
+import { academicPages, site } from '@config/site';
 import { withBase } from '@utils/base';
 
 import CVIcon from './CVIcon.astro';
@@ -18,7 +18,10 @@ interface Props {
 const { name, label, email, phone, location, website, summary, illustrated } = Astro.props;
 const words = name?.trim().split(/\s+/) ?? [];
 const surname = words.pop();
-const drawing = illustrated && name === site.author.name && site.artwork.portraitBack;
+const drawing =
+  illustrated &&
+  name === site.author.name &&
+  (academicPages ? site.author.avatar : site.artwork.portraitBack);
 ---
 
 <section class="cv-profile" aria-labelledby="contact-heading">

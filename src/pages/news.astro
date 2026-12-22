@@ -1,6 +1,6 @@
 ---
 import NotebookHeader from '@components/notebook/NotebookHeader.astro';
-import { site } from '@config/site';
+import { academicPages, site } from '@config/site';
 import Page from '@layouts/Page.astro';
 import { formatDate, isoDate } from '@utils/date';
 import { getCollection, render } from 'astro:content';
@@ -17,7 +17,7 @@ const rendered = await Promise.all(
 );
 
 const dateOptions = { year: 'numeric', month: 'short', day: 'numeric' } as const;
-const illustrated = site.artwork.enabled && site.artwork.interiors;
+const illustrated = site.artwork.enabled && site.artwork.interiors && !academicPages;
 ---
 
 <Page title={site.sectionTitles.news} description={site.announcements.description}>
@@ -47,10 +47,14 @@ const illustrated = site.artwork.enabled && site.artwork.interiors;
                   <time datetime={isoDate(item.data.date).slice(0, 10)}>
                     {formatDate(item.data.date, dateOptions)}
                   </time>
-                  {illustrated && item.data.type && <span class="news-tag">{item.data.type}</span>}
+                  {(illustrated || academicPages) && item.data.type && (
+                    <span class="news-tag">{item.data.type}</span>
+                  )}
                 </div>
                 <div class="dated-body news-body">
-                  {!illustrated && item.data.type && <span class="news-tag">{item.data.type}</span>}
+                  {!illustrated && !academicPages && item.data.type && (
+                    <span class="news-tag">{item.data.type}</span>
+                  )}
                   <Content />
                 </div>
               </li>

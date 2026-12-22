@@ -1,5 +1,5 @@
 ---
-import { site } from '@config/site';
+import { academicPages, site } from '@config/site';
 import { withBase } from '@utils/base';
 import { formatDate, isoDate } from '@utils/date';
 import { readingTime } from '@utils/reading-time';
@@ -44,7 +44,11 @@ const tags = (post.data.tags ?? []).filter((tag) => !categories.includes(tag));
 const thumbnail = (post.data as { image?: string }).image;
 const thumbnailSrc = thumbnail ? withBase(thumbnail) : undefined;
 const drawing =
-  !thumbnailSrc && site.artwork.enabled && site.artwork.interiors && site.artwork.posts[post.id];
+  !thumbnailSrc &&
+  site.artwork.enabled &&
+  site.artwork.interiors &&
+  !academicPages &&
+  site.artwork.posts[post.id];
 
 const href = isExternal ? (post as ExternalPost).url : `${site.base}/blog/${post.id}/`;
 

@@ -1,13 +1,13 @@
 ---
 import type { NavItem } from '@config/site';
-import { site } from '@config/site';
+import { academicPages, site } from '@config/site';
 import { withBase } from '@utils/base';
 import { getCollection } from 'astro:content';
 
 const base = site.base || '';
 const labels = site.navbar.labels.searchPanel;
 const { artwork } = site;
-const illustrated = artwork.enabled && artwork.interiors;
+const illustrated = artwork.enabled && artwork.interiors && !academicPages;
 const books = illustrated && artwork.sections.resources;
 
 // ── Navigation items — derived from site.navbar.items (single source of truth) ─
@@ -419,7 +419,7 @@ const allItems: SearchItem[] = [...posts, ...projects, ...teaching];
     scroll-behavior: auto;
   }
 
-  ninja-keys.illustrated::part(ninja-action) {
+  ninja-keys::part(ninja-action) {
     /* Constrain the component's single-line title so its ellipsis stays in the panel. */
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

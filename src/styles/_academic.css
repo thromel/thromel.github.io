@@ -1,0 +1,285 @@
+html[data-academic][data-woven] {
+  --folio-width: min(93%, 72rem);
+  --thread-color: var(--global-theme-color);
+}
+html[data-woven]:not([data-theme='dark'])[data-academic] {
+  --global-bg-color: #fdfcfb;
+  --global-text-color: #0a132d;
+  --global-theme-color: #0649dc;
+  --global-text-color-light: #505567;
+}
+html[data-academic] #site-navbar :is(.nav-link, .nav-dropdown-trigger, [data-ask-toggle]) {
+  font: 480 1rem/1.25 var(--font-sans);
+}
+html[data-academic] #site-navbar .nav-link.is-active:after {
+  height: 0.15rem;
+  bottom: 0.05rem;
+  mask: none;
+  background: var(--global-theme-color);
+}
+html[data-academic] #site-navbar kbd {
+  display: none;
+}
+@media (width>=58rem) {
+  html[data-academic] #site-navbar .navbar-inner {
+    width: min(93%, 72rem);
+    padding-inline: 0.65rem;
+    grid-template-columns: 1fr auto 1fr;
+    column-gap: 1.1rem;
+  }
+  html[data-academic] #site-navbar .signature {
+    width: 8rem;
+  }
+  html[data-academic] #site-navbar .nav-actions {
+    width: auto;
+    justify-self: end;
+  }
+  html[data-academic] #site-navbar .nav-links {
+    gap: clamp(0.33rem, 1.6vw, 1.66rem);
+  }
+}
+
+/* Pages that share the profile's masthead and type scale. */
+html[data-academic] #main-content {
+  scroll-margin-top: var(--navbar-height);
+  --section-type: 620 clamp(1.65rem, 2.6vw, 2.1rem)/1.14 var(--font-serif);
+  --entry-type: 655 clamp(1.06rem, 1.52vw, 1.21rem)/1.28 var(--font-sans);
+  --rule: 1px solid var(--global-divider-color);
+  & .dateline {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: start;
+    gap: 0.2rem 0.65rem;
+  }
+  & .news-body {
+    max-width: 80ch;
+    font-size: 1rem;
+  }
+  &
+    :is(
+      .news-tag,
+      .publications .links .btn,
+      .card-more,
+      .github-icon .icon a,
+      .resource-list a::after
+    ) {
+    color: var(--global-theme-color);
+  }
+  & .open-source :is(.intro p, .story p, .pull .title) {
+    font: 420 1rem/1.5 var(--font-sans);
+  }
+  & .page-container {
+    width: var(--folio-width);
+    max-width: 72rem;
+    margin-inline: auto;
+    padding: clamp(1.65rem, 3.4vw, 3rem) 0 3rem;
+  }
+  & .page-container:has(#post-content, .breadcrumb-nav):not(:has(aside)) {
+    max-width: 51rem;
+  }
+  & .page-container:has(aside) article {
+    max-width: 51rem;
+  }
+  & .post-header {
+    margin: 0 0 1.65rem;
+    padding: 0 0 1.25rem;
+    border-bottom: var(--rule);
+  }
+  & :is(h1.post-title, .open-source h1) {
+    font: 590 clamp(2.08rem, 3.9vw, 3.14rem)/1.1 var(--font-serif);
+    letter-spacing: -0.042em;
+    margin: 0;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  & .post-description {
+    font: 420 clamp(1rem, 1.4vw, 1.1rem)/1.56 var(--font-sans);
+    color: color-mix(in srgb, var(--global-text-color) 86%, var(--global-bg-color));
+    margin: 0.62rem 0 0;
+    max-width: 72ch;
+  }
+  & .post-description a,
+  & .news-body a {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--global-theme-color) 35%, transparent);
+    text-underline-offset: 0.17em;
+  }
+  & :is(h2.year, h2.category, .cv-section-title, .pub-section h2, .open-source h2) {
+    font: var(--section-type);
+    letter-spacing: -0.032em;
+    color: var(--global-text-color);
+  }
+  &
+    :is(
+      .bibliography .title,
+      .card-title,
+      .cv-entry h3,
+      .post-card-title a,
+      .resource-list a,
+      .story h3
+    ) {
+    font: var(--entry-type);
+    letter-spacing: -0.022em;
+    text-wrap: pretty;
+    color: var(--global-text-color);
+  }
+  & :is(.bibliography .title, .card-title) a {
+    color: inherit;
+  }
+  & :is(.bibliography .title a, .card-title a, .resource-list a, .post-card-title a):hover {
+    color: var(--global-theme-color);
+    text-decoration: underline;
+    text-underline-offset: 0.16em;
+  }
+  & .publications h2.year {
+    margin-block: 1.3rem 0;
+    padding-bottom: 0.45rem;
+  }
+  & .publications .pub-filter {
+    margin-top: -0.6rem;
+  }
+  & .publications .pub-filter + div h2.year {
+    margin-top: 2.5rem;
+  }
+  & .bibliography .preview {
+    max-height: 9rem;
+    object-fit: contain;
+    background: var(--photo-paper);
+  }
+  & .bibliography .abbr {
+    flex-basis: clamp(8rem, 18vw, 14rem);
+  }
+  & .projects-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 3.6%;
+  }
+  & .projects .card {
+    display: flex;
+    /* Figures sit on the right so titles share an edge, with or without one. */
+    flex-direction: row-reverse;
+    align-items: flex-start;
+    gap: 1.25rem;
+    padding: 1.35rem 0;
+    border: 0;
+    border-bottom: var(--rule);
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+  }
+  & .projects .category {
+    margin-bottom: 0;
+  }
+  & .projects .card-img-top {
+    width: 30%;
+    height: auto;
+    aspect-ratio: 1.42;
+    object-fit: contain;
+    padding: 0;
+    margin: 0.15rem 0 0;
+    border: var(--rule);
+    background: var(--photo-paper);
+  }
+  & .projects .card-body {
+    padding: 0;
+    min-width: 0;
+    flex: 1;
+    align-self: stretch;
+  }
+  & .card-text {
+    font: 410 0.94rem/1.48 var(--font-sans);
+    margin: 0.45rem 0;
+  }
+  & .card-footer {
+    padding-top: 0.25rem;
+    justify-content: flex-start;
+  }
+  & .card-footer > span:empty {
+    display: none;
+  }
+  & .section-heading:has(.cv-download-btn) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+    justify-content: space-between;
+    margin-bottom: 0.4rem;
+  }
+  & .cv-download-btn {
+    background: none;
+    color: var(--global-theme-color);
+    padding: 0;
+    border: none;
+  }
+  & .cv-profile figure {
+    padding: 0;
+    margin-right: 0;
+    rotate: none;
+    border-radius: 0.8rem;
+    box-shadow: none;
+    overflow: hidden;
+  }
+  & .cv-profile figure::after {
+    content: none;
+  }
+  & .cv-profile h2 {
+    font: 600 clamp(1.8rem, 3vw, 2.6rem)/1.12 var(--font-serif);
+  }
+  & .cv-profile h2 em {
+    font: inherit;
+    color: inherit;
+  }
+  & .cv-toc-link {
+    font: 480 0.96rem/1.35 var(--font-sans);
+  }
+  & .cv-toc-link[aria-current] {
+    color: var(--global-theme-color);
+    font-weight: 650;
+  }
+  & .cv-sidebar-toc img {
+    max-width: 8rem;
+  }
+  & .resource-list li {
+    padding-block: 1.25rem;
+  }
+  & .dated-list time {
+    font-size: 0.88rem;
+  }
+  & .dated-list li {
+    padding-block: 1.2rem;
+  }
+  & :is(.resource-list, .dated-list) li:first-child {
+    padding-top: 0;
+  }
+  @media (width < 62rem) {
+    & .projects-grid {
+      grid-template-columns: 1fr;
+    }
+    & .projects .card-img-top {
+      max-width: 12rem;
+    }
+  }
+  @media (width < 48rem) {
+    & .page-container {
+      width: 91%;
+    }
+    & .bibliography .abbr {
+      flex-basis: auto;
+    }
+  }
+  @media (width < 32rem) {
+    & .projects .card {
+      display: flow-root;
+    }
+    & .projects .card-img-top {
+      float: right;
+      margin: 0 0 0.65rem 0.9rem;
+    }
+    & .projects .card-body {
+      display: block;
+    }
+    & .card-footer {
+      clear: both;
+    }
+  }
+}

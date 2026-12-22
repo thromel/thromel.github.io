@@ -1,7 +1,7 @@
 ---
 import NotebookHeader from '@components/notebook/NotebookHeader.astro';
 import BibSearch from '@components/publications/BibSearch.tsx';
-import { site } from '@config/site';
+import { academicPages, site } from '@config/site';
 import Page from '@layouts/Page.astro';
 import type { CoauthorMap } from '@utils/authors';
 import { withBase } from '@utils/base';
@@ -17,6 +17,13 @@ const entries = parseBibtex(bibRaw).sort((a, b) => {
   const yearB = parseInt(b.fields.year ?? '0', 10);
   return yearB - yearA;
 });
+
+const displayEntries = academicPages
+  ? entries.map((entry) => {
+      const study = site.artwork.weave.desk.academic.studies[entry.key];
+      return study ? { ...entry, fields: { ...entry.fields, preview: study.image } } : entry;
+    })
+  : entries;
 
 const coauthors = (yaml.load(coauthorsRaw) ?? {}) as CoauthorMap;
 const citations = (yaml.load(citationsRaw) ?? {}) as Record<string, number>;
@@ -100,7 +107,7 @@ const badges = site.publications.badges;
     <article>
       <BibSearch
         client:load
-        entries={entries}
+        entries={displayEntries}
         maxAuthorLimit={maxAuthorLimit}
         showThumbnails={showThumbnails}
         authorLastName={authorLastName}

@@ -1,10 +1,10 @@
 ---
 import NotebookHeader from '@components/notebook/NotebookHeader.astro';
-import { site } from '@config/site';
+import { academicPages, site } from '@config/site';
 import Page from '@layouts/Page.astro';
 
 const { resources } = site.pages;
-const illustrated = site.artwork.enabled && site.artwork.interiors;
+const illustrated = site.artwork.enabled && site.artwork.interiors && !academicPages;
 ---
 
 <Page title={site.sectionTitles.resources} description={resources.description}>

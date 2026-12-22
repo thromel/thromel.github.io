@@ -150,6 +150,8 @@ export const site = {
         /** Show the academic profile with affiliations, news and illustrated paper summaries. */
         academic: {
           enabled: true,
+          /** Extend the academic masthead, navigation and typography to interior pages. */
+          matchPages: true,
           focus:
             'I study the <strong>reliability of AI agents</strong>. I’m interested in how hidden cues steer their choices, what coding agents remember, and how they diagnose software failures.',
           links: ['email', 'scholar_userid', 'github_username', 'linkedin_username', 'cv_pdf'],
@@ -1393,4 +1395,6 @@ export const site = {
 export const wovenTheme = site.artwork.enabled && site.artwork.scenes && site.artwork.weave.enabled;
 export const illustratedHome = wovenTheme && site.artwork.weave.desk.enabled;
 export const simpleHome = illustratedHome && site.artwork.weave.desk.simple;
+export const academicHome = simpleHome && site.artwork.weave.desk.academic.enabled;
+export const academicPages = academicHome && site.artwork.weave.desk.academic.matchPages;
 export type SiteConfig = typeof site;

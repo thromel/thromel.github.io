@@ -29,7 +29,13 @@ const count = stops.length;
       stops.map((stop, i) => (
         <a href={'#place-' + i} id={'stop-' + i} class="stop">
           <span class="place-label">
-            <img width="56" height="56" src={withBase(site.cv.logos[stop.org].src)} alt="" />
+            <img
+              class={site.cv.logos[stop.org].shape}
+              width="56"
+              height="56"
+              src={withBase(site.cv.logos[stop.org].src)}
+              alt=""
+            />
             <span>
               <>
                 <strong>{stop.name}</strong>
@@ -219,6 +225,15 @@ const count = stops.length;
     width: clamp(2.4rem, 4.74vw, 3.55rem);
     aspect-ratio: 1;
     object-fit: contain;
+    border-radius: 9%;
+  }
+  .place-label .circle {
+    border-radius: 50%;
+  }
+  :global([data-theme='dark']) .place-label .crest {
+    padding: 0.2rem;
+    border-radius: 50%;
+    background: var(--photo-paper);
   }
   .place-label strong {
     display: block;
@@ -270,7 +285,7 @@ const count = stops.length;
     display: block;
   }
   .notes {
-    margin: 1.55rem 2.7% 0 4.1%;
+    margin: 1.55rem 0 0;
   }
   .notes section {
     position: relative;

@@ -5,7 +5,7 @@ import CVProfile from '@components/cv/CVProfile.astro';
 import CVSection from '@components/cv/CVSection.astro';
 import InkUnderline from '@components/notebook/InkUnderline.astro';
 import NotebookHeader from '@components/notebook/NotebookHeader.astro';
-import { site } from '@config/site';
+import { academicPages, site } from '@config/site';
 import Page from '@layouts/Page.astro';
 import { withBase } from '@utils/base';
 import type { JSONResume, RenderCV, RenderCVEntry } from '@utils/cv';
@@ -166,7 +166,7 @@ function entryProps(section: SectionId, entry: RenderCVEntry) {
                     {illustrated && <CVIcon name={id} />}
                     <span class="toc-label">
                       {labels[id]}
-                      {illustrated && (
+                      {illustrated && !academicPages && (
                         <span class="mark">
                           <InkUnderline />
                         </span>
@@ -197,7 +197,7 @@ function entryProps(section: SectionId, entry: RenderCVEntry) {
               title={headings[id]}
               id={id}
               illustrated={illustrated}
-              drawing={cv.drawings[id]}
+              drawing={academicPages ? undefined : cv.drawings[id]}
             >
               {id === 'skills' || id === 'interests' || id === 'languages' ? (
                 <dl class="cv-skill-grid">

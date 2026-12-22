@@ -4,7 +4,7 @@ import PortfolioTerminal from '@components/about/PortfolioTerminal.astro';
 import Contributions from '@components/projects/Contributions.astro';
 import GitRiver from '@components/projects/GitRiver.astro';
 import StitchFlower from '@components/StitchFlower.astro';
-import { illustratedHome, site, wovenTheme } from '@config/site';
+import { academicPages, illustratedHome, site, wovenTheme } from '@config/site';
 import pulls from '@data/contributions.json';
 import Page from '@layouts/Page.astro';
 import { withBase } from '@utils/base';
@@ -21,11 +21,15 @@ const repoCount = new Set(pulls.map(({ repo }) => repo)).size;
 ---
 
 <Page title={openSource.title} description={openSource.description} image={openSource.river}>
-  {illustratedHome && site.artwork.weave.terminal.enabled && <PortfolioTerminal />}
+  {
+    !academicPages && illustratedHome && site.artwork.weave.terminal.enabled && (
+      <PortfolioTerminal />
+    )
+  }
   <div class="open-source">
     <header class="intro">
       <div class="copy">
-        <h1>{wovenTheme && <StitchFlower />}{openSource.title}</h1>
+        <h1>{!academicPages && wovenTheme && <StitchFlower />}{openSource.title}</h1>
         <p>
           <strong>{pulls.length}</strong>
           {openSource.countLabel.replace('{count}', String(repoCount))}
@@ -46,10 +50,10 @@ const repoCount = new Set(pulls.map(({ repo }) => repo)).size;
 </Page>
 
 <style>
-  :global(html[data-woven]:has(.open-source .intro)) {
+  :global(html[data-woven]:not([data-academic]):has(.open-source .intro)) {
     --folio-width: min(94%, 90rem);
   }
-  :global(html[data-woven]:not([data-theme='dark']):has(.open-source .intro)) {
+  :global(html[data-woven]:not([data-academic]):not([data-theme='dark']):has(.open-source .intro)) {
     --global-bg-color: #fff9ef;
   }
   :global(.page-container:has(> .open-source)) {

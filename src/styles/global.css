@@ -2,6 +2,7 @@
 @import './_colors.css';
 @import './_typography.css';
 @import './_notebook.css';
+@import './_academic.css';
 @import './ascii-print.css';
 /* KaTeX math CSS — bundled locally so it's always available (no CDN dependency) */
 @import 'katex/dist/katex.min.css';
