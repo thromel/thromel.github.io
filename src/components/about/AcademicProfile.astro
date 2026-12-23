@@ -1,5 +1,6 @@
 ---
 import { site } from '@config/site';
+import pulls from '@data/contributions.json';
 import { linkAuthors } from '@utils/authors';
 import { withBase } from '@utils/base';
 import { type BibEntry, getAuthors, getBoolField, getTitle, getYear } from '@utils/bibtex';
@@ -21,6 +22,14 @@ const { posts, news, papers } = Astro.props;
 const { weave } = site.artwork;
 const { desk } = weave;
 const info = desk.academic;
+const { engineering } = info;
+const { result } = engineering;
+const longest = Math.max(...result.bars.map(({ value }) => value));
+const resultRepo = (await getEntry('projects', result.id))?.data.github;
+const merged = site.openSource.featured.map((item) => {
+  const pull = pulls.find((p) => p.repo === item.repo && p.number === item.number);
+  return { ...item, date: pull && new Date(pull.mergedAt) };
+});
 const { labels, previewDir, pdfDir } = site.publications;
 const tools = await Promise.all(
   desk.tools.entries.map(async (item) => ({
@@ -184,26 +193,6 @@ const records = papers.map((p) => {
 
       <div class="extras">
         {
-          site.selectedWork.enabled && (
-            <section aria-labelledby="home-work">
-              <h2 id="home-work">{info.software}</h2>
-              <ul>
-                {tools.map((t) => (
-                  <li>
-                    <a href={withBase('/projects/' + t.id + '/')}>{t.title}</a> — {t.detail}
-                  </li>
-                ))}
-              </ul>
-              {site.openSource.enabled && (
-                <a class="more" href={withBase(site.openSource.href)}>
-                  {site.openSource.homeLabel}
-                  <Arrow diagonal />
-                </a>
-              )}
-            </section>
-          )
-        }
-        {
           posts.length > 0 && (
             <section aria-labelledby="home-posts">
               <h2 id="home-posts">{desk.readingTabs.writing}</h2>
@@ -235,6 +224,106 @@ const records = papers.map((p) => {
       </details>
     </div>
   </div>
+  {
+    site.selectedWork.enabled && (
+      <div class="archive build">
+        {engineering.enabled && (
+          <section class="engineering" aria-labelledby="home-engineering">
+            <header>
+              <h2 id="home-engineering">{engineering.title}</h2>
+              {site.openSource.enabled && (
+                <a href={withBase(site.openSource.href)}>
+                  {engineering.pullsLabel.replace('{count}', String(pulls.length))}
+                  <Arrow diagonal />
+                </a>
+              )}
+            </header>
+            <article class="study" aria-labelledby="home-result">
+              <figure class="result">
+                <figcaption>{result.caption}</figcaption>
+                <dl>
+                  {result.bars.map(({ label, value }) => (
+                    <div style={`--share: ${(100 * value) / longest}%`}>
+                      <dt>{label}</dt>
+                      <dd>
+                        {value} {result.unit}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <small>{result.note}</small>
+              </figure>
+              <div class="record">
+                <span class="kind">{result.label}</span>
+                <h3 id="home-result">
+                  <a href={withBase('/projects/' + result.id + '/')}>{result.title}</a>
+                </h3>
+                <p>{result.summary}</p>
+                <div class="resources">
+                  <a href={withBase('/projects/' + result.id + '/')}>
+                    {result.open} <Arrow diagonal />
+                  </a>
+                  {resultRepo && (
+                    <a href={'https://github.com/' + resultRepo}>
+                      {result.source} <Arrow diagonal />
+                    </a>
+                  )}
+                </div>
+              </div>
+            </article>
+            {site.openSource.enabled && (
+              <ul class="pulls">
+                {merged.map(({ repo, number, title, summary, date }) => (
+                  <li>
+                    <div>
+                      <h3>{title}</h3>
+                      <a href={`https://github.com/${repo}/pull/${number}`}>
+                        {repo}#{number}
+                      </a>
+                    </div>
+                    <p>
+                      {summary}
+                      {date && (
+                        <time datetime={isoDate(date).slice(0, 10)}>
+                          {formatDate(date, { month: 'short', year: 'numeric' })}
+                        </time>
+                      )}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+        <div class="sidebar">
+          <div class="extras">
+            <section aria-labelledby="home-work">
+              <header>
+                <h2 id="home-work">{info.software}</h2>
+                <a href={withBase('/projects/')}>
+                  {site.selectedWork.viewAllLabel}
+                  <Arrow diagonal />
+                </a>
+              </header>
+              <ul>
+                {tools.map((t) => (
+                  <li>
+                    <a href={withBase('/projects/' + t.id + '/')}>{t.title}</a> — {t.detail}
+                  </li>
+                ))}
+              </ul>
+              {!engineering.enabled && site.openSource.enabled && (
+                <a class="more" href={withBase(site.openSource.href)}>
+                  {site.openSource.homeLabel}
+                  <Arrow diagonal />
+                </a>
+              )}
+            </section>
+          </div>
+        </div>
+      </div>
+    )
+  }
   <dialog class="zoom" aria-label={info.expand}>
     <form method="dialog">
       <button aria-label={info.close}>
@@ -350,6 +439,7 @@ const records = papers.map((p) => {
     font-size: 0.96rem;
   }
   header :global(svg),
+  .engineering .resources :global(svg),
   .more :global(svg) {
     width: 1em;
     height: 1em;
@@ -550,7 +640,7 @@ const records = papers.map((p) => {
     padding-block: 0.62rem 0.54rem;
     gap: 0.3rem;
   }
-  .academic .research h2 {
+  .academic :is(.research, .engineering) h2 {
     font-size: clamp(1.8rem, 3.3vw, 2.42rem);
   }
   .academic .sidebar h2 {
@@ -569,6 +659,90 @@ const records = papers.map((p) => {
   }
   .academic .record .status {
     font-size: 0.965rem;
+  }
+  .build {
+    margin-top: clamp(1.5rem, 3vw, 2.5rem);
+  }
+  .build:not(:has(.engineering)) {
+    display: block;
+  }
+  .build .extras section {
+    padding-top: 0;
+    border: 0;
+  }
+  .result {
+    flex: none;
+    width: 39%;
+    margin: 0;
+    padding: 1.1rem 1.25rem;
+    border: var(--hair);
+    border-radius: 4px;
+    font-size: 0.84rem;
+  }
+  .result figcaption {
+    color: var(--ink);
+    font-weight: 620;
+  }
+  .result dl {
+    display: grid;
+    gap: 0.8rem;
+    margin: 0.9rem 0;
+  }
+  .result dl div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 0.5rem;
+  }
+  .result dd {
+    margin: 0;
+    color: var(--ink);
+    font: 560 0.84rem/1.5 var(--font-mono);
+  }
+  .result dl div::after {
+    content: '';
+    flex: none;
+    width: 100%;
+    height: 0.6rem;
+    margin-top: 0.2rem;
+    background: linear-gradient(var(--blue), var(--blue)) 0 / var(--share) 100% no-repeat;
+  }
+  .result dl div:not(:last-child)::after {
+    opacity: 0.35;
+  }
+  .result small {
+    color: var(--global-text-color-light);
+    font-size: 0.8rem;
+  }
+  .kind {
+    display: block;
+    margin-bottom: 0.2rem;
+    color: var(--global-text-color-light);
+    font: 470 0.82rem/1.4 var(--font-mono);
+  }
+  .pulls li {
+    display: grid;
+    grid-template-columns: 39% minmax(0, 1fr);
+    gap: 0.2rem 3.5%;
+    padding: 0.8rem 0 0.85rem;
+    border-bottom: var(--hair);
+    font-size: 0.94rem;
+    line-height: 1.42;
+  }
+  .pulls h3 {
+    font: 640 1rem/1.35 var(--font-sans);
+    letter-spacing: -0.015em;
+  }
+  .pulls a {
+    font: 460 0.8rem/1.5 var(--font-mono);
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  .pulls time {
+    display: block;
+    margin-top: 0.15rem;
+    font: 470 0.8rem/1.5 var(--font-mono);
+    color: var(--global-text-color-light);
   }
   .announcements li {
     padding: 0.6rem 0 0.7rem;
@@ -681,7 +855,7 @@ const records = papers.map((p) => {
       margin-top: 1.2rem;
     }
     .academic .sidebar h2,
-    .academic .research h2 {
+    .academic :is(.research, .engineering) h2 {
       font-size: 1.73rem;
     }
     .academic .study {
@@ -717,6 +891,18 @@ const records = papers.map((p) => {
     .academic .study {
       display: block;
     }
+    .result {
+      width: 100%;
+      margin-bottom: 0.9rem;
+    }
+    .pulls li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pulls a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 1.75rem;
+    }
     .academic .figure {
       float: right;
       width: 29%;
@@ -731,7 +917,7 @@ const records = papers.map((p) => {
     .archive header > a {
       font-size: 0.87rem;
     }
-    .academic .research h2 {
+    .academic :is(.research, .engineering) h2 {
       font-size: clamp(1.39rem, 6.7vw, 1.7rem);
     }
     .resources {

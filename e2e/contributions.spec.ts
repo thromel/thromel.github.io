@@ -39,7 +39,7 @@ test('Projects and the homepage open the illustrated contribution archive', asyn
   await expect(page).toHaveURL(route + '#by-repository');
   await expect(dialog).toBeHidden();
   await page.locator('#site-navbar .nav-brand').click();
-  await page.getByRole('link', { name: 'Open source contributions' }).click();
+  await page.getByRole('link', { name: /Open source contributions|merged pull requests/ }).click();
   await expect(page).toHaveURL(route);
   await page.locator('[data-ascii-toggle]').click();
   await expect(page.locator('main .ascii-print[data-printed]')).toHaveCount(4);

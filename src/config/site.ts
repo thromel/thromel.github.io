@@ -209,6 +209,29 @@ export const site = {
           },
           research: 'Selected research',
           software: 'Software',
+          /** Pair a measured project result with the pull requests in openSource.featured. */
+          engineering: {
+            enabled: true,
+            title: 'Engineering',
+            pullsLabel: '{count} merged pull requests',
+            /** One result from a project write-up. The bars share a scale that starts at zero. */
+            result: {
+              id: 'chiaki-ng',
+              label: 'Performance',
+              title: 'Metal renderer for chiaki-ng',
+              summary:
+                'I wrote a native Metal renderer for an open-source PS5 Remote Play client. It reads decoded frames directly, without the upload step the Vulkan path needs.',
+              caption: 'Median render time per 1080p frame',
+              note: '480 paired offscreen runs, M5 Pro',
+              unit: 'ms',
+              bars: [
+                { label: 'Vulkan via MoltenVK', value: 5.955 },
+                { label: 'Native Metal', value: 0.696 },
+              ],
+              open: 'Read the write-up',
+              source: 'Source code',
+            },
+          },
           overview: 'Overview',
           more: 'Full bio',
           expand: 'Enlarge figure',

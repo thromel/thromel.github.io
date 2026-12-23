@@ -985,6 +985,26 @@ test('portrait works by pointer and keyboard with and without motion', async ({ 
   await expect(page.locator('.hero .reverse')).toBeVisible();
 });
 
+test('engineering pairs a measured result with merged pull requests', async ({ page }) => {
+  test.skip(!academicHome, 'Engineering belongs to the academic homepage');
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/');
+  const section = page.getByRole('region', { name: 'Engineering' });
+  await expect(section.locator('dd')).toHaveText(['5.955 ms', '0.696 ms']);
+  const [slow, fast] = await section
+    .locator('dl > div')
+    .evaluateAll((rows) => rows.map((row) => parseFloat(row.style.getPropertyValue('--share'))));
+  expect(slow).toBe(100);
+  expect(fast).toBeCloseTo((100 * 0.696) / 5.955, 1);
+  const pulls = section.locator('.pulls li');
+  await expect(pulls).toHaveCount(3);
+  for (const pull of await pulls.all()) {
+    await expect(pull.getByRole('link')).toHaveAttribute('href', /github\.com\/.+\/pull\/\d+$/);
+    await expect(pull.locator('time')).toBeVisible();
+  }
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
+});
+
 test('homepage tools link to their own project pages and work by keyboard', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
@@ -1311,7 +1331,9 @@ test('desktop navigation identifies Home and links to Research without a blog it
     page.getByRole('heading', { name: academicHome ? 'Software' : 'Selected tools' }),
   ).toBeVisible();
   await expect(
-    page.getByRole('link', { name: academicHome ? /Open source contributions/i : /All projects/i }),
+    page.getByRole('link', {
+      name: academicHome ? /Open source contributions|merged pull requests/i : /All projects/i,
+    }),
   ).toHaveAttribute('href', academicHome ? '/projects/open-source/' : '/projects/');
 });
 
