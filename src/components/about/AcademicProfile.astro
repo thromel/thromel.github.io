@@ -38,7 +38,7 @@ const tools = await Promise.all(
   })),
 );
 const records = papers.map((p) => {
-  const { abbr, pdf, arxiv } = p.fields;
+  const { abbr, pdf, arxiv, tldr } = p.fields;
   return {
     entry: p,
     href: withBase('/publications/' + p.key + '/'),
@@ -52,6 +52,7 @@ const records = papers.map((p) => {
     figure: info.studies[p.key],
     status: weave.statuses[p.key],
     abbr,
+    tldr,
     pdf: pdf && withBase(pdf.startsWith('http') ? pdf : pdfDir + pdf),
     arxiv,
   };
@@ -64,7 +65,7 @@ const records = papers.map((p) => {
   <section class="identity" aria-labelledby="hero-name">
     <div class="bio">
       <h1 id="hero-name">{site.author.name}</h1>
-      {[...desk.bio, info.focus].map((line) => <p set:html={line} />)}
+      {[...desk.bio, info.focus, info.practice].map((line) => <p set:html={line} />)}
       <SocialLinks include={info.links} size={18} variant="profile" class="contacts" />
     </div>
     <img
@@ -78,156 +79,85 @@ const records = papers.map((p) => {
   </section>
   {info.path.enabled && info.path.stops.length > 0 && <CareerPath />}
   <div class="archive">
-    {
-      records.length > 0 && (
-        <section class="research" aria-labelledby="home-papers">
-          <header>
-            <h2 id="home-papers">{info.research}</h2>
-            <a href={withBase('/publications/')}>
-              {weave.researchLabel}
-              <Arrow diagonal />
-            </a>
-          </header>
-          <ol>
-            {records.map(({ entry, href, title, figure, year, by, status, abbr, pdf, arxiv }) => (
-              <li class="study">
-                {figure && (
-                  <a
-                    class="figure"
-                    href={withBase(previewDir + figure.image)}
-                    aria-label={info.expand + ' · ' + title}
-                    aria-haspopup="dialog"
-                  >
-                    <img
-                      src={withBase(previewDir + figure.image)}
-                      alt={figure.alt}
-                      loading="lazy"
-                      width="360"
-                      height="245"
-                    />
-                  </a>
-                )}
-                <div class="record">
-                  <h3 id={entry.key}>
-                    <a href={href}>{title}</a>
-                  </h3>
-                  <p class="authors">
-                    {by.map((a, i) => (
-                      <>
-                        {a.isSelf ? <strong>{a.name}</strong> : a.name}
-                        {i < by.length - 1 ? ', ' : ''}
-                      </>
-                    ))}
-                  </p>
-                  <p class="status">
-                    <em>{figure?.venue ?? abbr}</em> · {status} · {year}
-                  </p>
-
-                  <div class="resources">
-                    <a href={href} aria-describedby={entry.key}>
-                      {info.overview}
-                    </a>
-                    {pdf && (
-                      <a href={pdf} aria-describedby={entry.key}>
-                        {labels.pdf}
-                      </a>
-                    )}
-                    {arxiv && (
-                      <a href={'https://arxiv.org/abs/' + arxiv} aria-describedby={entry.key}>
-                        {labels.arxiv}
-                      </a>
-                    )}
-                    {desk.copyCitations && getBoolField(entry, 'bibtex_show') && (
-                      <CitationCopy entry={entry} />
-                    )}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ol>
-          {site.selectedWork.enabled && site.selectedWork.featuredProject.enabled && (
-            <FeaturedProject />
-          )}
-        </section>
-      )
-    }
-
-    <div class="sidebar">
+    <div class="work">
       {
-        news.length > 0 && (
-          <section class="announcements" aria-labelledby="home-news">
+        records.length > 0 && (
+          <section class="research" aria-labelledby="home-papers">
             <header>
-              <h2 id="home-news">{site.announcements.title}</h2>
-              <a href={withBase('/news/')}>
-                {weave.newsLabel}
+              <h2 id="home-papers">{info.research}</h2>
+              <a href={withBase('/publications/')}>
+                {weave.researchLabel}
                 <Arrow diagonal />
               </a>
             </header>
-            <ul>
-              {news.map(async (item) => {
-                const newsItem = weave.news[item.id];
-                const { Content } = await render(item);
-                return (
-                  <li>
-                    <time datetime={isoDate(item.data.date).slice(0, 10)}>
-                      {formatDate(item.data.date, { month: 'short', year: 'numeric' })}
-                    </time>
-                    <div>
-                      {newsItem ? (
-                        <>
-                          {newsItem.before}
-                          <a href={withBase(newsItem.href)}>{newsItem.label}</a>
-                          {newsItem.after}
-                        </>
-                      ) : (
-                        <Content />
-                      )}
+            <ol>
+              {records.map(
+                ({ entry, href, title, figure, year, by, status, abbr, tldr, pdf, arxiv }) => (
+                  <li class="study">
+                    {figure && (
+                      <a
+                        class="figure"
+                        href={withBase(previewDir + figure.image)}
+                        aria-label={info.expand + ' · ' + title}
+                        aria-haspopup="dialog"
+                      >
+                        <img
+                          src={withBase(previewDir + figure.image)}
+                          alt={figure.alt}
+                          loading="lazy"
+                          width="360"
+                          height="245"
+                        />
+                      </a>
+                    )}
+                    <div class="record">
+                      <h3 id={entry.key}>
+                        <a href={href}>{title}</a>
+                      </h3>
+                      <p class="authors">
+                        {by.map((a, i) => (
+                          <>
+                            {a.isSelf ? <strong>{a.name}</strong> : a.name}
+                            {i < by.length - 1 ? ', ' : ''}
+                          </>
+                        ))}
+                      </p>
+                      <p class="status">
+                        <em>{figure?.venue ?? abbr}</em> · {status} · {year}
+                      </p>
+                      {tldr && <p>{tldr}</p>}
+
+                      <div class="resources">
+                        <a href={href} aria-describedby={entry.key}>
+                          {info.overview}
+                        </a>
+                        {pdf && (
+                          <a href={pdf} aria-describedby={entry.key}>
+                            {labels.pdf}
+                          </a>
+                        )}
+                        {arxiv && (
+                          <a href={'https://arxiv.org/abs/' + arxiv} aria-describedby={entry.key}>
+                            {labels.arxiv}
+                          </a>
+                        )}
+                        {desk.copyCitations && getBoolField(entry, 'bibtex_show') && (
+                          <CitationCopy entry={entry} />
+                        )}
+                      </div>
                     </div>
                   </li>
-                );
-              })}
-            </ul>
+                ),
+              )}
+            </ol>
+            {site.selectedWork.enabled && site.selectedWork.featuredProject.enabled && (
+              <FeaturedProject />
+            )}
           </section>
         )
       }
-
-      <div class="extras">
-        {
-          posts.length > 0 && (
-            <section aria-labelledby="home-posts">
-              <h2 id="home-posts">{desk.readingTabs.writing}</h2>
-              <ul>
-                {posts.map((p) => (
-                  <li>
-                    <a href={withBase('/blog/' + p.id + '/')}>{p.data.title}</a>
-                  </li>
-                ))}
-              </ul>
-              <a class="more" href={withBase('/blog/')}>
-                {site.latestPosts.viewAllLabel}
-                <Arrow diagonal />
-              </a>
-            </section>
-          )
-        }
-      </div>
-
-      <details class="background">
-        <summary>{info.more}</summary>
-        <div id="home-about">
-          <slot />
-          <SocialLinks
-            variant="inline"
-            include={desk.aboutLinks.filter((key) => !info.links.some((link) => link === key))}
-          />
-        </div>
-      </details>
-    </div>
-  </div>
-  {
-    site.selectedWork.enabled && (
-      <div class="archive build">
-        {engineering.enabled && (
+      {
+        site.selectedWork.enabled && engineering.enabled && (
           <section class="engineering" aria-labelledby="home-engineering">
             <header>
               <h2 id="home-engineering">{engineering.title}</h2>
@@ -294,9 +224,52 @@ const records = papers.map((p) => {
               </ul>
             )}
           </section>
-        )}
-        <div class="sidebar">
-          <div class="extras">
+        )
+      }
+    </div>
+
+    <div class="sidebar">
+      {
+        news.length > 0 && (
+          <section class="announcements" aria-labelledby="home-news">
+            <header>
+              <h2 id="home-news">{site.announcements.title}</h2>
+              <a href={withBase('/news/')}>
+                {weave.newsLabel}
+                <Arrow diagonal />
+              </a>
+            </header>
+            <ul>
+              {news.map(async (item) => {
+                const newsItem = weave.news[item.id];
+                const { Content } = await render(item);
+                return (
+                  <li>
+                    <time datetime={isoDate(item.data.date).slice(0, 10)}>
+                      {formatDate(item.data.date, { month: 'short', year: 'numeric' })}
+                    </time>
+                    <div>
+                      {newsItem ? (
+                        <>
+                          {newsItem.before}
+                          <a href={withBase(newsItem.href)}>{newsItem.label}</a>
+                          {newsItem.after}
+                        </>
+                      ) : (
+                        <Content />
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )
+      }
+
+      <div class="extras">
+        {
+          site.selectedWork.enabled && (
             <section aria-labelledby="home-work">
               <header>
                 <h2 id="home-work">{info.software}</h2>
@@ -319,11 +292,42 @@ const records = papers.map((p) => {
                 </a>
               )}
             </section>
-          </div>
-        </div>
+          )
+        }
+        {
+          posts.length > 0 && (
+            <section aria-labelledby="home-posts">
+              <header>
+                <h2 id="home-posts">{desk.readingTabs.writing}</h2>
+                <a href={withBase('/blog/')}>
+                  {site.latestPosts.viewAllLabel}
+                  <Arrow diagonal />
+                </a>
+              </header>
+              <ul>
+                {posts.map((p) => (
+                  <li>
+                    <a href={withBase('/blog/' + p.id + '/')}>{p.data.title}</a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
       </div>
-    )
-  }
+
+      <section class="background" id="home-about" aria-labelledby="home-about-title">
+        <header>
+          <h2 id="home-about-title">{info.more}</h2>
+        </header>
+        <slot />
+        <SocialLinks
+          variant="inline"
+          include={desk.aboutLinks.filter((key) => !info.links.some((link) => link === key))}
+        />
+      </section>
+    </div>
+  </div>
   <dialog class="zoom" aria-label={info.expand}>
     <form method="dialog">
       <button aria-label={info.close}>
@@ -342,18 +346,6 @@ const records = papers.map((p) => {
 </div>
 <script>
   function initProfile() {
-    const bio = document.querySelector<HTMLDetailsElement>('.academic .background');
-    if (bio) {
-      if (location.hash === '#home-about') bio.open = true;
-      const aboutLink = document.querySelector<HTMLAnchorElement>(
-        '.academic a[href="#home-about"]',
-      );
-      if (aboutLink)
-        aboutLink.onclick = () => {
-          bio.open = true;
-        };
-    }
-
     const dialog = document.querySelector<HTMLDialogElement>('.academic .zoom');
     if (!dialog) return;
     dialog.onclick = (event) => {
@@ -660,15 +652,10 @@ const records = papers.map((p) => {
   .academic .record .status {
     font-size: 0.965rem;
   }
-  .build {
+  .work > * + *,
+  .sidebar section + section,
+  .sidebar > * + * {
     margin-top: clamp(1.5rem, 3vw, 2.5rem);
-  }
-  .build:not(:has(.engineering)) {
-    display: block;
-  }
-  .build .extras section {
-    padding-top: 0;
-    border: 0;
   }
   .result {
     flex: none;
@@ -762,10 +749,6 @@ const records = papers.map((p) => {
     color: var(--global-text-color-light);
     margin-bottom: 0.23rem;
   }
-  .extras section {
-    padding: 1.26rem 0;
-    border-bottom: var(--hair);
-  }
   .extras li a,
   .background :global(a) {
     text-decoration: underline;
@@ -776,16 +759,15 @@ const records = papers.map((p) => {
     font-size: 0.9rem;
     margin-top: 0.79rem;
   }
-  .background {
-    margin-top: 1rem;
-  }
   #home-about {
     scroll-margin-top: calc(var(--navbar-height) + 3rem);
   }
-  .background summary {
-    color: var(--blue);
-    cursor: pointer;
-    font-size: 0.95rem;
+  .background :global(.social-links) {
+    justify-content: flex-start;
+    gap: 0 1.4rem;
+  }
+  .background :global(.social-links .social-link) {
+    font: 470 0.93rem/1 var(--font-sans);
   }
   .background :global(p) {
     margin-block: 0.9rem;
@@ -801,9 +783,6 @@ const records = papers.map((p) => {
     }
     .identity :global(.contacts .social-link) {
       gap: 0.37rem;
-    }
-    .academic .figure {
-      width: 33%;
     }
     .archive {
       grid-template-columns: minmax(0, 1.95fr) minmax(0, 1fr);

@@ -253,7 +253,6 @@ test('all reading sections remain available without JavaScript', async ({ browse
   });
   await page.goto('/');
   await expect(page.getByRole('tablist')).toHaveCount(0);
-  if (academicHome) await page.locator('.background summary').click();
   for (const section of ['posts', 'papers', 'news', 'about']) {
     await expect(
       page.locator(academicHome ? `#home-${section}` : `#home-${section}-panel`),
@@ -265,6 +264,20 @@ test('all reading sections remain available without JavaScript', async ({ browse
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
   await page.close();
 });
+
+if (academicHome) {
+  test('phones reach engineering straight after research, before news', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    const ids = await page.locator('.archive h2').evaluateAll((all) =>
+      all
+        .map((h) => ({ id: h.id, top: h.getBoundingClientRect().top }))
+        .sort((a, b) => a.top - b.top)
+        .map(({ id }) => id),
+    );
+    expect(ids.slice(0, 3)).toEqual(['home-papers', 'home-engineering', 'home-news']);
+  });
+}
 
 test('homepage shows paper credits, status, full texts, project results, news and posts', async ({
   page,
@@ -386,7 +399,7 @@ test('Ask links to the complete biography and its project and profile links', as
   await dialog.getByRole('link', { name: 'More about me' }).click();
   await expect(dialog).toBeHidden();
   const about = page.locator(
-    academicHome ? '.background[open] #home-about' : 'section[aria-labelledby="home-about"]',
+    academicHome ? '#home-about' : 'section[aria-labelledby="home-about"]',
   );
   if (academicHome) {
     await expect(about).toBeInViewport();

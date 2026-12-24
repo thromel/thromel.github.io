@@ -154,6 +154,9 @@ export const site = {
           matchPages: true,
           focus:
             'I study the <strong>reliability of AI agents</strong>. I’m interested in how hidden cues steer their choices, what coding agents remember, and how they diagnose software failures.',
+          /** One sentence on engineering experience, shown after the research focus. */
+          practice:
+            'I’m also an engineer. I built software at IQVIA before graduate school, and I contribute to open-source developer tools such as RefactoringMiner, TypeScript Go and Entity Framework Core.',
           links: ['email', 'scholar_userid', 'github_username', 'linkedin_username', 'cv_pdf'],
           /** Link each stop on the academic timeline to work completed there. */
           path: {
@@ -233,7 +236,7 @@ export const site = {
             },
           },
           overview: 'Overview',
-          more: 'Full bio',
+          more: 'About',
           expand: 'Enlarge figure',
           close: 'Close figure',
           studies: {

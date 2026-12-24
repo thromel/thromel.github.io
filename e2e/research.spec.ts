@@ -72,7 +72,6 @@ test('large text leaves the navigation and research controls within reach', asyn
   await menu.press('Escape');
   await page.setViewportSize({ width: 320, height: 800 });
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320);
-  await page.getByText('Full bio', { exact: true }).click();
   await expect(page.locator('#home-about p').first()).toBeVisible();
   const stops = page.getByRole('tablist', { name: 'Education and experience' }).getByRole('tab');
   await expect(stops).toHaveCount(4);
