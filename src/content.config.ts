@@ -87,6 +87,8 @@ const projects = defineCollection({
     img: z.string().optional(),
     /** Alt text for image. */
     img_alt: z.string().optional(),
+    /** Card stack line, for write-ups without a `- **Technologies:** …` line. */
+    technologies: z.array(z.string()).optional(),
     /** External URL (e.g. GitHub repo). */
     url: z.string().url().optional(),
     /** GitHub repo in format owner/repo — auto-links to repo. */

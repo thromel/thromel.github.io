@@ -2,6 +2,7 @@
 title: Formal Verification Guided Schema Generation
 description: A CMPUT 664 course project on turning written requirements into database tables. When does it help to give a language model a verifier, and when can a classical algorithm do the job?
 importance: 6
+technologies: [Qwen, Z3, SQLite]
 category: research
 github: ferdouszislam/text2schema
 ---

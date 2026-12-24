@@ -4,6 +4,7 @@ description: "I built two versions of a chat assistant. One could suggest an exc
 img: /assets/img/projects/scoped-memory/scoped-memory-demo.gif
 img_alt: "Maya opens a memory card from an underlined recommendation and saves a rule to set her budget aside for plans with her partner."
 importance: 1
+technologies: [Python, FastAPI, JavaScript, Playwright]
 category: research
 github: thromel/right-memory-wrong-time
 url: https://github.com/thromel/right-memory-wrong-time

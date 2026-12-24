@@ -2,6 +2,7 @@
 title: chiaki-ng for Apple Silicon
 description: I fixed a PS5 discovery bug and built a native Metal renderer that cut median 1080p render time from 5.955 ms to 0.696 ms on my M5 Pro.
 importance: 2.5
+technologies: [Metal, VideoToolbox, HEVC]
 category: engineering
 github: thromel/chiaki-ng
 url: https://tanzimhromel.com/chiaki-ng/

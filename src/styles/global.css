@@ -1254,6 +1254,11 @@
   .prose table td {
     border: 1px solid var(--global-divider-color);
     padding: 0.55rem 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Markdown sets `align` on columns written as `---:`. */
+  .prose table :is(th, td):not([align]) {
     text-align: left;
   }
 

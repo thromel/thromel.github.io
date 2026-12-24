@@ -99,6 +99,7 @@ html[data-academic] #main-content {
     max-width: 72ch;
   }
   & .post-description a,
+  & .prose a:not([class]),
   & .news-body a {
     text-decoration: underline;
     text-decoration-color: color-mix(in srgb, var(--global-theme-color) 35%, transparent);
@@ -174,7 +175,9 @@ html[data-academic] #main-content {
     width: 30%;
     height: auto;
     aspect-ratio: 1.42;
-    object-fit: contain;
+    /* Fill the frame: a wide diagram fitted inside it shrinks to a sliver. */
+    object-fit: cover;
+    object-position: left center;
     padding: 0;
     margin: 0.15rem 0 0;
     border: var(--rule);
