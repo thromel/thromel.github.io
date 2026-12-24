@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 460" role="img" aria-labelledby="t d">
+  <title id="t">Image captioning model</title>
+  <desc id="d">A photo passes through ResNet-101 to a 14 by 14 grid of features. Soft attention weights the grid and passes it to an LSTM, which also receives BERT word vectors and predicts the next word.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#071027"/></marker>
+  </defs>
+  <rect width="720" height="460" fill="#fdfcfa"/>
+  <g fill="#fff" stroke="#071027" stroke-width="2">
+    <rect x="40" y="50" width="180" height="100" rx="6"/>
+    <rect x="270" y="50" width="180" height="100" rx="6"/>
+    <rect x="500" y="50" width="180" height="100" rx="6"/>
+    <rect x="40" y="310" width="180" height="100" rx="6"/>
+    <rect x="270" y="310" width="180" height="100" rx="6" fill="#0649dc" stroke="#0649dc"/>
+    <rect x="500" y="310" width="180" height="100" rx="6"/>
+  </g>
+  <g fill="none" stroke="#071027" stroke-width="2" marker-end="url(#a)">
+    <path d="M220 100H268"/><path d="M450 100H498"/>
+    <path d="M590 150V230H390V308"/>
+    <path d="M220 360H268"/><path d="M450 360H498"/>
+    <path d="M330 310V200H545V152" stroke-dasharray="7 6"/>
+  </g>
+  <g font-family="Inter, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#071027">
+    <g font-size="23" font-weight="600">
+      <text x="130" y="95">Photo</text><text x="360" y="95">ResNet-101</text><text x="590" y="95">Soft attention</text>
+      <text x="130" y="355">BERT</text><text x="360" y="355" fill="#fff">LSTM</text><text x="590" y="355">Next word</text>
+    </g>
+    <g font-size="17">
+      <text x="130" y="122">224 × 224</text><text x="360" y="122">14 × 14 features</text><text x="590" y="122">weights the grid</text>
+      <text x="130" y="382">word vectors</text><text x="360" y="382" fill="#fff">512 units</text><text x="590" y="382">8,853 choices</text>
+      <text x="437" y="190">previous state</text><text x="490" y="255">weighted features</text>
+    </g>
+  </g>
+</svg>
